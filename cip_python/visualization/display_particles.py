@@ -656,7 +656,7 @@ class DisplayParticles:
 
                 tf=vtk.vtkTransformPolyDataFilter()
                 tf.SetTransform(tt)
-                tf.SetInputData(glypher)
+                tf.SetInputData(glypher.GetOutput())
                 tf.SetTransform(tt)
                 tf.Update()
                 writer=vtk.vtkPolyDataWriter()
