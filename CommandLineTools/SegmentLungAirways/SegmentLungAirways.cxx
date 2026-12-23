@@ -49,6 +49,8 @@ cip::LabelMapType::Pointer TracheaSegmentation( cip::CTType::Pointer VOI,
     typedef itk::ConnectedThresholdImageFilter< cip::CTType, cip::CTType > ConnectedFilterType;
     ConnectedFilterType::Pointer thresholdConnected = ConnectedFilterType::New();
 
+    // Start every run from an empty image. In ITK 5.4 the filter otherwise keeps the voxels of its previous run
+    thresholdConnected->ReleaseDataBeforeUpdateFlagOn();
     thresholdConnected->SetInput( VOI );
     thresholdConnected->SetReplaceValue( cip::AIRWAY );
 
@@ -1000,6 +1002,8 @@ cip::LabelMapType::Pointer RightLeftSegmentation( cip::CTType::Pointer VOI,
     typedef itk::ConnectedThresholdImageFilter< cip::CTType, cip::CTType > ConnectedFilterType;
     ConnectedFilterType::Pointer thresholdConnected = ConnectedFilterType::New();
 
+    // Start every run from an empty image. In ITK 5.4 the filter otherwise keeps the voxels of its previous run
+    thresholdConnected->ReleaseDataBeforeUpdateFlagOn();
     thresholdConnected->SetInput( VOI );
     thresholdConnected->SetReplaceValue( cip::AIRWAY );
 

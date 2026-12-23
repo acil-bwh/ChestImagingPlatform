@@ -68,6 +68,8 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
 
   // Set up the connected threshold airway segmentation filter
   typename SegmentationType::Pointer segmentationFilter = SegmentationType::New();
+    // Start every run from an empty image. In ITK 5.4 the filter otherwise keeps the voxels of its previous run
+    segmentationFilter->ReleaseDataBeforeUpdateFlagOn();
     segmentationFilter->SetInput( this->GetInput() );
     segmentationFilter->SetLower( this->m_MinIntensityThreshold );
   if ( typeid(OutputPixelType) == typeid(unsigned short) )

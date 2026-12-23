@@ -9,6 +9,7 @@
 #include "vtkPolyData.h"
 #include "vtkImageImport.h"
 #include "vtkSmartPointer.h"
+#include "vtkVersionMacros.h"
 #include "vtkImageIterator.h"
 #include "itkImageToVTKImageFilter.h"
 
@@ -110,6 +111,10 @@ int main( int argc, char *argv[] )
     smoother->SetFeatureAngle( 120.0 );
     smoother->NonManifoldSmoothingOn();
     smoother->NormalizeCoordinatesOn();
+#if VTK_VERSION_NUMBER >= VTK_VERSION_CHECK( 9, 4, 0 )
+    // VTK 9.4 changed the default. Keep the earlier one so models don't change
+    smoother->SetWindowFunctionToHamming();
+#endif
     smoother->Update();
 
   std::cout << "Decimating model..." << std::endl;
