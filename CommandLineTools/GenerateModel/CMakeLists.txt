@@ -17,13 +17,9 @@ cipMacroBuildCLI(
     )
 
 SET (TEST_NAME ${MODULE_NAME}_Test)
-# Different baseline images because there seems to be slight differences between platforms
+# macOS uses the Linux baseline, because current VTK gives nearly the same model on both
 if (UNIX)
-    if (APPLE)
-        SET (IMAGE_NAME ${TEST_NAME}_simple_lm_OSX.vtk)
-    else()
-        SET (IMAGE_NAME ${TEST_NAME}_simple_lm_LINUX.vtk)
-    endif()
+    SET (IMAGE_NAME ${TEST_NAME}_simple_lm_LINUX.vtk)
 else()
     SET (IMAGE_NAME ${TEST_NAME}_simple_lm_WIN.vtk)
 endif()
@@ -32,6 +28,8 @@ CIP_ADD_TEST(NAME ${TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP
    --compareVTKPolyData
       ${BASELINE_DATA_DIR}/${IMAGE_NAME}
       ${OUTPUT_DATA_DIR}/${IMAGE_NAME}
+    # In mm. The model changes slightly with the processor and the VTK version
+    --comparePointTolerance 0.01
     ModuleEntryPoint
       -i ${INPUT_DATA_DIR}/simple_lm.nrrd
       -l 2

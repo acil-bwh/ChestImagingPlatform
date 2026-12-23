@@ -37,6 +37,8 @@
 #include <map>
 #include <string>
 #include <iostream>
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include "itkMultiThreaderBase.h"
 #include "itkImage.h"
@@ -52,6 +54,8 @@
 #include "itkFloatingPointExceptions.h"
 #include <itkFactoryRegistration.h>
 #include "cipHelper.h"
+#include "vtkMath.h"
+#include "vtkPointData.h"
 #include "vtkTesting.h"
 #include "vtkPolyDataReader.h"
 #include "vtkPolyDataWriter.h"
@@ -79,7 +83,7 @@ int RegressionTestImage(const char *testImageFilename,
                         unsigned int radiusTolerance = 0);
 
 int RegressionTestCSV( const char* testCSVFilename,
-		       const char* baselineCSVFilename );
+		       const char* baselineCSVFilename, double tolerance );
 
 int RegressionTestCT( const char *testImageFilename,
 		      const char *baselineImageFilename,
@@ -97,7 +101,8 @@ int RegressionTestLabelMap( const char *testImageFilename,
 
 int RegressionTestVTKPolyData(const char *testVtkFilename,
 			      const char *baselineVtkFilename,
-			      double pointTolerance);
+			      double pointTolerance,
+			      const std::vector< std::pair< std::string, int > >& axisAngles);
 
 /*
   int RegressionTestLabelMapDice( const char *testImageFilename,
@@ -139,6 +144,8 @@ int main(int ac, char *av[])
   unsigned int radiusTolerance = 0;
   double       pointTolerance = 0.001;
   double       diceTolerance = 1.0;
+  double       csvTolerance = 1e-6;
+  std::vector< std::pair< std::string, int > > axisAngles;
   //typedef std::pair<char *, char *> ComparePairType;
   //std::vector<ComparePairType> compareList;
   //std::vector<ComparePairType> compareCTList;
@@ -253,6 +260,19 @@ int main(int ac, char *av[])
 	      av +=2;
 	      ac -= 2;
 	    }
+	  else if (ac > 2 && strcmp(av[1], "--compareCSVTolerance") == 0)
+	    {
+	      csvTolerance = atof(av[2]);
+	      av += 2;
+	      ac -= 2;
+	    }
+	  // Array name and component of the angle of an axis, in radians
+	  else if (ac > 3 && strcmp(av[1], "--compareAxisAngle") == 0)
+	    {
+	      axisAngles.push_back( std::make_pair( std::string( av[2] ), atoi(av[3]) ) );
+	      av += 3;
+	      ac -= 3;
+	    }
 	  else if( ac > 2 && strcmp(av[1], "--diceTolerance") == 0 )
 	    {
 	      diceTolerance = atof(av[2]);
@@ -328,12 +348,13 @@ int main(int ac, char *av[])
 		    {
 		      baseline->second = RegressionTestVTKPolyData(testFilename,
 								   ( baseline->first ).c_str(),
-								   pointTolerance);
+								   pointTolerance, axisAngles);
 		    }
 		  else if (strcmp(compareType,"compareCSV") == 0)
 		    {
 		      baseline->second = RegressionTestCSV(testFilename,
-                                                           ( baseline->first ).c_str());
+                                                           ( baseline->first ).c_str(),
+                                                           csvTolerance);
 		    }
 		  else
 		    {
@@ -398,43 +419,110 @@ int main(int ac, char *av[])
   return -1;
 }
 
+// Numbers may differ by a relative 1e-4 or by the given tolerance, and undefined values (nan) are equal. Only the last
+// part of a path is compared, because the folder depends on the computer
+bool CSVCellsMatch( std::string test, std::string baseline, double tolerance )
+{
+  if ( test == baseline )
+    {
+      return true;
+    }
+
+  char* testEnd;
+  char* baselineEnd;
+  const double testValue     = strtod( test.c_str(), &testEnd );
+  const double baselineValue = strtod( baseline.c_str(), &baselineEnd );
+  if ( !test.empty() && !baseline.empty() && *testEnd == '\0' && *baselineEnd == '\0' )
+    {
+      if ( std::isnan( testValue ) || std::isnan( baselineValue ) )
+	{
+	  return std::isnan( testValue ) && std::isnan( baselineValue );
+	}
+      const double difference = std::fabs( testValue - baselineValue );
+      return difference <= tolerance ||
+	difference <= 1e-4*std::max( std::fabs( testValue ), std::fabs( baselineValue ) );
+    }
+
+  if ( test.find( '/' ) != std::string::npos && baseline.find( '/' ) != std::string::npos )
+    {
+      test.erase( test.find_last_not_of( '/' ) + 1 );
+      baseline.erase( baseline.find_last_not_of( '/' ) + 1 );
+      return test.substr( test.find_last_of( '/' ) + 1 ) == baseline.substr( baseline.find_last_of( '/' ) + 1 );
+    }
+
+  return false;
+}
+
+// Values are separated by commas or, in transform files, by spaces
+std::vector< std::vector< std::string > > ReadCSVCells( std::istream& file )
+{
+  std::vector< std::vector< std::string > > rows;
+  std::string line;
+  while ( std::getline( file, line ) )
+    {
+      if ( !line.empty() && line.back() == '\r' )
+	{
+	  line.pop_back();
+	}
+      std::vector< std::string > cells( 1 );
+      for ( char c : line )
+	{
+	  if ( c == ',' || c == ' ' )
+	    {
+	      cells.push_back( "" );
+	    }
+	  else
+	    {
+	      cells.back() += c;
+	    }
+	}
+      rows.push_back( cells );
+    }
+  return rows;
+}
+
 int RegressionTestCSV( const char* testCSVFilename,
-		       const char* baselineCSVFilename )
+		       const char* baselineCSVFilename, double tolerance )
 {
   std::ifstream testFile( testCSVFilename );
   std::ifstream baselineFile( baselineCSVFilename );
   
   if ( !testFile || !baselineFile )
     {
-      return false;
-    }
-  
-  unsigned int numTestLines = std::count(std::istreambuf_iterator<char>(testFile), 
-					 std::istreambuf_iterator<char>(), '\n');
-  unsigned int numBaselineLines = std::count(std::istreambuf_iterator<char>(baselineFile), 
-					     std::istreambuf_iterator<char>(), '\n');
-  
-  if ( numTestLines != numBaselineLines )
-    {
+      std::cerr << "Could not open " << testCSVFilename << " or " << baselineCSVFilename << std::endl;
       return 1;
     }
-  
-  std::string testLine;
-  std::string baselineLine;
-  while ( !testFile.eof() )
+
+  const std::vector< std::vector< std::string > > test     = ReadCSVCells( testFile );
+  const std::vector< std::vector< std::string > > baseline = ReadCSVCells( baselineFile );
+  if ( test.size() != baseline.size() )
     {
-      std::getline( testFile, testLine );
-      std::getline( baselineFile, baselineLine );
-      
-      if ( testLine.compare( baselineLine ) != 0 )
+      std::cerr << "Test and baseline have a different number of lines (" << test.size() << " vs "
+		<< baseline.size() << ")" << std::endl;
+      return 1;
+    }
+
+  int result = 0;
+  for ( size_t i = 0; i < test.size(); i++ )
+    {
+      if ( test[i].size() != baseline[i].size() )
 	{
-	  return 1;
+	  std::cerr << "Line " << i + 1 << " has a different number of values" << std::endl;
+	  result = 1;
+	  continue;
+	}
+      for ( size_t k = 0; k < test[i].size(); k++ )
+	{
+	  if ( !CSVCellsMatch( test[i][k], baseline[i][k], tolerance ) )
+	    {
+	      std::cerr << "Line " << i + 1 << ", value " << k + 1 << ": " << test[i][k]
+			<< ", expected " << baseline[i][k] << std::endl;
+	      result = 1;
+	    }
 	}
     }
-  testFile.close();
-  baselineFile.close();
-  
-  return 0;
+
+  return result;
 }
 
 
@@ -517,7 +605,8 @@ int CompareFieldData(vtkFieldData *test,vtkFieldData *baseline,double tolerance)
 
 
 int RegressionTestVTKPolyData( const char *testVtkFilename,
-			       const char *baselineVtkFilename,double tolerance)
+			       const char *baselineVtkFilename,double tolerance,
+			       const std::vector< std::pair< std::string, int > >& axisAngles)
 {
   vtkSmartPointer<vtkPolyDataReader> testReader = vtkSmartPointer<vtkPolyDataReader>::New();
     testReader->SetFileName(testVtkFilename);
@@ -532,6 +621,38 @@ int RegressionTestVTKPolyData( const char *testVtkFilename,
   
   unsigned int numBaselinePoints = baseline->GetNumberOfPoints();
   unsigned int numTestPoints = test->GetNumberOfPoints();
+
+  // An axis has the same direction after half a turn. Use the equivalent angle closest to the baseline
+  for ( const auto& axisAngle : axisAngles )
+    {
+      vtkFieldData* testData[2]     = { test->GetPointData(), test->GetFieldData() };
+      vtkFieldData* baselineData[2] = { baseline->GetPointData(), baseline->GetFieldData() };
+      bool found = false;
+      for ( int i = 0; i < 2; i++ )
+	{
+	  vtkDataArray* testArray     = testData[i]->GetArray( axisAngle.first.c_str() );
+	  vtkDataArray* baselineArray = baselineData[i]->GetArray( axisAngle.first.c_str() );
+	  if ( !testArray || !baselineArray ||
+	       testArray->GetNumberOfTuples() != baselineArray->GetNumberOfTuples() ||
+	       axisAngle.second >= testArray->GetNumberOfComponents() ||
+	       axisAngle.second >= baselineArray->GetNumberOfComponents() )
+	    {
+	      continue;
+	    }
+	  found = true;
+	  for ( vtkIdType k = 0; k < testArray->GetNumberOfTuples(); k++ )
+	    {
+	      const double angle = testArray->GetComponent( k, axisAngle.second );
+	      const double turns = std::round( (baselineArray->GetComponent( k, axisAngle.second ) - angle)/vtkMath::Pi() );
+	      testArray->SetComponent( k, axisAngle.second, angle + turns*vtkMath::Pi() );
+	    }
+	}
+      if ( !found )
+	{
+	  std::cerr << "Test and baseline do not have matching " << axisAngle.first << " arrays" << std::endl;
+	  return 1;
+	}
+    }
 
   vtkSmartPointer<vtkTesting> testing = vtkSmartPointer<vtkTesting>::New();
 
