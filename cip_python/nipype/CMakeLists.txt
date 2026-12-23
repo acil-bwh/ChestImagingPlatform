@@ -1,3 +1,3 @@
 IF ( CIP_BUILD_TESTING )
- SUBDIRS ( workflows )
+ add_subdirectory ( workflows )
 ENDIF( CIP_BUILD_TESTING ) 

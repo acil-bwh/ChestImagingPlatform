@@ -1,18 +1,18 @@
-ADD_TEST( NAME test_anonymize_dicom COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_anonymize_dicom.py )
+CIP_ADD_PYTHON_TEST( test_anonymize_dicom ${CMAKE_CURRENT_BINARY_DIR}/test_anonymize_dicom.py )
 
-ADD_TEST( NAME test_compute_dice_coefficient COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_compute_dice_coefficient.py )
+CIP_ADD_PYTHON_TEST( test_compute_dice_coefficient ${CMAKE_CURRENT_BINARY_DIR}/test_compute_dice_coefficient.py )
 
-ADD_TEST( NAME test_feature_maps COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_feature_maps.py )
+CIP_ADD_PYTHON_TEST( test_feature_maps ${CMAKE_CURRENT_BINARY_DIR}/test_feature_maps.py )
 
-ADD_TEST( NAME test_read_geometrytopologypoint_write_dataframe COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_dataframe.py )
+CIP_ADD_PYTHON_TEST( test_read_geometrytopologypoint_write_dataframe ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_dataframe.py )
 
-ADD_TEST( NAME test_read_geometrytopologypoint_write_polydata COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_polydata.py )
+CIP_ADD_PYTHON_TEST( test_read_geometrytopologypoint_write_polydata ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_polydata.py )
 
-ADD_TEST( NAME test_region_type_parser COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_region_type_parser.py )
+CIP_ADD_PYTHON_TEST( test_region_type_parser ${CMAKE_CURRENT_BINARY_DIR}/test_region_type_parser.py )
 
-ADD_TEST( NAME test_remap_lm COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_remap_lm.py )
+CIP_ADD_PYTHON_TEST( test_remap_lm ${CMAKE_CURRENT_BINARY_DIR}/test_remap_lm.py )
 
-ADD_TEST( NAME test_weighted_feature_map_densities COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_weighted_feature_map_densities.py )
+CIP_ADD_PYTHON_TEST( test_weighted_feature_map_densities ${CMAKE_CURRENT_BINARY_DIR}/test_weighted_feature_map_densities.py )
 
 
 

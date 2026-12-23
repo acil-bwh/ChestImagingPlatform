@@ -58,10 +58,10 @@ if (USE_CYTHON)
         MESSAGE("Wrapping GraphCutsOptimization with Python in ${PYTHON_EXECUTABLE} and flags ${CMAKE_CXX_FLAGS}")
 
         CONFIGURE_FILE ( ${CMAKE_CURRENT_SOURCE_DIR}/utils/gco_python/setup.py.in
-          ${CMAKE_CURRENT_SOURCE_DIR}/utils/gco_python/setup.py @ONLY )
+          ${CMAKE_CURRENT_BINARY_DIR}/utils/gco_python/setup.py @ONLY )
 
         ADD_CUSTOM_TARGET ( ${PROJECT_NAME} ALL
-          COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/utils/gco_python/setup.py build_ext -b ${CMAKE_CURRENT_BINARY_DIR}/utils
+          COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/utils/gco_python/setup.py build_ext -b ${CMAKE_CURRENT_BINARY_DIR}/utils
           #WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         )
 else()
@@ -72,7 +72,7 @@ endif()
 FOREACH (PYTHON_MODULE ${PYTHON_MODULES})
 	# Include current tests in order that can be identified by ctest
 	IF ( CIP_BUILD_TESTING )
-		SUBDIRS(${PYTHON_MODULE})
+		add_subdirectory(${PYTHON_MODULE})
 	ENDIF ( )
 
 	#Perform Module installation

@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
 PROJECT( GenerateOverlayImages )
 
 SET ( MODULE_NAME GenerateOverlayImages )

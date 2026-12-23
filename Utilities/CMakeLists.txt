@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.8)
-
 PROJECT( CIPUtilities )
 
 # --------------------------------------------------------------------------
@@ -18,8 +16,6 @@ set(${PROJECT_NAME}_INCLUDE_DIRS
        ${CMAKE_CURRENT_BINARY_DIR}/ITKStrain
      CACHE INTERNAL "${PROJECT_NAME} include dirs" FORCE)
 
-
-include_directories(${CIPUtilities_INCLUDE_DIRS})
 
 # --------------------------------------------------------------------------
 # Configure headers
@@ -117,7 +113,9 @@ add_library(${LIB_NAME}
          ${CIPUtilities_SRCS} 
   )
 
-TARGET_LINK_LIBRARIES ( ${LIB_NAME} ${VTK_LIBRARIES} ${Teem_LIBRARIES} ${ITK_LIBRARIES} )
+target_include_directories ( ${LIB_NAME} PUBLIC ${CIPUtilities_INCLUDE_DIRS} )
+
+target_link_libraries ( ${LIB_NAME} PUBLIC ${VTK_LIBRARIES} ${Teem_LIBRARIES} ${ITK_LIBRARIES} )
 
 # --------------------------------------------------------------------------
 # Export target

@@ -1,5 +1,3 @@
-cmake_minimum_required(VERSION 3.5.0)
-
 ##################### RPath stuff start ################
 # use, i.e. don't skip the full RPATH for the build tree
 SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
@@ -45,14 +43,20 @@ endif ( ITK_FOUND )
 # Find VTK.
 
 FIND_PACKAGE ( VTK REQUIRED NO_MODULE)
-if ( VTK_FOUND )
+# VTK 9 carries the include directories and definitions in its targets
+if ( VTK_VERSION VERSION_LESS 9 )
   INCLUDE(${VTK_USE_FILE})
-else ( VTK_FOUND )
-  MESSAGE ( FATAL_ERROR "Cannot build without VTK" )
-endif ( VTK_FOUND )
+endif()
+
+#--------------------------------------------------------------------
+# Find Python (used to generate files during the build)
+if ( NOT PYTHON_EXECUTABLE )
+  FIND_PACKAGE ( Python3 REQUIRED COMPONENTS Interpreter )
+  set( PYTHON_EXECUTABLE ${Python3_EXECUTABLE} CACHE FILEPATH "Python executable used for building and testing" )
+endif()
 
 #Check Boost status
-if(TARGET vtkInfovisBoostGraphAlgorithms)   # Make sure we have the needed module
+if(TARGET VTK::InfovisBoostGraphAlgorithms OR TARGET vtkInfovisBoostGraphAlgorithms)   # Make sure we have the needed module
   message(STATUS "Using Infovis Boost")
   SET(CIP_USE_BOOST ON)
 else()
@@ -63,7 +67,14 @@ endif()
 
 
 
-  #---------------------------------------------------------------------
+#---------------------------------------------------------------------
+# Download and build Teem and SlicerExecutionModel if they were not provided
+option( CIP_FETCH_DEPENDENCIES "Download and build Teem and SlicerExecutionModel at configure time when Teem_DIR or SlicerExecutionModel_DIR are not set." OFF )
+if ( CIP_FETCH_DEPENDENCIES )
+  include( cipFetchDependencies )
+endif()
+
+#---------------------------------------------------------------------
 # Find Teem
 
 FIND_PACKAGE ( Teem )
@@ -201,7 +212,6 @@ set( CIP_INCLUDE_DIRECTORIES
   "${CIP_BINARY_DIR}/IO"
 )
 
-include_directories( ${CIP_INCLUDE_DIRECTORIES} )
 #---------------------------------------------------------------------
 # Copy external files
 ADD_CUSTOM_TARGET(copy-external-files ALL
@@ -227,45 +237,6 @@ endif()
 
 #---------------------------------------------------------------------
 set( CIP_BUILD_CLI_EXECUTABLEONLY ON CACHE BOOL "Build CLIs only with executables and not shared libraries+executables.")
-
-#---------------------------------------------------------------------
-# Compilation options
-
-SET(BUILD_UTILITIES ON CACHE BOOL "BUILD_UTILITIES")
-if(BUILD_UTILITIES)
-  SUBDIRS (Utilities)
-endif(BUILD_UTILITIES)
-
-SET(BUILD_COMMON ON CACHE BOOL "BUILD_COMMON")
-if(BUILD_COMMON)
-  SUBDIRS (Common)
-endif(BUILD_COMMON)
-
-SET(BUILD_IO ON CACHE BOOL "BUILD_IO")
-if(BUILD_IO)
-  SUBDIRS (IO)
-endif(BUILD_IO)
-
-SET(BUILD_COMMANDLINETOOLS ON CACHE BOOL "BUILD_COMMANDLINETOOLS")
-if(BUILD_COMMANDLINETOOLS)
-  SUBDIRS (CommandLineTools)
-endif(BUILD_COMMANDLINETOOLS)
-
-SET(BUILD_INTERACTIVETOOLS OFF CACHE BOOL "BUILD_INTERACTIVETOOLS")
-if(BUILD_INTERACTIVETOOLS)
-  SUBDIRS (InteractiveTools)
-endif(BUILD_INTERACTIVETOOLS)
-
-SET(BUILD_SANDBOX OFF CACHE BOOL "BUILD_SANDBOX")
-if(BUILD_SANDBOX)
-  SUBDIRS (Sandbox)
-endif(BUILD_SANDBOX)
-
-SUBDIRS ( cip_python )
-  # Option to disable GCO wrapping when cip python is not going to be needed.
-SET(USE_CYTHON ON CACHE BOOL "Use of Cython, needed to Wrap GraphCutsOptimization for Python")
-mark_as_advanced(FORCE USE_CYTHON)
-
 
 #-----------------------------------------------------------------------------
 # CMake Function(s) and Macro(s)
@@ -303,28 +274,47 @@ CONFIGURE_FILE( ${CIP_CMAKE_DIR}/CIPConfig.cmake.in
 # while searching for package <name>.
 
 #-----------------------------------------------------------------------------
-# Avoid linker bug in Mac OS 10.5
-# See http://wiki.finkproject.org/index.php/Fink:Packaging:Preparing_for_10.5#OpenGL_Bug
-#
-if(APPLE)
-  set(CMAKE_SHARED_LINKER_FLAGS "-Wl,-dylib_file,/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib:/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib")
-  set(CMAKE_EXE_LINKER_FLAGS "-Wl,-dylib_file,/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib:/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib")
-  #Due to the change to clang on OS X 1.9, you have to build against the old libs (libstdc++ and not the clang one - libc++).
-  #set(CMAKE_CXX_FLAGS "-stdlib=libstdc++ -mmacosx-version-min=10.6")
-  #set (CMAKE_CXX_FLAGS ${CIP_cxx_flags})
-endif()
+# Static libraries have to be suitable for linking with shared libraries
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-    #-----------------------------------------------------------------------------
-# Add needed flag for gnu on linux like enviroments to build static common libs
-# suitable for linking with shared object libs.
-if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
-  if(NOT "${CMAKE_CXX_FLAGS}" MATCHES "-fPIC")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
-  endif()
-  if(NOT "${CMAKE_C_FLAGS}" MATCHES "-fPIC")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
-  endif()
-endif()
+#---------------------------------------------------------------------
+# Compilation options. The directories are processed at this point, so everything they
+# use has to be defined above
+
+SET(BUILD_UTILITIES ON CACHE BOOL "BUILD_UTILITIES")
+if(BUILD_UTILITIES)
+  add_subdirectory (Utilities)
+endif(BUILD_UTILITIES)
+
+SET(BUILD_COMMON ON CACHE BOOL "BUILD_COMMON")
+if(BUILD_COMMON)
+  add_subdirectory (Common)
+endif(BUILD_COMMON)
+
+SET(BUILD_IO ON CACHE BOOL "BUILD_IO")
+if(BUILD_IO)
+  add_subdirectory (IO)
+endif(BUILD_IO)
+
+SET(BUILD_COMMANDLINETOOLS ON CACHE BOOL "BUILD_COMMANDLINETOOLS")
+if(BUILD_COMMANDLINETOOLS)
+  add_subdirectory (CommandLineTools)
+endif(BUILD_COMMANDLINETOOLS)
+
+SET(BUILD_INTERACTIVETOOLS OFF CACHE BOOL "BUILD_INTERACTIVETOOLS")
+if(BUILD_INTERACTIVETOOLS)
+  add_subdirectory (InteractiveTools)
+endif(BUILD_INTERACTIVETOOLS)
+
+SET(BUILD_SANDBOX OFF CACHE BOOL "BUILD_SANDBOX")
+if(BUILD_SANDBOX)
+  add_subdirectory (Sandbox)
+endif(BUILD_SANDBOX)
+
+  # Option to disable GCO wrapping when cip python is not going to be needed.
+SET(USE_CYTHON ON CACHE BOOL "Use of Cython, needed to Wrap GraphCutsOptimization for Python")
+mark_as_advanced(FORCE USE_CYTHON)
+add_subdirectory ( cip_python )
 
 export( PACKAGE CIP )
 

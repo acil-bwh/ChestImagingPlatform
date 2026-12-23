@@ -85,7 +85,7 @@ public:
   typedef typename CannyEdgesFeatureGeneratorType::SigmaArrayType SigmaArrayType;
 
   virtual void GenerateInputRequestedRegion()
-            throw(InvalidRequestedRegionError) override;
+            override;
 
 #ifdef ITK_USE_CONCEPT_CHECKING
   /** Begin concept checking */

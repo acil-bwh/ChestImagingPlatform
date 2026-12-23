@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
 PROJECT( CommandLineTools )
 
 if (WIN32)
@@ -99,7 +97,7 @@ endif( )
 foreach ( CLI ${CLIS_DIRS} )
   set(BUILD_${CLI} ON CACHE BOOL "BUILD_${CLI}" )
   if(BUILD_${CLI})
-      SUBDIRS (${CLI})
+      add_subdirectory (${CLI})
   endif(BUILD_${CLI})
 endforeach( )
 
@@ -108,7 +106,7 @@ endforeach( )
 set(BUILD_LEGACYCLIS ON CACHE BOOL "BUILD_LEGACYCLIS")
 
 if ( BUILD_LEGACYCLIS )
-  SUBDIRS (LegacyCLIs)
+  add_subdirectory (LegacyCLIs)
 endif( )
 
 

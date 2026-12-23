@@ -1,1 +1,1 @@
-ADD_TEST( NAME test_image_reader_writer COMMAND ${CIP_NOSETESTS_EXEC} ${CMAKE_CURRENT_BINARY_DIR}/test_image_reader_writer.py )
+CIP_ADD_PYTHON_TEST( test_image_reader_writer ${CMAKE_CURRENT_BINARY_DIR}/test_image_reader_writer.py )

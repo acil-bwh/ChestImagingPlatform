@@ -1,5 +1,4 @@
-cmake_minimum_required(VERSION 3.5.0)
-cmake_policy(VERSION 3.5.0)
+cmake_minimum_required(VERSION 3.15)
 
 set(PRIMARY_PROJECT_NAME CIP)
 
@@ -10,7 +9,7 @@ project(${PRIMARY_PROJECT_NAME})
 # Set C++ standard version and extensions
 #-----------------------------------------------------------------------------
 # Cache the variable values to allow setting a value externally.
-set(_minimum_cxx_standard "11")
+set(_minimum_cxx_standard "17")
 set(CMAKE_CXX_STANDARD "${_minimum_cxx_standard}" CACHE STRING "C++ standard")
 if("${CMAKE_CXX_STANDARD}" LESS "${_minimum_cxx_standard}")
   message(FATAL_ERROR "CMAKE_CXX_STANDARD must be equal or larger than ${_minimum_cxx_standard}")

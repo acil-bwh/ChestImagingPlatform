@@ -25,3 +25,4 @@ cip_python/common/chest_conventions_static.py
 cip_python/utils/gco_python/setup.py
 
 */Testing/Temporary/*
+/build/

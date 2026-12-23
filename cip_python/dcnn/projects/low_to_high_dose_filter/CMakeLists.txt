@@ -1,3 +1,3 @@
 IF ( CIP_BUILD_TESTING )
- SUBDIRS ( tests )
+ add_subdirectory ( tests )
 ENDIF( CIP_BUILD_TESTING )

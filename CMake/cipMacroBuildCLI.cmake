@@ -72,7 +72,6 @@ macro(cipMacroBuildCLI)
 	SET (BASELINE_DATA_DIR_LEGACY ${CIP_SOURCE_DIR}/CommandLineTools/LegacyCLIs/${MODULE_NAME}/Data/Baseline)    # Expected output files	
         SET (OUTPUT_DATA_DIR ${CIP_BINARY_DIR}/CommandLineTools/Testing/Output)                    # Testing output files  	
   		
-  	FILE(MAKE_DIRECTORY "${BASELINE_DATA_DIR}")
     FILE(MAKE_DIRECTORY "${OUTPUT_DATA_DIR}")
 
   	INCLUDE_DIRECTORIES(${INCLUDE_DIRECTORIES})

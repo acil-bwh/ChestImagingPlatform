@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
 PROJECT( GenerateImageSubVolumes )
 
 SET ( MODULE_NAME GenerateImageSubVolumes )

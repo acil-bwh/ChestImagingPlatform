@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
 PROJECT( LegacyCLIs )
 
 IF (WIN32)
@@ -15,7 +13,7 @@ SET(CLIS_DIRS
 foreach (CLI ${CLIS_DIRS})
   set(BUILD_${CLI} ON CACHE BOOL "BUILD_${CLI}" )
   if(BUILD_${CLI})
-     SUBDIRS (${CLI})
+     add_subdirectory (${CLI})
   endif(BUILD_${CLI})
 endforeach(CLI)
 

@@ -1,5 +1,3 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
-
 PROJECT(GetTransformationKappa2D)
 
 set(MODULE_NAME GetTransformationKappa2D)

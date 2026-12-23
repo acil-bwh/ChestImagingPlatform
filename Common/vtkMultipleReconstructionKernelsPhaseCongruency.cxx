@@ -12,6 +12,7 @@
      PURPOSE.  See the above copyright notice for more information.
 
 =========================================================================*/
+#include <cmath>
 #include "vtkMultipleReconstructionKernelsPhaseCongruency.h"
 
 #include "vtkImageData.h"
