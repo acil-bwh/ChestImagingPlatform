@@ -48,6 +48,8 @@ CIPOtsuLungCastImageFilter< TInputImage, TOutputImage >
     // classifies each voxel as either "body" or "air"
     typename OtsuThresholdType::Pointer otsuThreshold = OtsuThresholdType::New();
       otsuThreshold->SetInput( this->GetInput() );
+      // ITK 5 changed the default. Keep the ITK 4 threshold so label maps don't change
+      otsuThreshold->ReturnBinMidpointOn();
       otsuThreshold->Update();
     
     this->GraftOutput( otsuThreshold->GetOutput() );

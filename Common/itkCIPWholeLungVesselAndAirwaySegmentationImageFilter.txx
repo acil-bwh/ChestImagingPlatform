@@ -130,6 +130,8 @@ CIPWholeLungVesselAndAirwaySegmentationImageFilter< TInputImage >
   //
   typename OtsuThresholdType::Pointer otsuThreshold = OtsuThresholdType::New();
     otsuThreshold->SetInput( this->GetInput() );
+    // ITK 5 changed the default. Keep the ITK 4 threshold so label maps don't change
+    otsuThreshold->ReturnBinMidpointOn();
     otsuThreshold->Update();
 
   int ctXDim = (this->GetInput()->GetBufferedRegion().GetSize())[0];
