@@ -12,5 +12,9 @@ extern "C" MODULE_IMPORT int ModuleEntryPoint(int, char *[]);
 
 void RegisterTests()
 {
+	// ITK's ShapeLabelMapFilter takes the cube root of a tiny negative number. The
+	// label map doesn't use the result, so don't let the test driver stop on it
+	itk::FloatingPointExceptions::Disable();
+
 	StringToTestFunctionMap["ModuleEntryPoint"] = ModuleEntryPoint;
 }

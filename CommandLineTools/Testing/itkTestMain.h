@@ -873,6 +873,8 @@ int RegressionTestCT( const char *testImageFilename,
   diff->SetTestInput( testReader->GetOutput() );
   diff->SetDifferenceThreshold(intensityTolerance);
   diff->SetToleranceRadius(radiusTolerance);
+  // The origin can differ by float rounding between ITK versions. Allow 1e-4 of a voxel
+  diff->SetCoordinateTolerance(1e-4);
   diff->UpdateLargestPossibleRegion();
   
   itk::SizeValueType status = itk::NumericTraits<itk::SizeValueType>::Zero;

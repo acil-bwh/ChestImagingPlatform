@@ -140,7 +140,7 @@ cip::GeometryTopologyData::BOUNDINGBOX* cip::GeometryTopologyData::InsertBoundin
 
   this->m_BoundingBoxes.push_back( bb );
 
-  return &bb; // TODO: this returns a pointer into the stack!
+  return &this->m_BoundingBoxes.back(); // Valid until the next bounding box is inserted
 }
 
 cip::GeometryTopologyData::BOUNDINGBOX* cip::GeometryTopologyData::InsertBoundingBox( int id,
@@ -194,13 +194,13 @@ cip::GeometryTopologyData::BOUNDINGBOX* cip::GeometryTopologyData::InsertBoundin
 
   this->m_BoundingBoxes.push_back( bb );
 
-  return &bb; // TODO: this generates a warning that we are returning a pointer to an object on the stack!
+  return &this->m_BoundingBoxes.back(); // Valid until the next bounding box is inserted
 }
 
 
 void cip::GeometryTopologyData::FillMetaFieldsBoundingBox(BOUNDINGBOX* bb){
-  char hostname[256];
-  char userName[256];
+  char hostname[256] = "";
+  char userName[256] = "";  // Stays empty when there is no login terminal
 #ifdef _WIN32
   DWORD size = 256;
   GetUserName( userName, &size );
@@ -251,7 +251,7 @@ cip::GeometryTopologyData::POINT* cip::GeometryTopologyData::InsertPoint( unsign
   this->FillMetaFieldsPoint(&p);
 
   this->m_Points.push_back( p );
-  return &p; // TODO: this returns a pointer to an object on the stack!
+  return &this->m_Points.back(); // Valid until the next point is inserted
 }
 
 cip::GeometryTopologyData::POINT* cip::GeometryTopologyData::InsertPoint( int id,
@@ -287,12 +287,12 @@ cip::GeometryTopologyData::POINT* cip::GeometryTopologyData::InsertPoint( int id
   p.userName = userName;
   p.machineName = machineName;
   this->m_Points.push_back( p );
-  return &p; // TODO: this returns a pointer to an object on the stack!
+  return &this->m_Points.back(); // Valid until the next point is inserted
 }
 
 void cip::GeometryTopologyData::FillMetaFieldsPoint(POINT* p){
-  char hostname[256];
-  char userName[256];
+  char hostname[256] = "";
+  char userName[256] = "";  // Stays empty when there is no login terminal
 #ifdef _WIN32
   DWORD size = 256;
   GetUserName( userName, &size );
