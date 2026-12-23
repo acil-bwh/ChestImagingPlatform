@@ -478,6 +478,7 @@ int DoIT2(int argc, char * argv[])
       REGISTRATION_XML_DATA labelMapRegistrationXMLData;
       const char *similarity_type = nc_metric->GetNameOfClass();
       labelMapRegistrationXMLData.similarityMeasure.assign(similarity_type);
+      labelMapRegistrationXMLData.similarityValue = static_cast< float >( affine_optimizer->GetValue() );
       labelMapRegistrationXMLData.transformationIndex = 0;
             
       //if the patient IDs are specified  as args, use them,
@@ -871,6 +872,7 @@ int DoIT3(int argc, char * argv[])
       REGISTRATION_XML_DATA labelMapRegistrationXMLData;
       const char *similarity_type = nc_metric->GetNameOfClass();
       labelMapRegistrationXMLData.similarityMeasure.assign(similarity_type);
+      labelMapRegistrationXMLData.similarityValue = static_cast< float >( affine_optimizer->GetValue() );
       
       labelMapRegistrationXMLData.transformationIndex = 0;
       
