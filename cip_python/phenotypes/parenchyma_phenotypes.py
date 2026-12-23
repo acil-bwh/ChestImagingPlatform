@@ -656,7 +656,7 @@ if __name__ == "__main__":
         tmp = args.pairs.split(',')
         assert len(tmp) % 2 == 0, 'Specified pairs not understood'
         pairs = []
-        for i in range(0, len(tmp)/2):
+        for i in range(0, len(tmp)//2):
             pairs.append([tmp[2*i], tmp[2*i+1]])
 
     paren_pheno = ParenchymaPhenotypes(chest_regions=regions, chest_types=types, pairs=pairs)

@@ -9,7 +9,9 @@ import scipy
 import matplotlib.pyplot as plt
 from matplotlib import colors
 import pdb
-        
+
+import matplotlib
+matplotlib.use('Agg')
 """
 Class for displaying color maps
 """                        

@@ -32,9 +32,9 @@ class AirwayQualityControl():
   def plot_adjustments(self, ax, xyz_arr, title, xlabel=None, ylabel=None, zlabel=None):
       ax.grid(False)
 
-      ax.w_xaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
-      ax.w_yaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
-      ax.w_zaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.xaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.yaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.zaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
 
       ax.margins(0.0)
       if xlabel is not None:
@@ -47,9 +47,9 @@ class AirwayQualityControl():
       plt.title(title)
       ax.view_init(elev=20., azim=80)
 
-      ax.w_xaxis.set_ticks([])
-      ax.w_yaxis.set_ticks([])
-      ax.w_zaxis.set_ticks([])
+      ax.xaxis.set_ticks([])
+      ax.yaxis.set_ticks([])
+      ax.zaxis.set_ticks([])
       
       # Create cubic bounding box to simulate equal aspect ratio
       X = xyz_arr[:, 0]
