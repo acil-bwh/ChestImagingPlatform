@@ -139,8 +139,8 @@ namespace cip {
 							   unsigned int radiusX, unsigned int radiusY, unsigned int radiusZ);
 
   /** This function is used to verify that the specified particles have the 'ChestRegionChestType' array. 
-      If the particles don't have this array, they are assigned with the default entry corresponding to UNDEFINEDREGION 
-      and UNDEFINEDTYPE */
+      If the particles don't have this array, it is created from the 'ChestRegion' and 'ChestType' arrays of older files.
+      The default entries are UNDEFINEDREGION and UNDEFINEDTYPE */
   void AssertChestRegionChestTypeArrayExistence( vtkSmartPointer< vtkPolyData > );
 
   /** This function will transfer all the point data arrays from the first polydata to the second. In the case

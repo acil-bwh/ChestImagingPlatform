@@ -705,42 +705,41 @@ void cip::OpenLabelMap(cip::LabelMapType::Pointer labelMap, unsigned char region
 
 void cip::AssertChestRegionChestTypeArrayExistence( vtkSmartPointer< vtkPolyData > particles )
 {
+  vtkPointData* pointData = particles->GetPointData();
+  if ( pointData->HasArray( "ChestRegionChestType" ) )
+    {
+      return;
+    }
+
   ChestConventions conventions;
 
-  unsigned int numberParticles         = particles->GetNumberOfPoints();
-  unsigned int numberOfPointDataArrays = particles->GetPointData()->GetNumberOfArrays();
+  // Older files have the region and the type in separate arrays
+  vtkDataArray* chestRegionArray = pointData->GetArray( "ChestRegion" );
+  vtkDataArray* chestTypeArray   = pointData->GetArray( "ChestType" );
 
-  bool foundArray = false;
-  for ( unsigned int i=0; i<numberOfPointDataArrays; i++ )
+  const vtkIdType numberParticles = particles->GetNumberOfPoints();
+
+  vtkSmartPointer< vtkFloatArray > chestRegionChestTypeArray = vtkSmartPointer< vtkFloatArray >::New();
+    chestRegionChestTypeArray->SetNumberOfComponents( 1 );
+    chestRegionChestTypeArray->SetNumberOfTuples( numberParticles );
+    chestRegionChestTypeArray->SetName( "ChestRegionChestType" );
+
+  for ( vtkIdType i=0; i<numberParticles; i++ )
     {
-      std::string name( particles->GetPointData()->GetArray(i)->GetName() );
-      
-      if ( name.compare( "ChestRegionChestType" ) == 0 )
+      unsigned char cipRegion = (unsigned char)(cip::UNDEFINEDREGION);
+      unsigned char cipType   = (unsigned char)(cip::UNDEFINEDTYPE);
+      if ( chestRegionArray )
 	{
-	  foundArray = true;
-	  break;
+	  cipRegion = (unsigned char)(chestRegionArray->GetTuple1( i ));
 	}
-    }
-
-  if ( !foundArray )
-    {
-      vtkSmartPointer< vtkFloatArray > chestRegionChestTypeArray = vtkSmartPointer< vtkFloatArray >::New();
-        chestRegionChestTypeArray->SetNumberOfComponents( 1 );
-      chestRegionChestTypeArray->SetNumberOfTuples(numberParticles);
-	chestRegionChestTypeArray->SetName( "ChestRegionChestType" );
-      
-      particles->GetPointData()->AddArray( chestRegionChestTypeArray );
-    }
-
-  float value = static_cast<float>( conventions.GetValueFromChestRegionAndType( (unsigned char)(cip::UNDEFINEDREGION),
-								  (unsigned char)(cip::UNDEFINEDTYPE) ));
-  if ( !foundArray )
-    {
-      for ( unsigned int i=0; i<numberParticles; i++ )
+      if ( chestTypeArray )
 	{
-         particles->GetPointData()->GetArray( "ChestRegionChestType" )->InsertTuple( i, &value );
+	  cipType = (unsigned char)(chestTypeArray->GetTuple1( i ));
 	}
+      chestRegionChestTypeArray->SetValue( i, conventions.GetValueFromChestRegionAndType( cipRegion, cipType ) );
     }
+
+  pointData->AddArray( chestRegionChestTypeArray );
 }
 
 cip::LabelMapType::RegionType cip::GetLabelMapChestRegionChestTypeBoundingBoxRegion(cip::LabelMapType::Pointer labelMap,
