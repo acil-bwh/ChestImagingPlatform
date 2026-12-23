@@ -38,7 +38,7 @@ class MucusPlugsQC:
         self.y_extent = int(y_extent)
         self.z_extent = int(z_extent)
         self.window_width = 1000
-        self.window_level = -500
+        self.window_level = -700
         self.sampling_spacing = 0.625  #1 mm
         self.output_im_dim=np.array([256,256])
         self.alpha = 0.5
