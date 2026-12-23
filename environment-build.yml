@@ -1,0 +1,18 @@
+# Tools and libraries to build the C++ part of ChestImagingPlatform with conda-forge.
+# Main use: macOS on Apple Silicon. See README.md.
+name: cip-build
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - cmake >=3.21
+  - ninja
+  - cxx-compiler
+  - git
+  - python =3.13
+  - libitk-devel =5.4
+  - vtk =9.7
+  # The VTK 9.7 package looks for fast_float 8 but also installs with 9
+  - fast_float =8
+  - fftw
+  - libxml2-devel

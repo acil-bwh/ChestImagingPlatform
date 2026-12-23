@@ -15,8 +15,50 @@ References
 
 Building Instructions
 ============
-You can find instructions about building CIP [here] [3].
-The building process will resovle dependencies for CIP.
+### Linux (Ubuntu 24.04), with installed packages
+
+    sudo apt-get install cmake git ninja-build g++ python3 libinsighttoolkit5-dev libfftw3-dev libvtk9-dev libxml2-dev qtbase5-dev
+    cmake --preset linux-release
+    cmake --build --preset linux-release
+    ctest --preset linux-release -LE python
+
+The tools are written to `build/linux-release/bin`. Teem and SlicerExecutionModel are downloaded and built
+during the first configuration. To use your own builds, set `Teem_DIR` and `SlicerExecutionModel_DIR`.
+
+All generated files are written to the build folder, including `cip_python/common/chest_conventions_static.py`.
+To use `cip_python` from the build folder, add `build/linux-release` to `PYTHONPATH`. To use it from the source
+folder, generate that file there once:
+
+    cd cip_python/common
+    python3 cipChestConventionsXmlParser.py --in_python chest_conventions_static.py.template --out_python_source chest_conventions_static.py
+
+### macOS (Apple Silicon), with conda-forge packages
+
+Install the Xcode command line tools (`xcode-select --install`) and [Miniforge](https://conda-forge.org/download/). Then:
+
+    conda env create -f environment-build.yml
+    conda activate cip-build
+    cmake --preset macos-release
+    cmake --build --preset macos-release
+    ctest --preset macos-release -LE python
+
+The tools are written to `build/macos-release/bin`. They use the libraries of the `cip-build` environment, so keep
+it installed. On Linux, the `conda-release` preset does the same with these packages.
+
+### Superbuild
+
+If you can't use installed packages, the superbuild downloads and builds ITK and VTK before CIP. It takes much longer
+and needs about 10 GB of disk. On Ubuntu it needs these packages:
+
+    sudo apt-get install cmake git ninja-build g++ python3 libxml2-dev zlib1g-dev libgl-dev libx11-dev libxcursor-dev
+
+Then, on Linux or macOS:
+
+    cmake -S . -B build/super -G Ninja -DCIP_SUPERBUILD=ON -DUSE_CYTHON=OFF
+    cmake --build build/super
+
+The tools are written to `build/super/CIP-build/bin`. Set `ITK_DIR` or `VTK_DIR` to use your own build of either one. Without
+`-DUSE_CYTHON=OFF`, the build also wraps GraphCutsOptimization for Python, which needs Cython and NumPy.
 
 Information for Users
 ==========================
@@ -51,7 +93,6 @@ For C++ code, we follow [ITK Coding Style Guide] [1]. For python code, we follow
 
 [1]: http://www.vtk.org/Wiki/ITK/Coding_Style_Guide  "ITK Coding Style Guide"
 [2]: http://www.python.org/dev/peps/pep-0008/        "PEP 8"
-[3]: https://github.com/acil-bwh/ChestImagingPlatform/wiki#building-instructions
 
 Acknowledgments
 =================

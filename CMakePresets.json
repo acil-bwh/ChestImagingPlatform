@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "release",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CIP_SUPERBUILD": "OFF",
+        "CIP_FETCH_DEPENDENCIES": "ON",
+        "USE_CYTHON": "OFF"
+      }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Linux, release, installed ITK and VTK",
+      "inherits": "release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "conda-release",
+      "displayName": "Release, ITK and VTK from the active conda environment",
+      "inherits": "release",
+      "condition": { "type": "notEquals", "lhs": "$penv{CONDA_PREFIX}", "rhs": "" },
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "$penv{CONDA_PREFIX}",
+        "Python3_ROOT_DIR": "$penv{CONDA_PREFIX}"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS, release, ITK and VTK from the active conda environment",
+      "inherits": "conda-release",
+      "condition": {
+        "type": "allOf",
+        "conditions": [
+          { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+          { "type": "notEquals", "lhs": "$penv{CONDA_PREFIX}", "rhs": "" }
+        ]
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "conda-release", "configurePreset": "conda-release" },
+    { "name": "macos-release", "configurePreset": "macos-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "conda-release",
+      "configurePreset": "conda-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}
