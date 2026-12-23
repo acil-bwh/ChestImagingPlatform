@@ -13,8 +13,12 @@ function(cipFetchDependency name repository tag)
     return()
   endif()
   set(stamp "${bin}/cip-${tag}-${CMAKE_BUILD_TYPE}.stamp")
+  set(built_with "")
+  if(EXISTS "${stamp}")
+    file(READ "${stamp}" built_with)
+  endif()
 
-  if(NOT EXISTS "${stamp}")
+  if(NOT EXISTS "${stamp}" OR NOT built_with STREQUAL "${CIP_FLOATING_POINT_FLAGS}")
     message(STATUS "Downloading and building ${name} (${tag})")
     FetchContent_Populate(${name}
       QUIET
@@ -29,6 +33,8 @@ function(cipFetchDependency name repository tag)
       "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}"
       "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
       "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+      "-DCMAKE_C_FLAGS=${CMAKE_C_FLAGS} ${CIP_FLOATING_POINT_FLAGS}"
+      "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} ${CIP_FLOATING_POINT_FLAGS}"
       "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
       "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
       "-DBUILD_TESTING=OFF"
@@ -60,7 +66,7 @@ function(cipFetchDependency name repository tag)
         message(FATAL_ERROR "The ${step} step of ${name} failed. See ${log}")
       endif()
     endforeach()
-    file(WRITE "${stamp}" "")
+    file(WRITE "${stamp}" "${CIP_FLOATING_POINT_FLAGS}")
   endif()
 
   set(${name}_DIR "${bin}" CACHE PATH "${name} built by CIP_FETCH_DEPENDENCIES" FORCE)

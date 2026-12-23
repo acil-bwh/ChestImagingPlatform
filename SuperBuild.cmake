@@ -43,8 +43,15 @@ foreach(_var
   endif()
 endforeach()
 
-set(_dependency_args
-  ${_common_args}
+# The same rounding as in CIP.cmake. CIP adds the option itself
+set(_dependency_args ${_common_args})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+  list(APPEND _dependency_args
+    "-DCMAKE_C_FLAGS:STRING=${CMAKE_C_FLAGS} -ffp-contract=off"
+    "-DCMAKE_CXX_FLAGS:STRING=${CMAKE_CXX_FLAGS} -ffp-contract=off"
+    )
+endif()
+list(APPEND _dependency_args
   -DCMAKE_BUILD_TYPE:STRING=${EXTERNAL_PROJECT_BUILD_TYPE}
   -DCMAKE_INSTALL_PREFIX:PATH=${CIP_DEPENDENCIES_DIR}
   -DCMAKE_INSTALL_LIBDIR:STRING=lib

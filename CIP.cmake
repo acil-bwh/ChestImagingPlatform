@@ -68,6 +68,14 @@ endif()
 
 
 #---------------------------------------------------------------------
+# Round every multiplication and addition separately. On ARM (Apple Silicon) the
+# compilers otherwise join them, and the results differ from the ones on x86-64
+if( CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC )
+  set( CIP_FLOATING_POINT_FLAGS -ffp-contract=off )
+  add_compile_options( ${CIP_FLOATING_POINT_FLAGS} )
+endif()
+
+#---------------------------------------------------------------------
 # Download and build Teem and SlicerExecutionModel if they were not provided
 option( CIP_FETCH_DEPENDENCIES "Download and build Teem and SlicerExecutionModel at configure time when Teem_DIR or SlicerExecutionModel_DIR are not set." OFF )
 if ( CIP_FETCH_DEPENDENCIES )
