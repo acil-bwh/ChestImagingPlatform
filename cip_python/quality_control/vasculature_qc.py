@@ -15,13 +15,20 @@ from cip_python.common import ChestConventions
 class VasculatureQualityControl():
   """Compute vasculature specific quality control images
     
-    Paramters
-    ---------
-    
+    Parameters
+    ----------
+    vessel : vtkPolyData
+        Vessel particles
+    output_prefix : string
+        Prefix of the output image
+    chest_type_array_name : string
+        Name of the point data array with the chest region/type values used to
+        separate arteries from veins (e.g. ChestRegionChestType_nnUNet)
   """
-  def __init__(self,vessel,output_prefix,plot=False):
+  def __init__(self,vessel,output_prefix,plot=False,chest_type_array_name="ChestRegionChestType"):
     self._vessel=vessel
     self.output_prefix=output_prefix
+    self.chest_type_array_name=chest_type_array_name
 
   def get_artery_vein_indices(self, array_v):
       array_v = array_v.astype(np.uint16)
@@ -33,9 +40,9 @@ class VasculatureQualityControl():
   def plot_adjustments(self, ax, xyz_arr, title, xlabel=None, ylabel=None, zlabel=None):
       ax.grid(False)
 
-      ax.w_xaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
-      ax.w_yaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
-      ax.w_zaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.xaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.yaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
+      ax.zaxis.set_pane_color((0.0, 0.0, 0.0, 1.0))
 
       ax.margins(0.0)
       if xlabel is not None:
@@ -48,9 +55,9 @@ class VasculatureQualityControl():
       plt.title(title)
       ax.view_init(elev=20., azim=80)
 
-      ax.w_xaxis.set_ticks([])
-      ax.w_yaxis.set_ticks([])
-      ax.w_zaxis.set_ticks([])
+      ax.xaxis.set_ticks([])
+      ax.yaxis.set_ticks([])
+      ax.zaxis.set_ticks([])
       
       # Create cubic bounding box to simulate equal aspect ratio
       X = xyz_arr[:, 0]
@@ -68,24 +75,28 @@ class VasculatureQualityControl():
   def execute(self):
     vessel=self._vessel
 
+    chest_type_name=self.chest_type_array_name
+    if vessel.GetPointData().GetArray(chest_type_name) is None:
+      raise ValueError("Array '%s' not found in the vessel particles" % chest_type_name)
+
     xyz_arr=vtk_to_numpy(vessel.GetPoints().GetData())
     
     array_v = dict()
     array_artery = dict()
     array_vein = dict()
     
-    for ff in ["ChestRegionChestType","dnn_radius"]:
+    for ff in [chest_type_name,"dnn_radius"]:
       tmp=vessel.GetPointData().GetArray(ff)
       if isinstance(tmp,vtk.vtkDataArray) == False:
         array_v[ff]=np.ones((xyz_arr.shape[0],))
       else:
         array_v[ff]=vtk_to_numpy(tmp)
 
-    artery_idx, vein_idx = self.get_artery_vein_indices(array_v['ChestRegionChestType'])
-    for ff in ["ChestRegionChestType", "dnn_radius"]:
+    artery_idx, vein_idx = self.get_artery_vein_indices(array_v[chest_type_name])
+    for ff in [chest_type_name, "dnn_radius"]:
         array_artery[ff] = array_v[ff][artery_idx]
 
-    for ff in ["ChestRegionChestType", "dnn_radius"]:
+    for ff in [chest_type_name, "dnn_radius"]:
         array_vein[ff] = array_v[ff][vein_idx]
 
     fig=plt.figure()
@@ -128,6 +139,10 @@ if __name__ == "__main__":
     parser.add_option('-o',help='Output prefix name',
                                     dest='output_prefix',metavar='<string>',default=None)
 
+    parser.add_option('--chest_type_array',help='Name of the point data array with the chest region/type values. \
+                      Use ChestRegionChestType_nnUNet for nnUNet labels. (default: %default)',
+                      dest='chest_type_array',metavar='<string>',default='ChestRegionChestType')
+
     (options,args) =  parser.parse_args()
   
     readerV=vtk.vtkPolyDataReader()
@@ -135,5 +150,6 @@ if __name__ == "__main__":
     readerV.Update()
     vessel=readerV.GetOutput()
 
-    vqc=VasculatureQualityControl(vessel,options.output_prefix)
+    vqc=VasculatureQualityControl(vessel,options.output_prefix,
+                                  chest_type_array_name=options.chest_type_array)
     vqc.execute()
