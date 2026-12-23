@@ -30,6 +30,9 @@ TransformToStrainFilter< TTransform, TOperatorValue, TOutputValue >
 ::TransformToStrainFilter():
   m_StrainForm( INFINITESIMAL )
 {
+  // ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+  this->DynamicMultiThreadingOff();
+
   m_DeformationTensor = false;
 }
 

@@ -30,6 +30,9 @@ template< class TInputImage, class TOutputImage, unsigned int TComponents >
 SplitComponentsImageFilter< TInputImage, TOutputImage, TComponents >
 ::SplitComponentsImageFilter()
 {
+  // ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+  this->DynamicMultiThreadingOff();
+
   this->m_ComponentsMask.Fill( true );
 
   this->SetNumberOfIndexedOutputs( Components );

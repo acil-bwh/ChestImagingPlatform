@@ -37,6 +37,8 @@ LSDerivativesL0< TInputImage >
 {
 	m_Radius     = 2;
 	m_Coordinate = 0;
+	// ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+	this->DynamicMultiThreadingOff();
 }
 
 template< unsigned int ImageDimension >
@@ -45,6 +47,8 @@ LSDerivativesL1< ImageDimension >
 {
 	m_Radius     = 2;
 	m_Coordinate = 1;
+	// ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+	this->DynamicMultiThreadingOff();
 }
 
 template< unsigned int ImageDimension >
@@ -53,6 +57,8 @@ LSDerivativesL2< ImageDimension >
 {
 	m_Radius     = 2;
 	m_Coordinate = 2;
+	// ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+	this->DynamicMultiThreadingOff();
 }
 //=====================================================================================================	
 

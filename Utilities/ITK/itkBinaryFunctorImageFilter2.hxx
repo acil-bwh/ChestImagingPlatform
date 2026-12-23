@@ -33,6 +33,8 @@ BinaryFunctorImageFilter2< TInputImage1, TInputImage2, TOutputImage >
 {
   this->SetNumberOfRequiredInputs(2);
   this->InPlaceOff();
+  // ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+  this->DynamicMultiThreadingOff();
 }
 
 /**

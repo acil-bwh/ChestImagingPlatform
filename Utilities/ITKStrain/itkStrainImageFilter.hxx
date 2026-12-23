@@ -33,6 +33,9 @@ StrainImageFilter< TInputImage, TOperatorValueType, TOutputValueType >
   m_InputComponentsFilter( InputComponentsImageFilterType::New() ),
   m_StrainForm( INFINITESIMAL )
 {
+  // ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+  this->DynamicMultiThreadingOff();
+
   // The first output is only of interest to the user.  The rest of the outputs
   // are GradientImageFilter outputs used internally, but put on the output so
   // memory management capabilities of the pipeline can be taken advantage of.

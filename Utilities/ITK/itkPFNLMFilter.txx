@@ -31,6 +31,8 @@ PFNLMFilter< TInputImage, TOutputImage >
 {
 	if( TInputImage::ImageDimension!=3 )
 		itkExceptionMacro( << "This class is supported only for image dimension 3" );
+	// ThreadedGenerateData() is only called by ITK 5 in its classic threading mode
+	this->DynamicMultiThreadingOff();
 	m_Features      = NULL;
 	m_Sigma         = 25.0f;
 	m_H             = 1.2f;
