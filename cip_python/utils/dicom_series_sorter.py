@@ -4,8 +4,13 @@ import argparse
 import shutil
 
 class Sorter():
-    def __init__(self):
-        """ Sorter initialization """
+    def __init__(self, patient_folder='id'):
+        """ Sorter initialization
+        :param patient_folder: 'id' or 'name'. DICOM field used to name the patient folders
+        """
+        if patient_folder not in ('id', 'name'):
+            raise ValueError("patient_folder must be 'id' or 'name'")
+        self.patient_folder = patient_folder
         self.processed_slice_locations = {}
 
     def execute(self, folder, output, cop):
@@ -18,7 +23,11 @@ class Sorter():
                         filepath = os.path.join(root, filename)
                         ds = pydicom.dcmread(filepath)
                         
-                        patientid = ds['PatientID'].value
+                        if self.patient_folder == 'name':
+                            patient = str(ds.get('PatientName', '')).replace('/', '_').replace('\\', '_').strip(' .')
+                            patient = patient or 'Unknown'
+                        else:
+                            patient = ds['PatientID'].value
                         studyuid = ds['StudyInstanceUID'].value
                         seriesuid = ds['SeriesInstanceUID'].value
                         slice_location = ds.get('SliceLocation', None)
@@ -27,15 +36,15 @@ class Sorter():
                         file_name = f"IM-{series_number.zfill(4)}-{instance_number.zfill(4)}.dcm"
 
                         if output:
-                            directory = os.path.join(output, patientid, studyuid, seriesuid)
+                            directory = os.path.join(output, patient, studyuid, seriesuid)
                         else:
-                            directory = os.path.join(folder, patientid, studyuid, seriesuid)
+                            directory = os.path.join(folder, patient, studyuid, seriesuid)
 
                         if not os.path.exists(directory):
                             os.makedirs(directory)
 
                         # Skip if slice location already processed for the series
-                        series_key = (patientid, studyuid, seriesuid)
+                        series_key = (patient, studyuid, seriesuid)
                         if series_key not in self.processed_slice_locations:
                             self.processed_slice_locations[series_key] = set()
 
@@ -82,9 +91,12 @@ if __name__ == '__main__':
     parser.add_argument("--copy", dest='copy', help="Copy DICOMs instead of moving them. This preserves the original DICOM hierarchy.", action="store_true")
     parser.add_argument("--clean", dest='clean', help="Clean empty directories after sorting DICOMs.", action="store_true")
 
+    parser.add_argument("--patient_folder", dest='patient_folder', choices=['id', 'name'], default='id',
+                        help="Name the patient folders by patient ID or by patient name. Patient names will then be visible in the file paths, and patients with the same name share a folder. Default: id")
+
     op = parser.parse_args()
 
-    st = Sorter()
+    st = Sorter(op.patient_folder)
     st.execute(op.in_folder, op.out_folder, op.copy)
 
     if op.clean:
