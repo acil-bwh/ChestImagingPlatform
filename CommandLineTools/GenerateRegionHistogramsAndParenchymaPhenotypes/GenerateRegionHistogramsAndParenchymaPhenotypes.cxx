@@ -51,6 +51,7 @@
 
 
 #include <fstream>
+#include <limits>
 #include "itkImage.h"
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
@@ -76,8 +77,8 @@ struct PARENCHYMAPHENOTYPES
   int    countAbove0;  
   int    countAbove600;
   int    countAbove250;
-  short  tenthPercentileHU;
-  short  fifteenthPercentileHU;
+  double tenthPercentileHU;
+  double fifteenthPercentileHU;
   int    totalVoxels;
   double volume;
   double mass;
@@ -106,6 +107,16 @@ struct PARENCHYMAPHENOTYPES
         phenotypes->volume        = 0.0;
         phenotypes->mass          = 0.0;
         phenotypes->intensityMean = 0.0;
+
+        // These are not defined for a region without voxels
+        const double undefined = std::numeric_limits< double >::quiet_NaN();
+        phenotypes->tenthPercentileHU     = undefined;
+        phenotypes->fifteenthPercentileHU = undefined;
+        phenotypes->intensitySTD          = undefined;
+        phenotypes->skewness              = undefined;
+        phenotypes->kurtosis              = undefined;
+        phenotypes->mode                  = undefined;
+        phenotypes->median                = undefined;
     }
     
     unsigned int GetHistogramNumberOfCounts( std::map< short, unsigned int > histogram, short minBin, short maxBin )
@@ -186,6 +197,14 @@ struct PARENCHYMAPHENOTYPES
         unsigned int fifteenthPercentileCounter = 0;
         unsigned int medianCounter              = 0;
         unsigned int modeCounter                = 0;
+        
+        // Used when the first bin already holds more than the requested fraction of the voxels
+        if ( phenotypes->totalVoxels > 0 )
+        {
+            phenotypes->tenthPercentileHU     = minBin;
+            phenotypes->fifteenthPercentileHU = minBin;
+            phenotypes->median                = minBin;
+        }
         
         for ( int i=minBin; i<=maxBin; i++ )
         {
