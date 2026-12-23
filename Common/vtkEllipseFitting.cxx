@@ -23,6 +23,31 @@
 
 vtkStandardNewMacro(vtkEllipseFitting);
 
+namespace
+{
+// Same operations as vtkMath::Invert3x3
+void InvertMatrix(const double A[3][3], double AI[3][3])
+{
+  double adj[3][3];
+  for (int i=0; i<3; i++) {
+    int i1 = (i == 0) ? 1 : 0;
+    int i2 = (i == 2) ? 1 : 2;
+    for (int j=0; j<3; j++) {
+      int j1 = (j == 0) ? 1 : 0;
+      int j2 = (j == 2) ? 1 : 2;
+      double minor = vtkMath::Determinant2x2(A[j1][i1], A[j2][i1], A[j1][i2], A[j2][i2]);
+      adj[i][j] = ((i+j) % 2) ? -minor : minor;
+    }
+  }
+  double det = A[0][0]*adj[0][0] + A[0][1]*adj[1][0] + A[0][2]*adj[2][0];
+  for (int i=0; i<3; i++) {
+    for (int j=0; j<3; j++) {
+      AI[i][j] = adj[i][j] / det;
+    }
+  }
+}
+}
+
 //---------------------------------------------------------------------------
 // Construct object with initial Tolerance of 0.0
 vtkEllipseFitting::vtkEllipseFitting()
@@ -151,17 +176,17 @@ int vtkEllipseFitting::RequestData(vtkInformation* vtkNotUsed(request),
   S3[2][0] = S3[0][2];
   S3[2][1] = S3[1][2];
 
-  vtkMath::Invert3x3(S3,S3I);
+  // The inverse and the products are computed here and not by vtkMath, because the fit is
+  // sensitive to rounding and VTK may be compiled with a different rounding (see CIP.cmake)
+  InvertMatrix(S3,S3I);
   vtkMath::Transpose3x3(S2,S2T);
   for (int i=0; i<3;i++) {
     for (int j=0; j<3;j++) {
       S3I[i][j]=-S3I[i][j];
     }
   }
-  //this->MultiplyMatrix(S3I,S2T,T);
-  //this->MultiplyMatrix(S2,T,M);
-  vtkMath::Multiply3x3(S3I,S2T,T);
-  vtkMath::Multiply3x3(S2,T,M);
+  this->MultiplyMatrix(S3I,S2T,T);
+  this->MultiplyMatrix(S2,T,M);
   for (int i=0; i<3;i++) {
     for (int j=0; j<3;j++) {
       M[i][j]=S1[i][j]+M[i][j];
