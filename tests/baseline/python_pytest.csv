@@ -1,0 +1,55 @@
+test,result,reason
+cip_python.classification.tests.test_apply_reader_labels::test_execute,failed,NameError: name 'xrange' is not defined
+cip_python.classification.tests.test_classify_image_subtypes::test_execute,failed,AttributeError: module 'time' has no attribute 'clock'
+cip_python.classification.tests.test_classify_image_subtypes::test_execute2,failed,"TypeError: a bytes-like object is required, not 'str'"
+cip_python.classification.tests.test_distance_feature_extractor::test_execute,failed,TypeError: 'map' object is not subscriptable
+cip_python.classification.tests.test_distance_feature_extractor_from_ROI::test_execute,passed,
+cip_python.classification.tests.test_distance_feature_extractor_from_xml_points::test_execute,failed,TypeError: 'map' object is not subscriptable
+cip_python.classification.tests.test_distance_histogram_extractors::test_execute,failed,TypeError: 'map' object is not subscriptable
+cip_python.classification.tests.test_get_ct_patch_from_center::test_execute,passed,
+cip_python.classification.tests.test_hist_dist_knn::test_execute,failed,NameError: name 'xrange' is not defined
+cip_python.classification.tests.test_hist_dist_scikit_knn::test_execute,failed,TypeError: NearestNeighbors.__init__() takes 1 positional argument but 2 positional arguments (and 2 keyword-only arguments) were given
+cip_python.classification.tests.test_kde_histogram_feature_extractor,error,ModuleNotFoundError: No module named 'pandas.util.testing'
+cip_python.classification.tests.test_kde_histogram_feature_extractor_from_ROI::test_execute,failed,NameError: name 'xrange' is not defined
+cip_python.classification.tests.test_kde_histogram_feature_extractor_from_xmlpoints,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.common.tests.test_example::test_example,passed,
+cip_python.common.tests.test_geometry_topology_data::test_geometry_topology_data_schema,passed,
+cip_python.common.tests.test_geometry_topology_data::test_geometry_topology_data_write_read,failed,"TypeError: a bytes-like object is required, not 'str'"
+cip_python.dcnn.projects.low_to_high_dose_filter.tests.test_low_to_high_dose_filter_dcnn,error,ModuleNotFoundError: No module named 'tensorflow'
+cip_python.dcnn.projects.lung_segmenter.tests.test_lung_segmentation_dcnn,error,ModuleNotFoundError: No module named 'tensorflow'
+cip_python.input_output.tests.test_image_reader_writer,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.nipype.workflows.tests.test_vessel_particles_mask_workflow,error,ModuleNotFoundError: No module named 'cip_workflow'
+cip_python.particles.tests.test_airway_particles,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.particles.tests.test_particle_metrics::test_particle_metrics,failed,NameError: name 'xrange' is not defined
+cip_python.particles.tests.test_transfer_particles_region_type_values,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.particles.tests.test_vessel_particles,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.phenotypes.tests.test_body_composition_phenotypes,error,ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.phenotypes.tests.test_emphysema_severity::test_execute,error,E   ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.phenotypes.tests.test_emphysema_severity::test_execute2,error,E   ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.phenotypes.tests.test_fissure_phenotypes,error,ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.phenotypes.tests.test_parenchyma_phenotypes,error,ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.phenotypes.tests.test_vasculature_phenotypes,error,ImportError: cannot import name 'quadrature' from 'scipy.integrate' (py/lib/python3.12/site-packages/scipy/integrate/__init__.py)
+cip_python.segmentation.tests.test_grid_segmenter::test_execute,passed,
+cip_python.segmentation.tests.test_rind_vs_core_partition::test_execute,passed,
+cip_python.utils.tests.test_anonymize_dicom::test_anonymize_dicom,passed,
+cip_python.utils.tests.test_compute_dice_coefficient::test_compute_dice_coefficient,failed,NameError: name 'xrange' is not defined
+cip_python.utils.tests.test_feature_maps::test_polynomial_feature_map,passed,
+cip_python.utils.tests.test_feature_maps::test_polynomial_feature_map_num_terms,passed,
+cip_python.utils.tests.test_read_geometrytopologypoint_write_dataframe,error,ModuleNotFoundError: No module named 'pandas.util.testing'
+cip_python.utils.tests.test_read_geometrytopologypoint_write_polydata,error,SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+cip_python.utils.tests.test_region_type_parser.ArrayTest::test_get_all_chest_regions,passed,
+cip_python.utils.tests.test_region_type_parser.ArrayTest::test_get_all_pairs,passed,
+cip_python.utils.tests.test_region_type_parser.ArrayTest::test_get_chest_regions,passed,
+cip_python.utils.tests.test_region_type_parser.ArrayTest::test_get_chest_types,passed,
+cip_python.utils.tests.test_region_type_parser.ArrayTest::test_label_equality,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_get_all_chest_regions,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_get_all_pairs,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_get_chest_regions,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_get_chest_types,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_get_mask,passed,
+cip_python.utils.tests.test_region_type_parser.SimpleTest::test_label_equality,passed,
+cip_python.utils.tests.test_remap_lm::test_map_pairs,failed,NameError: name 'xrange' is not defined
+cip_python.utils.tests.test_remap_lm::test_map_regions,failed,NameError: name 'xrange' is not defined
+cip_python.utils.tests.test_remap_lm::test_map_types,failed,NameError: name 'xrange' is not defined
+cip_python.utils.tests.test_weighted_feature_map_densities::test_weighted_features,passed,
+cip_python.utils.tests.test_weighted_feature_map_densities::test_weighted_features_elaborate,passed,
