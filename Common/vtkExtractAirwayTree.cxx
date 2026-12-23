@@ -15,6 +15,7 @@
 #endif
 
 #include "vtkExtractAirwayTree.h"
+#include <iostream>
 
 #include "vtkCellArray.h"
 #include "vtkCharArray.h"
@@ -193,7 +194,7 @@ int vtkExtractAirwayTree::RequestData(vtkInformation* vtkNotUsed(request),
     scaleAtSeed = 2;
   }
   double scale = scaleAtSeed;
-  cout<<"Tracking at Optimal scale: "<<scale<<endl;
+  std::cout<<"Tracking at Optimal scale: "<<scale<<endl;
 
   // Setting up the context and the state according to the estimated scaled.
   if (this->SettingContextAndState(gtx,pvl,state,scaleAtSeed)) {
@@ -215,7 +216,7 @@ int vtkExtractAirwayTree::RequestData(vtkInformation* vtkNotUsed(request),
   newS[2]=this->Seed[2];
   this->RelocateSeed(gtx,pvl,newS,newS);
   scale = this->ScaleSelection(gtx,pvl,newS,2.0,10.0,0.1);
-  cout<<"New scale: "<<scale<<endl;
+  std::cout<<"New scale: "<<scale<<endl;
   kparm[0] = floor(scale);
   if (!E) E |= gageKernelSet(gtx, gageKernel00, nrrdKernelBCCubic, kparm);
   if (!E) E |= gageKernelSet(gtx, gageKernel11, nrrdKernelBCCubicD, kparm);
@@ -284,7 +285,7 @@ int vtkExtractAirwayTree::RequestData(vtkInformation* vtkNotUsed(request),
             // No good scale was found. Let us break here
             break;
           }
-          cout<<"Stop Condition Optimal scale: "<<scale<<endl;
+          std::cout<<"Stop Condition Optimal scale: "<<scale<<endl;
           if (this->SettingContextAndState(gtx,pvl,state,scale)) 
             {
             vtkErrorMacro("Error Setting Gage Context... Leaving Execute");
@@ -315,13 +316,13 @@ int vtkExtractAirwayTree::RequestData(vtkInformation* vtkNotUsed(request),
                               state->Seed[2]);
 
       // Apply new Update
-      cout<<"Seed in state (before step): "<<state->Seed[0]<<" "<<state->Seed[1]<<" "<<state->Seed[2]<<endl;
+      std::cout<<"Seed in state (before step): "<<state->Seed[0]<<" "<<state->Seed[1]<<" "<<state->Seed[2]<<endl;
       this->ApplyUpdate(state,newS);
-      cout<<"Seed after taking step: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl;
-      cout<<"State direction: "<<state->direction<<endl;
+      std::cout<<"Seed after taking step: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl;
+      std::cout<<"State direction: "<<state->direction<<endl;
       //Move the seed to the minimum in the d Dim -plane
       this->RelocateSeed(gtx,pvl,newS,newS);
-      cout<<"Seed after relocation: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl;
+      std::cout<<"Seed after relocation: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl;
 
       numIter++;
     }while(numIter < 2*ITERMAX);
@@ -339,8 +340,8 @@ int vtkExtractAirwayTree::RequestData(vtkInformation* vtkNotUsed(request),
   //NrrdIoState *nio = nrrdIoStateNew();
   //nrrdSave("test.nrrd",nin,nio); 
   //nrrdNix(nin);
-  cout<<"Num points backwards: "<<npts[1]<<endl;
-  cout<<"Num points forward: "<<npts[2]-npts[1]<<endl;
+  std::cout<<"Num points backwards: "<<npts[1]<<endl;
+  std::cout<<"Num points forward: "<<npts[2]-npts[1]<<endl;
   vtkDebugMacro(<<"Created: " 
                << newPts->GetNumberOfPoints() << " points, " 
                << newPolys->GetNumberOfCells() << " lines");
@@ -444,7 +445,7 @@ int vtkExtractAirwayTree::StoppingCondition(vtkTrackingState *state)
   input->GetDimensions(dims);
   for (int k=0; k<3; k++) {
     if (state->Seed[k] >=dims[k] || state->Seed[k]<0) {
-      cout<<"Point is a out-of-bounds"<<endl;
+      std::cout<<"Point is a out-of-bounds"<<endl;
       return STOP;
     }
   } 
@@ -461,22 +462,22 @@ int vtkExtractAirwayTree::StoppingCondition(vtkTrackingState *state)
                     pow((grad[0]*hevec[6]+grad[1]*hevec[7]+grad[2]*hevec[8]),2));
   }
 
-    cout<<"Stopping criteria: 1. Orth: "<<orth<<"   2. Mode: "<<mode<<"  heval[1]: "<<heval[1]<<endl;
+    std::cout<<"Stopping criteria: 1. Orth: "<<orth<<"   2. Mode: "<<mode<<"  heval[1]: "<<heval[1]<<endl;
       
   // Conditions for being a generalized minimum
   if (featureSign*heval[1] < 0) {
-    cout<<"Not a valley"<<endl;
+    std::cout<<"Not a valley"<<endl;
     return STOP;
    }
 
   if (orth > 0.05) {
-    cout<<"Gradient not orthogonal to tube frame"<<endl;
+    std::cout<<"Gradient not orthogonal to tube frame"<<endl;
     return STOP;
     }
 
    // Conditions for being a strong valley
    if (featureSign*heval[1] < fabs(heval[2])) {
-     cout <<"Weak valley:"<<endl;
+     std::cout <<"Weak valley:"<<endl;
      return STOP;
    }
 
@@ -515,18 +516,18 @@ void vtkExtractAirwayTree::PrintState(vtkTrackingState *state)
   const double *grad = state->grad;
   double *newS = state->Seed;
   double mode= this->Mode(heval);
-      cout<<"Probing Seed: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl; 
-      cout<<"Hessian eval: "<<heval[0]<<" "<<heval[1]<<" "<<heval[2]<<endl;
-      cout<<"Hessian ev1: "<<hevec[0]<<" "<<hevec[1]<<" "<<hevec[2]<<endl;
-      cout<<"Hessian ev2: "<<hevec[3]<<" "<<hevec[4]<<" "<<hevec[5]<<endl;
-      cout<<"Hessian ev3: "<<hevec[6]<<" "<<hevec[7]<<" "<<hevec[8]<<endl;
-      cout<<"Gradient: "<<grad[0]<<" "<<grad[1]<<" "<<grad[2]<<endl;
-      cout<<"Mode: "<<mode<<endl;
-      cout<<"Direction: "<<state->direction<<endl;
+      std::cout<<"Probing Seed: "<<newS[0]<<" "<<newS[1]<<" "<<newS[2]<<endl; 
+      std::cout<<"Hessian eval: "<<heval[0]<<" "<<heval[1]<<" "<<heval[2]<<endl;
+      std::cout<<"Hessian ev1: "<<hevec[0]<<" "<<hevec[1]<<" "<<hevec[2]<<endl;
+      std::cout<<"Hessian ev2: "<<hevec[3]<<" "<<hevec[4]<<" "<<hevec[5]<<endl;
+      std::cout<<"Hessian ev3: "<<hevec[6]<<" "<<hevec[7]<<" "<<hevec[8]<<endl;
+      std::cout<<"Gradient: "<<grad[0]<<" "<<grad[1]<<" "<<grad[2]<<endl;
+      std::cout<<"Mode: "<<mode<<endl;
+      std::cout<<"Direction: "<<state->direction<<endl;
 
-      cout<<"Tangent: "<<state->Seed[0]-state->PSeed[0]<<" "<<state->Seed[1]-state->PSeed[1]<<" "<<state->Seed[2]-state->PSeed[2]<<endl;
-      cout<<"Step: "<<state->hevec[6]<<" "<<state->hevec[7]<<" "<<state->hevec[8]<<endl;
-      cout<<"Inner product: "<<(state->Seed[0]-state->PSeed[0])*state->hevec[6] + 
+      std::cout<<"Tangent: "<<state->Seed[0]-state->PSeed[0]<<" "<<state->Seed[1]-state->PSeed[1]<<" "<<state->Seed[2]-state->PSeed[2]<<endl;
+      std::cout<<"Step: "<<state->hevec[6]<<" "<<state->hevec[7]<<" "<<state->hevec[8]<<endl;
+      std::cout<<"Inner product: "<<(state->Seed[0]-state->PSeed[0])*state->hevec[6] + 
                      (state->Seed[1]-state->PSeed[1])*state->hevec[7] +
                      (state->Seed[2]-state->PSeed[2])*state->hevec[8]<<endl;
 }

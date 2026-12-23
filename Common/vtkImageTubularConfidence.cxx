@@ -25,6 +25,7 @@
 
 
 #include "vtkImageTubularConfidence.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkImageProgressIterator.h"
@@ -227,7 +228,7 @@ void vtkImageTubularConfidenceExecute(vtkImageTubularConfidence *self, vtkImageD
         if (!(count%target))
           {
           self->UpdateProgress(count/(50.0*target));
-          cout<<"Progress Update: "<<count/(50.0*target)<<endl;
+          std::cout<<"Progress Update: "<<count/(50.0*target)<<endl;
           }
         count++;
         }

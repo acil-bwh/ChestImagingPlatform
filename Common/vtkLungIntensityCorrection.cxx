@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include "vtkLungIntensityCorrection.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkImageStencilData.h"
@@ -213,7 +214,7 @@ void vtkLungIntensityCorrectionExecute(vtkLungIntensityCorrection *self,
   for (idZ = outExt[4]; idZ <= outExt[5]; idZ++)
     {
     idx = 0;
-    cout<<"Slice "<<idZ<<endl;
+    std::cout<<"Slice "<<idZ<<endl;
     for (idY = outExt[2]; idY <= outExt[3]; idY++)
       {
       if (!id) 
@@ -350,8 +351,8 @@ void vtkLungIntensityCorrectionExecute(vtkLungIntensityCorrection *self,
            dcvalue = (m*minY+n);
          break;
       }
-    cout<<"parameters (m,n): "<<m<<" "<<n<<endl;  
-    cout<<"dcvalue: "<<dcvalue<<" minY: "<<minY<<" maxY:"<<maxY<<endl;
+    std::cout<<"parameters (m,n): "<<m<<" "<<n<<endl;  
+    std::cout<<"dcvalue: "<<dcvalue<<" minY: "<<minY<<" maxY:"<<maxY<<endl;
 
     for (idY = outExt[2]; idY <= outExt[3]; idY++)
       {

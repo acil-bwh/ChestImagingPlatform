@@ -23,6 +23,7 @@
 #endif
 
 #include "vtkTubularScaleSelection.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkImageProgressIterator.h"
@@ -149,7 +150,7 @@ void vtkTubularScaleSelectionExecute(vtkTubularScaleSelection *self, vtkImageDat
     //fflush(stdout);
     gtx[i] = gageContextNew();
     if (gtx[i]==NULL) {
-      cout<<"We have a problem creating Context"<<endl;
+      std::cout<<"We have a problem creating Context"<<endl;
     }
     gageParmSet(gtx[i], gageParmRenormalize, AIR_TRUE); // slows things down if true
     if (!E) E |= !(pvl[i] = gagePerVolumeNew(gtx[i], nin, gageKindScl));
@@ -157,7 +158,7 @@ void vtkTubularScaleSelectionExecute(vtkTubularScaleSelection *self, vtkImageDat
     if (!E) E |= self->SettingContext(gtx[i],pvl[i],scale);
     scale = scale+scaleStep;
     if (E) {
-     cout<<"Error Setting Context for scale "<<i<<endl;
+     std::cout<<"Error Setting Context for scale "<<i<<endl;
      break;
     }
   }
@@ -177,7 +178,7 @@ void vtkTubularScaleSelectionExecute(vtkTubularScaleSelection *self, vtkImageDat
         if (!(count%target))
           {
           self->UpdateProgress(count/(50.0*target));
-          cout<<"Progress Update: "<<count/(50.0*target)<<endl;
+          std::cout<<"Progress Update: "<<count/(50.0*target)<<endl;
           }
         count++;
         }
@@ -203,7 +204,7 @@ void vtkTubularScaleSelectionExecute(vtkTubularScaleSelection *self, vtkImageDat
         scale = self->ScaleSelection(gtx,pvl,xyz,initScale,finalScale,scaleStep);
         *outPtr = scale;
         if (scale<1 && scale>=0)
-          cout<<"Something is weird: "<<scale<<endl;
+          std::cout<<"Something is weird: "<<scale<<endl;
         outPtr++;
         inPtId++;
        }

@@ -21,6 +21,7 @@
 #include "vtkDataSetAttributes.h"
 #include "vtkObjectFactory.h"
 #include "vtkImageData.h"
+#include <iostream>
 
 #include <math.h>
 #include <stdlib.h>
@@ -160,7 +161,7 @@ static void vtkImageStatisticsExecute(vtkImageStatistics *self,
 
 #if 0
   int offset = 0;
-  cout.setf(ios::scientific);
+  std::cout.setf(ios::scientific);
 
   if (self->GetIgnoreZero())
    {

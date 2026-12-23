@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include "vtkSimpleLungMask.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkImageStencilData.h"
@@ -147,8 +148,8 @@ void vtkSimpleLungMask::ComputeCentroids(vtkImageData *in, int LC[3], int RC[3])
         extR[axis*2] = (int) (ext[axis*2 + 1]/2 + 0.5);
         extL[axis*2+1] = extR[axis*2]-1;
     }
-    cout<<"Extent left: "<<extL[0]<<"-"<<extL[1]<<" "<<extL[2]<<"-"<<extL[3]<<" "<<extL[4]<<"-"<<extL[5]<<endl;
-    cout<<"Extent right: "<<extR[0]<<"-"<<extR[1]<<" "<<extR[2]<<"-"<<extL[3]<<" "<<extR[4]<<"-"<<extR[5]<<endl;
+    std::cout<<"Extent left: "<<extL[0]<<"-"<<extL[1]<<" "<<extL[2]<<"-"<<extL[3]<<" "<<extL[4]<<"-"<<extL[5]<<endl;
+    std::cout<<"Extent right: "<<extR[0]<<"-"<<extR[1]<<" "<<extR[2]<<"-"<<extL[3]<<" "<<extR[4]<<"-"<<extR[5]<<endl;
 
     //Before computing centroids:
     this->ComputeCentroid(in,extL,LC);
@@ -214,7 +215,7 @@ vtkImageData *vtkSimpleLungMask::PreVolumeProcessing(vtkImageData *in, int &ZCen
     th->SetInput(in);
     th->SetInsideValue(1);
     th->SetOutsideValue(0);
-    cout<<"Updating Otsu"<<endl;
+    std::cout<<"Updating Otsu"<<endl;
     th->Update();
     this->LungThreshold = th->GetThreshold();
     */
@@ -266,10 +267,10 @@ vtkImageData *vtkSimpleLungMask::PreVolumeProcessing(vtkImageData *in, int &ZCen
     bgrm->Delete();
 
     //Compute centroid
-    cout<<"Compute centroids"<<endl;
+    std::cout<<"Compute centroids"<<endl;
     this->ComputeCentroids(th->GetOutput(), this->LCentroid, this->RCentroid);
-    cout<<"CentroidL: "<<LCentroid[0]<<" "<<LCentroid[1]<<" "<<LCentroid[2]<<endl;
-    cout<<"CentroidR: "<<RCentroid[0]<<" "<<RCentroid[1]<<" "<<RCentroid[2]<<endl;
+    std::cout<<"CentroidL: "<<LCentroid[0]<<" "<<LCentroid[1]<<" "<<LCentroid[2]<<endl;
+    std::cout<<"CentroidR: "<<RCentroid[0]<<" "<<RCentroid[1]<<" "<<RCentroid[2]<<endl;
 
     // Make sure we get only the components connected to the centroid
     // Here we should have a decent lung mask
@@ -281,7 +282,7 @@ vtkImageData *vtkSimpleLungMask::PreVolumeProcessing(vtkImageData *in, int &ZCen
     connect->SetOutputUnconnectedValue(0);
     connect->AddSeed(this->LCentroid[0],this->LCentroid[1],this->LCentroid[2]);
     connect->AddSeed(this->RCentroid[0],this->RCentroid[1],this->RCentroid[2]);
-    cout<<"CC"<<endl;
+    std::cout<<"CC"<<endl;
 
     connect->Update();
 
@@ -615,7 +616,7 @@ void vtkSimpleLungMask::ExecuteDataWithInformation(vtkDataObject *output, vtkInf
 
   // Extract trachea. Based on preMask analysis, relabel output.
   //cout<<"Extracting Trachea"<<endl;
-  cout<<"Extracting Trachea"<<endl;
+  std::cout<<"Extracting Trachea"<<endl;
   this->ExtractTrachea(preMask);
   this->UpdateProgress(0.5);
 
@@ -648,14 +649,14 @@ void vtkSimpleLungMask::ExecuteDataWithInformation(vtkDataObject *output, vtkInf
   con->SetFunctionToRemoveIslands();
   con->SetMinSize(1000);
   con->SliceBySliceOn();
-  cout<<"Removing Island"<<endl;
+  std::cout<<"Removing Island"<<endl;
   con->Update();
 
   this->UpdateProgress(0.6);
 
   //Clean potential crap from Image Connectivity
   short *conPtr = (short *) con->GetOutput()->GetScalarPointer();
-  cout<<"Cleaning Remove Islands"<<endl;
+  std::cout<<"Cleaning Remove Islands"<<endl;
   outPtr = (short *) outData->GetScalarPointer();
   for (int i=0; i<outData->GetNumberOfPoints();i++) {
     if (*conPtr == this->WholeLungLabel || *conPtr == this->TracheaLabel)
@@ -756,7 +757,7 @@ void vtkSimpleLungMask::ExecuteDataWithInformation(vtkDataObject *output, vtkInf
   air->Delete();
 
   // Slip the lung in three regions
-  cout<<"Split Lung in regions"<<endl;
+  std::cout<<"Split Lung in regions"<<endl;
   this->SplitLung(outData);
   this->UpdateProgress(0.95);
 
@@ -877,11 +878,11 @@ void vtkSimpleLungMask::FindTracheaTopCoordinates(vtkImageData *in,int initZ, in
       }
       */
       this->Histogram(conk->GetOutput(),hist,0,499);
-      cout<<"Histogram= ";
+      std::cout<<"Histogram= ";
       for (int i=0;i<20;i++) {
-	cout<<hist[i]<<" ";
+	std::cout<<hist[i]<<" ";
       }
-      cout<<endl;
+      std::cout<<endl;
 
       for (short cc=1;cc<500;cc++) {
 	int countk=hist[cc];
@@ -889,12 +890,12 @@ void vtkSimpleLungMask::FindTracheaTopCoordinates(vtkImageData *in,int initZ, in
 	  continue;
 	}
         if (countk*sp[0]*sp[1] > this->TracheaAreaTh) {
-	  cout<<"cc ="<<cc<<" Too big to be the trachea countk "<<countk<<endl;
+	  std::cout<<"cc ="<<cc<<" Too big to be the trachea countk "<<countk<<endl;
           continue;
 	}
 
 	if (countk < 10) {
-	  cout <<"cc="<<cc<<" Too small "<<countk<<endl;
+	  std::cout <<"cc="<<cc<<" Too small "<<countk<<endl;
 	}
 
         th->SetInputConnection(conk->GetOutputPort());
@@ -908,17 +909,17 @@ void vtkSimpleLungMask::FindTracheaTopCoordinates(vtkImageData *in,int initZ, in
 	  continue;
         }
         //Compute volume for that cc
-	cout<<"Tentative Centroid: "<<C[0]<<" "<<C[1]<<" "<<C[2]<<endl;
+	std::cout<<"Tentative Centroid: "<<C[0]<<" "<<C[1]<<" "<<C[2]<<endl;
 	//Check cc at centroid location for slice k+sign
 	cckp1 = conkp1->GetOutput()->GetScalarComponentAsFloat(C[0],C[1],C[2],0);
 	if (cckp1 == 0) {
 	  continue;
 	}
         int countkp1=this->CountPixels(conkp1->GetOutput(),cckp1);
-	cout<<"Count for that centroid: "<<countkp1<<endl;
+	std::cout<<"Count for that centroid: "<<countkp1<<endl;
 
 	if ((fabs(double(countkp1-countk))/(0.5*(countkp1+countk)) < 0.2) & (countkp1 * sp[0]*sp[1] <= this->TracheaAreaTh) & (countkp1 > 10) ) {
-	  cout<<"Trachea found at "<<k<<endl;
+	  std::cout<<"Trachea found at "<<k<<endl;
 	  C[2]=k;
 	  delete [] hist;
           slice1->Delete();
@@ -1037,7 +1038,7 @@ void vtkSimpleLungMask::ExtractTrachea(vtkImageData *in) {
     this->FindTracheaTopCoordinates(in,initZ,endZ,sign,C);
 
     if (C[0] + C[1] + C[2] == 0) {
-      cout<<"Trachea not found"<<endl;
+      std::cout<<"Trachea not found"<<endl;
       slice->Delete();
       return;
     }
@@ -1052,7 +1053,7 @@ void vtkSimpleLungMask::ExtractTrachea(vtkImageData *in) {
             //cout<<"Check slice #: "<<k<<endl;
             C[2]=k;
             if (in->GetScalarComponentAsFloat(C[0],C[1],C[2],0) == 0 ) {
-                cout<<"Out of trachea boundaries at "<<k<<endl;
+                std::cout<<"Out of trachea boundaries at "<<k<<endl;
                 break;
             }
 
@@ -1097,7 +1098,7 @@ void vtkSimpleLungMask::ExtractTrachea(vtkImageData *in) {
 	    count = (int) (count * sp[0]*sp[1]);
 
 	    if (count > this->TracheaAreaTh) {
-        cout<<"We walk into the lung at "<<k<<endl;
+        std::cout<<"We walk into the lung at "<<k<<endl;
         cc->Delete();
         break;
 	    }
@@ -1216,7 +1217,7 @@ void vtkSimpleLungMask::ExtractTracheaOLD(vtkImageData *in) {
 	      k = k + sign;
 	      continue;
             }
-            cout<<"Trachea found at "<<k<<endl;
+            std::cout<<"Trachea found at "<<k<<endl;
             flag = 1;
             k = k-sign;
         } else {
@@ -1225,7 +1226,7 @@ void vtkSimpleLungMask::ExtractTracheaOLD(vtkImageData *in) {
             //cout<<"Check slice #: "<<k<<endl;
             C[2]=k;
             if (in->GetScalarComponentAsFloat(C[0],C[1],C[2],0) == 0 ) {
-                cout<<"Out of trachea boundaries at "<<k<<endl;
+                std::cout<<"Out of trachea boundaries at "<<k<<endl;
                 break;
             }
 
@@ -1270,7 +1271,7 @@ void vtkSimpleLungMask::ExtractTracheaOLD(vtkImageData *in) {
 	    count = (int) (count * sp[0]*sp[1]);
 
 	    if (count > this->TracheaAreaTh) {
-	    	cout<<"We walk into the lung at "<<k<<endl;
+	    	std::cout<<"We walk into the lung at "<<k<<endl;
 		break;
 	    }
               // Dilate to compensate for the erosion:
@@ -1335,8 +1336,8 @@ void vtkSimpleLungMask::ExtractUpperTrachea(vtkImageData *outData) {
 
     int k =this->TracheaInitZ;
     int foundTopLung =0;
-    cout<<"Extracing upper trachea"<<endl;
-    cout<<"Init Z: "<<k<<" sign: "<<sign<<endl;
+    std::cout<<"Extracing upper trachea"<<endl;
+    std::cout<<"Init Z: "<<k<<" sign: "<<sign<<endl;
     do {
     testext[4]=k;
     testext[5]=k;

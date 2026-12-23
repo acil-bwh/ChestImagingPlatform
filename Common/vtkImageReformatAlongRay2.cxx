@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include "vtkImageReformatAlongRay2.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkMath.h"
@@ -141,7 +142,7 @@ void vtkImageReformatAlongRay2::ExecuteDataWithInformation(vtkDataObject *out,
   }
  
   if(nrrdWrap_nva(this->nin,data,type,3,size)) {
-	cout<<"Error with nrrdWrap"<<endl;
+	std::cout<<"Error with nrrdWrap"<<endl;
         //sprintf(err,"%s:",me);
 	//biffAdd(NRRD, err); return;
   }

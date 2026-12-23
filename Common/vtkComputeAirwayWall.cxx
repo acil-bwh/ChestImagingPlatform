@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include "vtkComputeAirwayWall.h"
+#include <iostream>
 
 #include "vtkImageData.h"
 #include "vtkMath.h"
@@ -454,7 +455,7 @@ int idx=0;
     loc2 = samples->GetValue(1);
 
     if (loc1>loc2 && loc2!= -1) {
-      cout<<"WARNING: Inner radius (loc1="<<loc1<<") is greater than outer radius (loc2="<<loc2<<")."<<endl;
+      std::cout<<"WARNING: Inner radius (loc1="<<loc1<<") is greater than outer radius (loc2="<<loc2<<")."<<endl;
       loc1=-1;
       loc2=-1;
     }
@@ -820,11 +821,11 @@ for (double th =-dth ; th <= 2*vtkMath::Pi(); th +=dth) {
 idx = 0;
 for (double th =0 ; th < 2*vtkMath::Pi(); th +=dth) {
   if (radiusInner->GetValue(idx) <=0) {
-    cout<<"Theta inner="<<th<<" Value="<<is->Evaluate(th)<<endl;
+    std::cout<<"Theta inner="<<th<<" Value="<<is->Evaluate(th)<<endl;
     radiusInner->SetValue(idx,is->Evaluate(th));
   }
   if (radiusOuter->GetValue(idx) <=0) {
-    cout<<"Th outer="<<th<<" Value="<<is->Evaluate(th)<<endl;
+    std::cout<<"Th outer="<<th<<" Value="<<is->Evaluate(th)<<endl;
     radiusOuter->SetValue(idx,os->Evaluate(th));
   }
   idx++;

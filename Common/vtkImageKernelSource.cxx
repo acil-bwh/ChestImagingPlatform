@@ -1,4 +1,5 @@
 #include <math.h>
+#include <iostream>
 
 #include "vtkImageKernelSource.h"
 #include "vtkObjectFactory.h"
@@ -426,7 +427,7 @@ void vtkImageKernelSource::ThreadedFourierCenterExecute(vtkImageData *inData,
         this->ComputeInputIndex(outIndx,mid,inIndx);
         inPtr = (double *) inData->GetScalarPointer(inIndx[0],inIndx[1],inIndx[2]);
         if (inPtr == NULL) {
-          cout<<"Error in fftshift: index out out boundaries"<<endl;
+          std::cout<<"Error in fftshift: index out out boundaries"<<endl;
           continue;
         }
 

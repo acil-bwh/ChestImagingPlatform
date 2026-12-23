@@ -3,6 +3,7 @@
 #include <vtkObjectFactory.h>
 #include <vtkImageToImageStencil.h>
 #include "vtkImageData.h"
+#include <iostream>
 
 vtkStandardNewMacro(vtkMaskBoundingBox);
 
@@ -78,7 +79,7 @@ void vtkMaskBoundingBox::Compute()
     this->BoundingBox[2*i+1]=VTK_INT_MIN;
     } 
   
-  cout<<"Starting looping..."<<endl;
+  std::cout<<"Starting looping..."<<endl;
   for (zidx = ext[4]; zidx <= ext[5]; zidx++)
     {
     for (yidx = ext[2]; yidx <= ext[3]; yidx++)
@@ -116,7 +117,7 @@ void vtkMaskBoundingBox::Compute()
       
    for (int i =0 ;i<6;i++)
      {
-     cout<<"BB "<<i<<": "<<this->BoundingBox[i]<<endl;
+     std::cout<<"BB "<<i<<": "<<this->BoundingBox[i]<<endl;
      }
  }
 

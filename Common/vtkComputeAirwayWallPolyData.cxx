@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include <cmath>
+#include <iostream>
 
 #include "vtkComputeAirwayWallPolyData.h"
 
@@ -127,7 +128,7 @@ void vtkComputeAirwayWallPolyData::ExecuteInformation()
 
  if (this->GetOutput()->GetPointData()->GetScalars("Mean") != NULL)
  {
-   cout<<"Allocated"<<endl;
+   std::cout<<"Allocated"<<endl;
  }
  
  
@@ -289,7 +290,7 @@ int vtkComputeAirwayWallPolyData::RequestData(vtkInformation *request,
         this->SetAxisMode(VTK_HESSIAN);
        } else {
         reslicer->ComputeAxesOff();
-	cout<<"Using vectors"<<endl;
+	std::cout<<"Using vectors"<<endl;
        }
       break;
    }
@@ -401,7 +402,7 @@ int vtkComputeAirwayWallPolyData::RequestData(vtkInformation *request,
   for (vtkIdType k=0; k<npts; k++) {
   //for (vtkIdType k=400; k<403; k++) {
     input->GetPoints()->GetPoint(k,p);
-    cout<<"Processing point "<<k<<" out of "<<npts<<endl;
+    std::cout<<"Processing point "<<k<<" out of "<<npts<<endl;
     
    
   //reslicer->SetCenter(0.5+(p[0]+orig[0])/sp[0],511-((p[1]+orig[1])/sp[1])+0.5,(p[2]-orig[2])/sp[2]);

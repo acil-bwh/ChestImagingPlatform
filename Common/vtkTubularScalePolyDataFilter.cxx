@@ -13,6 +13,7 @@
 
 =========================================================================*/
 #include "vtkTubularScalePolyDataFilter.h"
+#include <iostream>
 
 #include <vtkVersion.h> // must be included before using VTK_MAJOR_VERSION
 #include "vtkCellArray.h"
@@ -80,7 +81,7 @@ int vtkTubularScalePolyDataFilter::RequestData(vtkInformation *request,
   double sp[3], org[3];
   inData->GetSpacing(sp);
   inData->GetOrigin(org);
-  cout<<"org: "<<org[0]<<" "<<org[1]<<" "<<org[2]<<endl;
+  std::cout<<"org: "<<org[0]<<" "<<org[1]<<" "<<org[2]<<endl;
   
   vtkPoints *newPts = vtkPoints::New();
   vtkDoubleArray *scaleArray = vtkDoubleArray::New();
@@ -114,7 +115,7 @@ int vtkTubularScalePolyDataFilter::RequestData(vtkInformation *request,
   if (E) {
     //vtkErrorMacro("Error Setting Gage Context... Leaving Execute");
     //Delete local objects
-    cout<<"Error Setting Gage Context... Leaving Execute"<<endl;
+    std::cout<<"Error Setting Gage Context... Leaving Execute"<<endl;
     gageContextNix(gtx);
     nrrdexport->Delete();
     return 0;
@@ -142,7 +143,7 @@ int vtkTubularScalePolyDataFilter::RequestData(vtkInformation *request,
   vtkIdType npts = 0;
   vtkIdType *pts = 0;
   inLines->InitTraversal();
-  cout<<" Num cells: :"<<inLines->GetNumberOfCells()<<endl;
+  std::cout<<" Num cells: :"<<inLines->GetNumberOfCells()<<endl;
   for (int i = 0; i<inLines->GetNumberOfCells();i++) {
     //Get list point in cell
     inLines->GetNextCell(npts,pts);
