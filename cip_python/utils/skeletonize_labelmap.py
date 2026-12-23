@@ -19,7 +19,8 @@ if __name__ == "__main__":
 
     in_lm, metainfo = io.read_in_numpy(args.i_lm)
     in_lm[in_lm > 1] = 1
-    out_lm = skeletonize(in_lm)
+    # Recent scikit-image versions return a boolean array, which SimpleITK cannot write
+    out_lm = (skeletonize(in_lm) > 0).astype(np.uint8)
 
     if args.dilate:
         radius = [int(i) for i in args.r]
