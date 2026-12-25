@@ -87,7 +87,7 @@ def compute_ct_mask_similarity_withlabel(input_ct_volume, input_labelmap_filenam
             input_ct_volume[min(b[0]):max(b[0])+1, min(b[1]):max(b[1])+1 ] 
 
         #label all -1024 as 0, because resampling messes that up
-        if (output_maskfilename != None):
+        if (output_maskfilename is not None):
             sim_mask = np.zeros_like(cropped_data)
             sim_mask[cropped_data>(-1024)] = 1
             nrrd.write(output_maskfilename,np.squeeze(sim_mask))
@@ -201,7 +201,7 @@ def compute_similarity_from_filenames(testing_ct_filename, \
         
         compute_edge_mask(moving_mask_filename, moving_mask_filename)
                                                                    
-        if (base_case_transfo == None):
+        if (base_case_transfo is None):
             list_of_similarity_files[x] = list_of_transfos[x]+ "_measures.xml"
             transfos_for_similarity = list_of_transfos[x]
         else:
@@ -308,7 +308,7 @@ def compute_dice_similarity_from_filenames(testing_ct_filename, \
         
         compute_edge_mask(moving_mask_filename, moving_mask_filename)
                                                                    
-        if (base_case_transfo == None):
+        if (base_case_transfo is None):
             list_of_similarity_files[x] = list_of_transfos[x]+ "_measures.xml"
             transfos_for_similarity = list_of_transfos[x]
         else:

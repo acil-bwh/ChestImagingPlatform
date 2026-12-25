@@ -34,7 +34,7 @@ def test_main():
       "Completeness measure should be less than 0.5"
 
     df = completeness_phenos.execute(test_im, np.array([0, 0, 0]),
-        np.array([1, 1, 2]), 'foo', completeness_type='domain')
+        np.array([1, 1, 2]), 'foo', completeness_type='count')
 
     assert df.Completeness.values[0] == 0.5, \
       "Completeness measure should equal 0.5"
@@ -61,7 +61,7 @@ def test_main():
         "Completeness measure should be greater than 0.5"    
 
     df = completeness_phenos.execute(test_im, np.array([0, 0, 0]),
-        np.array([1, 1, 2]), 'foo', completeness_type='domain')
+        np.array([1, 1, 2]), 'foo', completeness_type='count')
 
     assert df.Completeness.values[0] == 0.5, \
       "Completeness measure should equal 0.5"        
@@ -91,7 +91,7 @@ def test_main():
     poly.GetFieldData().AddArray(irad_arr)
     
     df = completeness_phenos.execute(test_im, np.array([0, 0, 0]),
-        np.array([1, 1, 1]), 'foo', lop_poly=poly, completeness_type='domain')
+        np.array([1, 1, 1]), 'foo', lop_poly=poly, completeness_type='count')
 
     assert df.Completeness.values[0] == 0.375, \
         "Completeness measure should equal 0.375"

@@ -238,7 +238,7 @@ if __name__ == "__main__":
   if op.permissive == True:
     ap._permissive=True
 
-  if op.input_particles == None:
+  if op.input_particles is None:
       pass
   else:
       ap._init_mode="Particles"

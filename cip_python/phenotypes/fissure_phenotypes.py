@@ -13,9 +13,9 @@ class FissurePhenotypes(Phenotypes):
     """
     def __init__(self):
         Phenotypes.__init__(self)    
-        self._lo_obb_tree = None
-        self._ro_obb_tree = None
-        self._rh_obb_tree = None
+        self._lo_locator = None
+        self._ro_locator = None
+        self._rh_locator = None
         
         self.df_data_detail_ = None
         
@@ -163,18 +163,44 @@ class FissurePhenotypes(Phenotypes):
         surf_filter.Update()
         
         if fissure_type == 'left_oblique':
-            self._lo_obb_tree = vtk.vtkOBBTree()
-            self._lo_obb_tree.SetDataSet(surf_filter.GetOutput())            
-            self._lo_obb_tree.BuildLocator()
+            self._lo_locator = vtk.vtkStaticCellLocator()
+            self._lo_locator.SetDataSet(surf_filter.GetOutput())            
+            self._lo_locator.BuildLocator()
         elif fissure_type == 'right_oblique':
-            self._ro_obb_tree = vtk.vtkOBBTree()
-            self._ro_obb_tree.SetDataSet(surf_filter.GetOutput())
-            self._ro_obb_tree.BuildLocator()
+            self._ro_locator = vtk.vtkStaticCellLocator()
+            self._ro_locator.SetDataSet(surf_filter.GetOutput())
+            self._ro_locator.BuildLocator()
         else:
-            self._rh_obb_tree = vtk.vtkOBBTree()
-            self._rh_obb_tree.SetDataSet(surf_filter.GetOutput())
-            self._rh_obb_tree.BuildLocator()            
+            self._rh_locator = vtk.vtkStaticCellLocator()
+            self._rh_locator.SetDataSet(surf_filter.GetOutput())
+            self._rh_locator.BuildLocator()            
     
+    @staticmethod
+    def _intersects(locator, ray_from, ray_to):
+        """Determines whether or not a line segment intersects a surface
+
+        Parameters
+        ----------
+        locator : vtkStaticCellLocator
+            Locator of the surface
+
+        ray_from, ray_to : array, shape (3)
+            Physical coordinates of the end points of the segment
+
+        Returns
+        -------
+        intersects : bool
+        """
+        # A line can go exactly through a vertex or an edge of the surface.
+        # Those intersections are only found with a tolerance above zero.
+        # vtkOBBTree misses them since VTK 9.7.
+        tolerance = 1e-3
+        point = [0., 0., 0.]
+        parametric_coords = [0., 0., 0.]
+        return locator.IntersectWithLine(ray_from, ray_to, tolerance,
+            vtk.reference(0.), point, parametric_coords,
+            vtk.reference(0)) != 0
+
     def is_fissure(self, index, lm, fissure_type, origin, spacing, ray_tol):
         """Determines whether or not the label map index coordinate corresponds
         to fissure or not.
@@ -223,38 +249,31 @@ class FissurePhenotypes(Phenotypes):
         ray_to[1] = index[1]*spacing[1] + origin[1]
         ray_to[2] = index[2]*spacing[2] + origin[2] + ray_tol
 
-        intersection_points = vtk.vtkPoints()
         if fissure_type == 'right_oblique':
-            if self._ro_obb_tree is not None:
-                code = self._ro_obb_tree.IntersectWithLine(ray_from, ray_to,
-                    intersection_points, None)
-                return code != 0
+            if self._ro_locator is not None:
+                return self._intersects(self._ro_locator, ray_from, ray_to)
             elif cip_type == self._oblique_fissure_value and \
             (cip_region == self._right_upper_lobe_value or \
             cip_region == self._right_middle_lobe_value or \
             cip_region == self._right_lower_lobe_value or \
-            cip_region == self._right_lung):
+            cip_region == self._right_lung_value):
                 return True
         elif fissure_type == 'right_horizontal':
-            if self._rh_obb_tree is not None:
-                code = self._rh_obb_tree.IntersectWithLine(ray_from, ray_to,
-                    intersection_points, None)
-                return code != 0
+            if self._rh_locator is not None:
+                return self._intersects(self._rh_locator, ray_from, ray_to)
             elif cip_type == self._horizontal_fissure_value and \
               (cip_region == self._right_upper_lobe_value or \
                cip_region == self._right_middle_lobe_value or \
                cip_region == self._right_lower_lobe_value or \
-               cip_region == self._right_lung):
+               cip_region == self._right_lung_value):
                 return True             
         else:
-            if self._lo_obb_tree is not None:
-                code = self._lo_obb_tree.IntersectWithLine(ray_from, ray_to,
-                        intersection_points, None)
-                return code != 0
+            if self._lo_locator is not None:
+                return self._intersects(self._lo_locator, ray_from, ray_to)
             elif cip_type == self._oblique_fissure_value and \
               (cip_region == self._left_upper_lobe_value or \
                cip_region == self._left_lower_lobe_value or \
-               cip_region == self._left_lung):
+               cip_region == self._left_lung_value):
                 return True  
 
         return False
@@ -436,6 +455,8 @@ class FissurePhenotypes(Phenotypes):
         """
         assert type(cid) == str, "cid must be a string"
         self.cid_ = cid
+        if completeness_type not in ('surface', 'count'):
+            raise ValueError("completeness_type must be 'surface' or 'count'")
 
         if ray_tol is None:
             ray_tol = 1.0

@@ -44,7 +44,7 @@ def generate_overlay_image(ct_slice, labelmap_slice, window_width= None,
     min_ct = float(np.min(ct_image))
     ct_image = ct_image - min_ct
     
-    if (window_width == None):
+    if (window_width is None):
         max_ct = float(np.max(ct_image))
         window_width = max_ct 
         window_level = max_ct/2

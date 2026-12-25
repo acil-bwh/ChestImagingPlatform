@@ -19,11 +19,11 @@ class AirwayParticlesPipeline:
 
     assert init_method == 'Frangi' or init_method == 'Threshold' or init_method == 'StrainEnergy' or init_method == 'AirwaySegmentation' or init_method == 'AirwayMask'
 
-    if init_method == 'AirwaySegmentation' and (ct_kernel == None or airway_seed == None):
+    if init_method == 'AirwaySegmentation' and (ct_kernel is None or airway_seed is None):
         print ("CT reconstruction kernel or airway seed point was not set")
         exit()
         
-    if init_method == 'AirwayMask' and airway_mask_name == None:
+    if init_method == 'AirwayMask' and airway_mask_name is None:
         print ("Airway mask was not set")
         exit()
 

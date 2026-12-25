@@ -234,7 +234,7 @@ if __name__ == "__main__":
                        float(op.live_th), float(op.seed_th), 
                        int(op.scale_samples), float(op.down_sample_rate),
                        float(op.min_intensity), float(op.max_intensity))
-  if op.input_particles == None:
+  if op.input_particles is None:
       pass
   else:
       vp._init_mode="Particles"

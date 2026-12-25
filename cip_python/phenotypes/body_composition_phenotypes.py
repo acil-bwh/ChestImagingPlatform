@@ -251,7 +251,7 @@ class BodyCompositionPhenotypes(Phenotypes):
             ps = self.pairs_
 
         parser = RegionTypeParser(lm)
-        if rs == None and ts == None and ps == None:
+        if rs is None and ts is None and ps is None:
             rs = parser.get_all_chest_regions()
             ts = parser.get_chest_types()
             ps = parser.get_all_pairs()

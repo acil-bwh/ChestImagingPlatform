@@ -509,7 +509,7 @@ class ChestParticles:
 
     def save_vtk(self, in_particles,out_particles=None):
       
-        if out_particles == None:
+        if out_particles is None:
             out_particles = self._out_particles_file_name
             
         #Adjust scale if down-sampling was performed

@@ -55,7 +55,7 @@ extend-exclude = ["cip_python/nipype/interfaces/cip/cip.py"]
 
 [tool.ruff.lint]
 # Errors only: syntax, undefined names, star imports, removed NumPy names and lost loop or comparison results
-select = ["E9", "F63", "F7", "F82", "F402", "F403", "F405", "F811", "NPY001", "NPY201"]
+select = ["E711", "E9", "F63", "F7", "F82", "F402", "F403", "F405", "F811", "NPY001", "NPY201"]
 
 [tool.pytest.ini_options]
 testpaths = ["cip_python"]

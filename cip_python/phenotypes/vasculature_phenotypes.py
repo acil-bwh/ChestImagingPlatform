@@ -46,7 +46,7 @@ class VasculaturePhenotypes(Phenotypes):
         self.factor=0.16
         self.scale_radius_ratio_th = 3
         self.filter_particles_with_scale_radius_ratio=False
-        self.old_interarticle_distance=False
+        self.old_interparticle_distance=False
         
         #Method to do KDE of prob(CSA)
         self.bw_method='scott'  #options are scott,botev,silverman or a value
@@ -219,7 +219,7 @@ class VasculaturePhenotypes(Phenotypes):
             
 
         #Get unique value of spacing as the norm 3D vector
-        if vessel.GetFieldData().GetArray("spacing") == None:
+        if vessel.GetFieldData().GetArray("spacing") is None:
             print ("Spacing information missing in particle vtk file. Setting spacing to (%f,%f,%f)" % (spacing[0],spacing[1],spacing[2]))
             spacing=spacing
         else:
@@ -335,7 +335,7 @@ class VasculaturePhenotypes(Phenotypes):
         if mask_sum == 0:
             return None
 
-        if self.rad_arrayname == None:
+        if self.rad_arrayname is None:
           vessel_radius = self.vessel_radius_from_sigma(array_v['scale'][region_vessel_mask])
         else:
           vessel_radius = array_v[self.rad_arrayname][region_vessel_mask]

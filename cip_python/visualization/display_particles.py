@@ -156,7 +156,7 @@ class DisplayParticles:
                 rad=np.sqrt(2.0) * ( np.sqrt( spacing**2 * (ss**2 + si**2) ) - 1.0*spacing*s0 )
                 #rad=np.sqrt(2.0)*spacing*ss
                 #rad=np.sqrt(2.0)*np.sqrt(spacing**2 * (ss**2 + si**2) )
-            if h_th != None:
+            if h_th is not None:
               if feature_type == 'ridge_line':
                 test= arr[kk] > h_th
               elif feature_type == 'valley_line':
@@ -574,7 +574,7 @@ if __name__ == "__main__":
     if options.spacing is not None:
       spacing_list = [float(i) for i in str.split(options.spacing,',')]
     
-    if options.lung_filename == None:
+    if options.lung_filename is None:
         lung_filename=""
     else:
         lung_filename = options.lung_filename
@@ -582,22 +582,22 @@ if __name__ == "__main__":
     feature_type_list = [i for i in str.split(options.feature_type,',')]
 
 
-    if options.opacity_list == None:
+    if options.opacity_list is None:
         opacity_list=[]
     else:
         opacity_list = [float(i) for i in str.split(options.opacity_list,',')]
                            
-    if options.color_list == None:
+    if options.color_list is None:
         color_list=[]
     else:
         color_list = [translate_color[val] for val in str.split(options.color_list,',')]
 
-    if options.hth == None:
+    if options.hth is None:
         hth_list = []
     else:
         hth_list = [float(i) for i in str.split(options.hth,',')]
 
-    if options.lut_list == None:
+    if options.lut_list is None:
         lut_list=[]
     else:
         lut_list=[]

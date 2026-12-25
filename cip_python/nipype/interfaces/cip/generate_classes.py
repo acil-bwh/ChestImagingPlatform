@@ -113,7 +113,7 @@ def generate_all_classes(modules_list=[], launcher=[],module_name=None):
         print(("^" * 80))
         package, code = generate_class(module, launcher)
         cur_package = all_code
-        if module_name==None:
+        if module_name is None:
           module_name = package.strip().split(" ")[0].split(".")[-1]
         for package in package.strip().split(" ")[0].split(".")[:-1]:
             if package not in cur_package:

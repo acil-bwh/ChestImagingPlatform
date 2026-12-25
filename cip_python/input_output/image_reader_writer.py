@@ -92,9 +92,9 @@ class ImageReaderWriter:
     def numpy_to_sitkImage(self, npy_array, metainfo=None, sitk_image_template=None):
     
       sitk_image=sitk.GetImageFromArray(npy_array.transpose(self._np_axes_order))
-      if sitk_image_template == None and metainfo == None:
+      if sitk_image_template is None and metainfo is None:
           pass
-      elif metainfo == None:
+      elif metainfo is None:
           sitk_image.CopyInformation(sitk_image_template)
       else:
           sitk_image.SetSpacing(metainfo['spacing'])
@@ -110,9 +110,9 @@ class ImageReaderWriter:
 
     def numpy_to_sitkImage_2d(self, npy_array, metainfo=None, sitk_image_template=None):
         sitk_image = sitk.GetImageFromArray(npy_array.transpose())
-        if sitk_image_template == None and metainfo == None:
+        if sitk_image_template is None and metainfo is None:
             pass
-        elif metainfo == None:
+        elif metainfo is None:
             sitk_image.CopyInformation(sitk_image_template)
         else:
             sitk_image.SetSpacing(metainfo['spacing'])

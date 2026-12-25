@@ -34,9 +34,9 @@ class ReadGeometryTopologyPointWritePolyData():
         points = vtk.vtkPoints()
         regionTypeArr = vtk.vtkUnsignedShortArray()
         regionTypeArr.SetName('ChestRegionChestType')
-        if region_name_list == None:
+        if region_name_list is None:
             region_name_list=list(df['Region'].unique())
-        if type_name_list == None:
+        if type_name_list is None:
             type_name_list=list(df['Type'].unique())
 
         for rr in region_name_list:

@@ -328,8 +328,8 @@ class AirwayPhenotypes(Phenotypes):
             #Check method is avail
             arrEllipseName='airwaymetrics-%s-ellipse'%mm
             arrMeanName='airwaymetrics-%s-mean'%mm
-            if a_pd.GetPointData().GetArray(arrEllipseName) == None or \
-                a_pd.GetPointData().GetArray(arrMeanName) == None:
+            if a_pd.GetPointData().GetArray(arrEllipseName) is None or \
+                a_pd.GetPointData().GetArray(arrMeanName) is None:
                 continue
 
             ellip_metrics=vtk_to_numpy(a_pd.GetPointData().GetArray(arrEllipseName))
@@ -459,8 +459,8 @@ class AirwayPhenotypes(Phenotypes):
         # Check method is avail
         arrLumenRadiusName = 'dnn_lumen_radius'
         arrWallName = 'dnn_wall_thickness'
-        if a_pd.GetPointData().GetArray(arrLumenRadiusName) == None or \
-                a_pd.GetPointData().GetArray(arrWallName) == None:
+        if a_pd.GetPointData().GetArray(arrLumenRadiusName) is None or \
+                a_pd.GetPointData().GetArray(arrWallName) is None:
             return
 
         lr_metrics = vtk_to_numpy(a_pd.GetPointData().GetArray(arrLumenRadiusName))

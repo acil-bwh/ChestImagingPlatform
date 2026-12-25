@@ -166,7 +166,7 @@ def compute_image_similarity(fixed_image, registered_moving_image, image_feature
         compute_edge_mask(mask_for_similarity, mask_for_similarity)        
                                                 
     options = []
-    if(registered_mask != None):
+    if(registered_mask is not None):
         options = ["--fixedLabelMapFileName", mask_for_similarity]
 
     # A result of a previous execution must not be used if the tool fails

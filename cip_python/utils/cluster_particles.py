@@ -25,7 +25,7 @@ class ClusterParticles:
         self._method = 'DBSCAN'
         self._centroids = np.array([])
         self._unique_labels = np.array([])
-        if feature_extractor == None:
+        if feature_extractor is None:
             self._feature_extractor = self.feature_extractor
         else:
             self._feature_extractor = feature_extractor
