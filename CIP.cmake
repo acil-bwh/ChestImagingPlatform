@@ -302,11 +302,6 @@ if(BUILD_INTERACTIVETOOLS)
   add_subdirectory (InteractiveTools)
 endif(BUILD_INTERACTIVETOOLS)
 
-SET(BUILD_SANDBOX OFF CACHE BOOL "BUILD_SANDBOX")
-if(BUILD_SANDBOX)
-  add_subdirectory (Sandbox)
-endif(BUILD_SANDBOX)
-
 add_subdirectory ( cip_python )
 
 export( PACKAGE CIP )
