@@ -2,11 +2,13 @@ import os.path
 import shutil
 import tempfile
 
+import pytest
 import vtk
 from cip_python.particles.airway_particles import AirwayParticles
 from cip_python.particles.particle_metrics import ParticleMetrics
 from cip_python.common import Paths
 
+@pytest.mark.requires_tools('unu', 'puller', 'gprobe', 'ReadNRRDsWriteVTK')
 def test_airway_particles():
   try:
     # Set up the inputs to AirwayParticles

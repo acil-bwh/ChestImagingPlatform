@@ -79,8 +79,22 @@ request. Its license allows research use only:
 
     CIP_BUILD_PYGCO=1 pip install -e .
 
-The modules that run the C++ tools look for them in the folder in the `CIP_PATH` environment variable, for example
-`build/linux-release/bin`, and then in `PATH`.
+The modules that run command line tools look for them in the folders in these environment variables, and then in
+`PATH`. They stop with an error if a tool is missing or fails.
+
+| Variable | Tools | Example |
+| --- | --- | --- |
+| `CIP_PATH` | CIP | `build/linux-release/bin` |
+| `TEEM_PATH` | Teem: `unu`, `puller`, `gprobe` | `build/linux-release/_deps/Teem-build/bin` |
+| `ITKTOOLS_PATH` | ITKTools | |
+| `ANTS_PATH` | ANTs | |
+
+To check the code and run the tests:
+
+    ruff check cip_python Scripts
+    pytest
+
+The tests that need a tool or an extra that is not installed are skipped.
 
 Information for Users
 ==========================

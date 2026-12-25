@@ -1,11 +1,16 @@
 import os.path
 import tempfile, shutil
 import nrrd
+import pytest
+from cip_python.common import Paths
 from cip_python.utils import compute_dice_coefficient
+
+pytest.importorskip('nipype')
+
 from cip_python.nipype.workflows import VesselParticlesMaskWorkflow
 
-from cip_python.common import Paths
 
+@pytest.mark.requires_tools('unu', 'ComputeDistanceMap', 'ComputeFeatureStrength')
 def test_vessel_particles_mask_workflow():
     # Set up the inputs and run the workflow
     ct_file_name = Paths.testing_file_path('vessel.nrrd')
@@ -16,6 +21,8 @@ def test_vessel_particles_mask_workflow():
 
     wf = VesselParticlesMaskWorkflow(ct_file_name, label_map_file_name, 
                                      tmp_dir, vessel_seeds_mask_file_name)
+    # nipype writes its own files in this folder
+    wf.base_dir = tmp_dir
     wf.run()
 
     ref, ref_header = nrrd.read(seeds_mask_file_name)

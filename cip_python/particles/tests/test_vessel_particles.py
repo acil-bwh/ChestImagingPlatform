@@ -1,6 +1,8 @@
 import os.path
 import shutil
 import tempfile
+
+import pytest
 import vtk
 
 from cip_python.common import Paths
@@ -8,6 +10,7 @@ from cip_python.particles.particle_metrics import ParticleMetrics
 from cip_python.particles.vessel_particles import VesselParticles
 
 
+@pytest.mark.requires_tools('unu', 'puller', 'gprobe', 'ReadNRRDsWriteVTK')
 def test_vessel_particles():
     try:
         # Get the path to the this test so that we can reference the test data

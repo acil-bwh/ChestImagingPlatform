@@ -1,7 +1,12 @@
 import os
 import tempfile
 
+import pytest
+
 import cip_python.common as common
+
+pytest.importorskip('tensorflow')
+
 from cip_python.dcnn.logic import DeepLearningModelsManager
 from cip_python.dcnn.projects.low_to_high_dose_filter import LowToHighDoseFilterDCNN
 
@@ -17,7 +22,10 @@ def test_low_to_high_dose_dcnn():
 
     # Load the model
     model_manager = DeepLearningModelsManager()
-    model_path = model_manager.get_model('LOW_DOSE_TO_HIGH_DOSE')
+    try:
+        model_path = model_manager.get_model('LOW_DOSE_TO_HIGH_DOSE')
+    except Exception as error:
+        pytest.skip('The trained model is not available: %s' % error)
     print("*** Model used: {}".format(model_path))
 
     try:

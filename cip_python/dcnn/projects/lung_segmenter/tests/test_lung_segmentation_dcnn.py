@@ -4,7 +4,12 @@ import tempfile
 import SimpleITK as sitk
 import numpy as np
 
+import pytest
+
 import cip_python.common as common
+
+pytest.importorskip('tensorflow')
+
 from cip_python.dcnn.logic import DeepLearningModelsManager
 from cip_python.dcnn.projects.lung_segmenter import LungSegmenterDCNN
 
@@ -21,7 +26,10 @@ def test_lung_segmentation_dcnn():
 
     # Load the model
     model_manager = DeepLearningModelsManager()
-    axial_model_path = model_manager.get_model('LUNG_SEGMENTATION_AXIAL')
+    try:
+        axial_model_path = model_manager.get_model('LUNG_SEGMENTATION_AXIAL')
+    except Exception as error:
+        pytest.skip('The trained model is not available: %s' % error)
     print("*** Model used: {}".format(axial_model_path))
 
     segmentation = segmenter.execute(input_file_path, axial_model_path, None, segmentation_type='axial',
