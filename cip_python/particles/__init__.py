@@ -1,10 +1,16 @@
-from .chest_particles import *
+from cip_python._lazy import attach
 
-from .airway_particles import *
-from .diaphragm_particles import *
-from .feature_strength_map import *
-from .fissure_particles import *
-from .multires_airway_particles import *
-from .multires_vessel_particles import *
-from .particle_metrics import *
-from .vessel_particles import *
+attach(__name__, {
+    ".airway_particles": ["AirwayParticles"],
+    ".chest_particles": ["ChestParticles"],
+    ".diaphragm_particles": ["DiaphragmParticles"],
+    ".feature_strength_map": ["FeatureStrengthMap"],
+    ".fissure_particles": ["FissureParticles"],
+    ".multires_airway_particles": ["MultiResAirwayParticles"],
+    ".multires_vessel_particles": ["MultiResVesselParticles"],
+    ".particle_metrics": ["ParticleMetrics"],
+    ".vessel_particles": ["VesselParticles"],
+    # Names of other packages that were also available here
+    "cip_python.input_output.image_reader_writer": ["ImageReaderWriter"],
+    "cip_python.utils.read_nrrds_write_vtk": ["ReadNRRDsWriteVTK"],
+})

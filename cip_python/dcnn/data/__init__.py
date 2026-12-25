@@ -1,3 +1,7 @@
-from .data_processing import *
-from .h5_manager import *
-from .data_augmentor import *
+from cip_python._lazy import attach
+
+attach(__name__, {
+    ".data_augmentor": ["DataAugmentor"],
+    ".data_processing": ["DataProcessing"],
+    ".h5_manager": ["H5Manager"],
+})

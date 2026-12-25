@@ -1,7 +1,9 @@
-from .utils import *
-from .deep_learning_models_manager import *
-from .engine import *
-from .metrics_manager import *
-from .network import *
+from cip_python._lazy import attach
 
-
+attach(__name__, {
+    ".deep_learning_models_manager": ["DeepLearningModelsManager"],
+    ".engine": ["Engine"],
+    ".metrics_manager": ["MetricsManager"],
+    ".network": ["Network"],
+    ".utils": ["Utils"],
+})

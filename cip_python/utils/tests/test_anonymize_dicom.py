@@ -1,6 +1,8 @@
 import numpy as np
-from cip_python.utils.anonymize_dicom import *
 from pydicom.dataset import Dataset
+from pydicom.tag import Tag
+
+from cip_python.utils import anonymize_dicom
 
 np.set_printoptions(precision = 3, suppress = True, threshold=1e6,
                     linewidth=200) 

@@ -6,8 +6,7 @@ import matplotlib.patches as patches
 import numpy as np
 
 from cip_python.input_output.image_reader_writer import ImageReaderWriter
-# from cip_python.common.geometry_topology_data import *
-from cip_python.common import *
+from cip_python.common import ChestConventions, GeometryTopologyData
 
 
 def extract_slices(input_volume_path, xml_input, output_dir=None, cid=None,

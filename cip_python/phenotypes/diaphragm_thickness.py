@@ -8,7 +8,6 @@ from scipy.stats import scoreatpercentile
 from optparse import OptionParser
 import os.path
 
-import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
 class DiaphragmThickness:
@@ -61,6 +60,8 @@ class DiaphragmThickness:
         X=xyz_arr[:,0]
         Y=xyz_arr[:,1]
         Z=xyz_arr[:,2]
+        import matplotlib.pyplot as plt
+
         fig=plt.figure()
         ax = fig.add_subplot(111, projection='3d')
         ax.set_aspect('equal')

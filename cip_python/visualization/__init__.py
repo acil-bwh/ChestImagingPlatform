@@ -1,2 +1,6 @@
-from .display_particles import DisplayParticles
-from .display_particles_volume import DisplayParticlesVolume
+from cip_python._lazy import attach
+
+attach(__name__, {
+    ".display_particles": ["DisplayParticles"],
+    ".display_particles_volume": ["DisplayParticlesVolume"],
+})

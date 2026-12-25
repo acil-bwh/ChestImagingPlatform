@@ -1,6 +1,7 @@
 import vtk
 import numpy as np
-from cip_python.particles.transfer_particles_region_type_values import *
+from cip_python.particles.transfer_particles_region_type_values \
+    import transfer_particles_region_type_values
 
 def test_transfer_particles_region_type_values():
     # Create labeled poly data

@@ -1,4 +1,6 @@
-from cip_python.utils.remap_lm import *
+import numpy as np
+
+from cip_python.utils import remap_lm
 from cip_python.input_output import ImageReaderWriter
 from cip_python.common import Paths
 

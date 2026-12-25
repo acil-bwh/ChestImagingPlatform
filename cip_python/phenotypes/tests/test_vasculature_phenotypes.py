@@ -1,7 +1,8 @@
 import os.path
 import pandas as pd
+import numpy as np
 import vtk
-from cip_python.phenotypes.vasculature_phenotypes import *
+from cip_python.phenotypes.vasculature_phenotypes import VasculaturePhenotypes
 import cip_python.common as common
 
 vessel_p_name = common.Paths.testing_file_path('vessel_particles.vtk')

@@ -1,22 +1,47 @@
-from .anonymize_dicom import *
-from .apply_label_from_classification import *
-from .cluster_particles import *
-from .compute_dice_coefficient import *
-from .feature_maps import *
-from .generate_overlay_image import *
-from .get_mi_similarity_vec import *
-from .get_closest_cases import *
-from .polynomial_feature_map import *
-from .query_dicom_directories import *
-from .quick_airway_vessel_segmentation import *
-from .generate_CLIs_description import *
-from .read_geometrytopologypoint_write_dataframe import *
-from .read_geometrytopologypoint_write_polydata import *
-from .read_nrrds_write_vtk import *
-from .region_type_parser import *
-from .remap_lm import *
-from .weighted_feature_map_densities import *
-from .WeightedFeatureMapDensity import *
-from .interpolate_volume import *
-from .isotropic_dicom_converter import *
-from .monogenic_signal_2D import *
+from cip_python._lazy import attach
+
+attach(__name__, {
+    ".WeightedFeatureMapDensity": [
+        "ExpoentialWeightedFeatureMapDensity",
+        "WeightedFeatureMapDensity",
+    ],
+    ".anonymize_dicom": ["anonymize_dicom"],
+    ".apply_label_from_classification": ["apply_label_from_classification"],
+    ".cluster_particles": [
+        "ClusterParticles",
+        "LeftRightParticleLabeling",
+        "LobeParticleLabeling",
+    ],
+    ".compute_dice_coefficient": ["compute_dice_coefficient"],
+    ".feature_maps": ["FeatureMap", "PolynomialFeatureMap"],
+    ".generate_CLIs_description": ["generate_CLIs_description"],
+    ".generate_overlay_image": ["generate_overlay_image"],
+    ".get_closest_cases": ["getClosestCases", "getRandomCases"],
+    ".get_mi_similarity_vec": ["getMISimilarityVec"],
+    ".interpolate_volume": ["InterpolateVolume"],
+    ".isotropic_dicom_converter": ["IsotropicDicomConverter"],
+    ".monogenic_signal_2D": ["MonogenicSignal2D"],
+    ".polynomial_feature_map": ["polynomial_feature_map"],
+    ".query_dicom_directories": [
+        "formatted_line_from_dicom_info",
+        "get_file_in_dir",
+        "print_dicom_tags",
+        "print_info_to_file",
+        "print_info_to_screen",
+        "query_dicom_directories",
+    ],
+    ".quick_airway_vessel_segmentation": ["quickAirwayVesselSegmentator"],
+    ".read_geometrytopologypoint_write_dataframe": [
+        "ReadGeometryTopologyPointWriteDataFrame",
+    ],
+    ".read_geometrytopologypoint_write_polydata": [
+        "ReadGeometryTopologyPointWritePolyData",
+    ],
+    ".read_nrrds_write_vtk": ["ReadNRRDsWriteVTK"],
+    ".region_type_parser": ["RegionTypeParser"],
+    ".remap_lm": ["remap_lm"],
+    ".weighted_feature_map_densities": ["ExpWeightedFeatureMapDensity"],
+    # Names of other packages that were also available here
+    "cip_python.common.chest_conventions": ["ChestConventions"],
+    "cip_python.input_output.image_reader_writer": ["ImageReaderWriter"],
+})

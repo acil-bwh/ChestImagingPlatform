@@ -7,7 +7,6 @@ from optparse import OptionParser
 from scipy.stats import gaussian_kde
 import os.path
 
-import matplotlib.pyplot as plt
 from cip_python.common import ChestConventions
 
 class Bronchiectasis:
@@ -271,6 +270,8 @@ class Bronchiectasis:
 
         # bden[cden<0.01]=0
         if self.plot == True:
+            import matplotlib.pyplot as plt
+
             fig=plt.figure()
             ax1=fig.add_subplot(211)
             ax1.plot(rad,bron)

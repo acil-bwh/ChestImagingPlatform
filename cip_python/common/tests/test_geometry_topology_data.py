@@ -1,7 +1,8 @@
 import os
 import tempfile
 from lxml import etree
-from cip_python.common import *
+from cip_python.common import BoundingBox, ChestRegion, ChestType, \
+    GeometryTopologyData, ImageFeature, Paths, Point
 
 xml_file = Paths.testing_file_path('geometryTopologyData.xml')
 xsd_file = Paths.resources_file_path('Schemas/GeometryTopologyData.xsd')
