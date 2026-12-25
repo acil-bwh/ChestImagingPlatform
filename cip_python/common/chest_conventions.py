@@ -715,7 +715,7 @@ class ChestConventions(object):
 # def test_chest_conventions():
 #    import CppHeaderParser     # Import here in order not to force the CppHeaderParser module to use ChestConventions (it's just needed for testing and it's not a standard module)
 
-# p = "/Users/jonieva/Projects/CIP/Common/cipChestConventions.h"
+# p = "Common/cipChestConventions.h"
 # cppHeader = CppHeaderParser.CppHeader(p)
 # c_chest_conventions = cppHeader.classes["ChestConventions"]
 

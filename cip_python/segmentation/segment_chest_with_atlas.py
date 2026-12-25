@@ -473,8 +473,6 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
   
     for class_index in PecClasses:
         distance_maps[class_index] = compute_distance_to_atlas(probabilistic_atlases[class_index].astype(float))
-        distance_name =  "/Users/rolaharmouche/Documents/Data/distance_"+class_index+".nrrd"
-        #nrrd.write(distance_name, distance_maps[class_index]) 
  
     #p(I,d = distclass_index | givenclass_index)
     for distclass_index in PecClasses:
@@ -508,15 +506,10 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
         likelihoods_sum[givenclass_index]=np.zeros_like(likelihoods["leftmajor", givenclass_index]).astype(float)
         for distclass_index in PecClasses:           
             likelihoods_sum[givenclass_index] = np.add(likelihoods_sum[givenclass_index],likelihoods[distclass_index, givenclass_index])
-            likelihood_name =  "/Users/rolaharmouche/Documents/Data/likelihood_"+distclass_index+"_given"+givenclass_index+".nrrd"
-            #nrrd.write(likelihood_name, likelihoods[distclass_index, givenclass_index])            
         likelihoods_sum[givenclass_index] = np.multiply(likelihoods[distclass_index, givenclass_index], 0.25) #0.25
-        likelihood_name =  "/Users/rolaharmouche/Documents/Data/likelihood_"+givenclass_index+".nrrd"
-        nrrd.write(likelihood_name, likelihoods_sum[givenclass_index])
     
     
     
-    #f.savefig('/Users/rolaharmouche/Documents/Data/distributions/conditional_distributions.pdf') 
     
     #normalize likelihoods: for a specific (I,d), all |class should be in same range
     #for distclass_index in PecClasses:
@@ -583,11 +576,6 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
 
 
 #            
-    ## save the likelihoods
-    #likelihood_filename = dict()
-    #for class_index in PecClasses:
-    #    likelihood_filename[class_index] = "/Users/rolaharmouche/Documents/Data/COPDGene/10004O/10004O_INSP_STD_BWH_COPD/10004O_INSP_STD_BWH_COPD_"+class_index+"_likelihood.nrrd"     
-    #    nrrd.write(likelihood_filename[class_index],likelihoods[class_index,class_index])               
     #for class_index in PecClasses:     
     #    likelihoods[class_index,class_index][tozero_indeces_intensities]=0 
 

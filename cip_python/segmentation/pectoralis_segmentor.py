@@ -3,13 +3,23 @@ import pickle
 import nrrd
 import numpy as np
 
+from cip_python.segmentation.construct_pec_atlas_from_filenames import compute_atlas_from_labelfiles
 from cip_python.segmentation.segment_chest_with_atlas import segment_pec_with_atlas
 
 class pectoralis_segmentor:
     def __init__(self, input_volume,  testing_ct_filename, training_labelmaps_filenames,\
             training_ct_filenames, base_case_ct_filenames, base_case_labelmap_filenames, \
             test_case_transfo_dir, transformation_filenames,  num_closest_cases,\
-            similarity, threshold_value_for_similarity):
+            similarity, threshold_value_for_similarity,
+            likelihood_params_filename, atlas_filenames=None):
+        """
+        likelihood_params_filename : pickle file with the parameters of the
+            likelihoods. Only open files from a source that you trust.
+
+        atlas_filenames : dict with the atlas file name of each pectoralis
+            class. If it is not given, the atlas is computed from the training
+            cases.
+        """
         self._input_volume = input_volume
         #self._output_volume = output_volume
         self._testing_ct_filename = testing_ct_filename
@@ -22,6 +32,8 @@ class pectoralis_segmentor:
         self._num_closest_cases = num_closest_cases
         self._similarity = similarity
         self._threshold_value_for_similarity = threshold_value_for_similarity
+        self._likelihood_params_filename = likelihood_params_filename
+        self._atlas_filenames = atlas_filenames
         self._AllClasses = ["leftmajor","leftminor","rightmajor","rightminor","nonpec"]
         self._PecClasses = ["leftmajor","leftminor","rightmajor","rightminor"]
         self._pec_label_postfix = "_pecsSubqFatClosedSlice"
@@ -36,26 +48,22 @@ class pectoralis_segmentor:
         
     def execute(self):
         
-        image_dimensions = np.shape(self._input_volume)
-                                                                                                                                                                                                                                                                                                                           
-        prior_probabilities = dict()
-        for class_name in self._AllClasses: #define non pec prior and compute later  
-            prior_probabilities[class_name] = np.zeros((image_dimensions[0], \
-                image_dimensions[1],image_dimensions[2]), dtype=float)   
-        #prior_probabilities = construct_pec_atlas_from_filenames.compute_atlas_from_labelfiles(\
-        #    self._input_volume, self._testing_ct_filename, self._training_ct_filenames,\
-        #    self._training_labelmaps_filenames, self._base_case_ct_filenames, \
-        #    self._base_case_labelmap_filenames,\
-        #    self._test_case_transfo_dir, self._transformation_filenames, \
-        #    self._num_closest_cases, self._similarity, \
-        #    self._threshold_value_for_similarity)
-    
-        ### for debugging purposes, read atlas:
-        for class_index in self._PecClasses:
-            atlas_filename_temp = "/Users/rolaharmouche/Documents/Data/COPDGene/10010J/10010J_INSP_STD_NJC_COPD/10010J_INSP_STD_NJC_COPD_"+class_index+"_atlas_nc_multiplebase15closest_threshold0_6.nrrd"    
-            prior_probabilities[class_index], test= nrrd.read(atlas_filename_temp)
- 
-    
+        if self._atlas_filenames is None:
+            prior_probabilities = compute_atlas_from_labelfiles(
+                self._input_volume, self._testing_ct_filename,
+                self._training_ct_filenames,
+                self._training_labelmaps_filenames,
+                self._base_case_ct_filenames,
+                self._base_case_labelmap_filenames,
+                self._test_case_transfo_dir, self._transformation_filenames,
+                self._num_closest_cases, self._similarity,
+                self._threshold_value_for_similarity)
+        else:
+            prior_probabilities = dict()
+            for class_index in self._PecClasses:
+                prior_probabilities[class_index], _ = nrrd.read(
+                    self._atlas_filenames[class_index])
+
         print("atlases read..")
         #i=0
         #for class_name in self._PecClasses:
@@ -76,9 +84,8 @@ class pectoralis_segmentor:
         #    i=i+1
         
         #load parameter files
-        pkl_file = open("/Users/rolaharmouche/Documents/Data/distributions/postmiccai_complete_likelihood_params_v4.pkl", 'rb')        
-        distribution_params = pickle.load(pkl_file)
-        pkl_file.close()
+        with open(self._likelihood_params_filename, 'rb') as pkl_file:
+            distribution_params = pickle.load(pkl_file)
         
         
         

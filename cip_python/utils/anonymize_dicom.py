@@ -1,3 +1,4 @@
+import os
 from os import listdir
 from os.path import isfile, join, isdir
 from optparse import OptionParser
@@ -5,8 +6,13 @@ import pydicom as dicom
 from pydicom.tag import Tag
 
 def anonymize_dicom(ds):
-    """Anonymizes a dicom dataset. A value of 'Anonymized' is set for all tags
-    that take a string-type entry. Other tags are set to empty entries.
+    """Anonymizes a dicom dataset in place. A value of 'Anonymized' is set for
+    all tags that take a string-type entry. Other tags are set to empty
+    entries. The same is done with the names of people and the data elements
+    inside sequences. All the dates and times are set to empty entries, and
+    the private tags are removed.
+
+    The text in the pixels of the image is not modified.
 
     Parameters
     ----------
@@ -48,7 +54,9 @@ def anonymize_dicom(ds):
                  Tag(0x0010, 0x1010), # Patient's Age 
                  Tag(0x0010, 0x1020), # Patient's Size 
                  Tag(0x0010, 0x1030), # Patient's Weight 
+                 Tag(0x0010, 0x1040), # Patient's Address
                  Tag(0x0010, 0x1090), # Medical Record Locator 
+                 Tag(0x0010, 0x2154), # Patient's Telephone Numbers
                  Tag(0x0010, 0x2160), # Ethnic Group 
                  Tag(0x0010, 0x2180), # Occupation 
                  Tag(0x0010, 0x21B0), # Additional Patient's History 
@@ -66,18 +74,51 @@ def anonymize_dicom(ds):
                  Tag(0x0040, 0xA730), # Content Sequence 
                  Tag(0x0088, 0x0140), # Storage Media File-set UID 
                  Tag(0x3006, 0x0024), # Referenced Frame of Reference UID 
-                 Tag(0x3006, 0x00C2)] # Related Frame of Reference UID 
-    
-    keys = ds.keys()
+                 Tag(0x3006, 0x00C2)] # Related Frame of Reference UID
 
-    for t in anon_tags:
-        if t in keys:
-            if type(ds[t].value) == str or \
-                type(ds[t].value) == dicom.valuerep.PersonName or \
-                type(ds[t].value) == dicom.uid.UID:
-                ds[t].value = 'Anonymized'
+    ds.remove_private_tags()
+
+    # iterall includes the data elements inside sequences. The list is needed
+    # because some of those sequences are emptied.
+    for element in list(ds.iterall()):
+        if element.VR in ('DA', 'DT', 'TM'):
+            element.value = ''
+        elif element.tag in anon_tags or element.VR == 'PN':
+            if isinstance(element.value, (str, dicom.valuerep.PersonName)):
+                element.value = 'Anonymized'
             else:
-                ds[t].value = ''
+                element.value = ''
+
+    # The header of the file has a copy of the SOP Instance UID
+    file_meta = getattr(ds, 'file_meta', None)
+    if file_meta is not None:
+        file_meta.remove_private_tags()
+        if 'MediaStorageSOPInstanceUID' in file_meta:
+            file_meta.MediaStorageSOPInstanceUID = 'Anonymized'
+
+
+def anonymize_dicom_file(in_file, out_file):
+    """Anonymizes a dicom file.
+
+    Parameters
+    ----------
+    in_file : string
+        Dicom file to read
+
+    out_file : string
+        File to write. It can be the same as in_file.
+    """
+    ds = dicom.dcmread(in_file)
+    anonymize_dicom(ds)
+
+    # An error while writing must not damage a file that already exists
+    tmp_file = out_file + '.tmp'
+    try:
+        dicom.dcmwrite(tmp_file, ds)
+        os.replace(tmp_file, out_file)
+    finally:
+        if isfile(tmp_file):
+            os.remove(tmp_file)
 
 if __name__ == "__main__":
     desc = """Anonymize a dicom image or all dicom images within a directory"""
@@ -105,18 +146,14 @@ if __name__ == "__main__":
 
     if options.in_im is not None:
         assert isfile(options.in_im), 'File does not exist'
-        ds = dicom.dcmread(options.in_im)
-        anonymize_dicom(ds)
-        if options.out_im is not None:
-            dicom.dcmwrite(options.out_im, ds)
+        out_im = options.in_im if options.out_im is None else options.out_im
+        anonymize_dicom_file(options.in_im, out_im)
 
     if options.in_dir is not None:
         assert isdir(options.in_dir), 'Directory does not exist'
+        out_dir = options.in_dir if options.out_dir is None else options.out_dir
+        assert isdir(out_dir), 'Directory does not exist'
         files = [f for f in listdir(options.in_dir) if \
                  isfile(join(options.in_dir, f))]
         for f in files:
-            ds = dicom.dcmread(join(options.in_dir, f))
-            anonymize_dicom(ds)
-            if options.out_dir is not None:
-                assert isdir(options.out_dir), 'Directory does not exist'
-                dicom.dcmwrite(join(options.out_dir, f), ds)
+            anonymize_dicom_file(join(options.in_dir, f), join(out_dir, f))

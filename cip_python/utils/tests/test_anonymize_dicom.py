@@ -1,6 +1,14 @@
+import os
+import subprocess
+import sys
+
 import numpy as np
-from pydicom.dataset import Dataset
+import pydicom
+import pytest
+from pydicom.dataset import Dataset, FileMetaDataset
+from pydicom.sequence import Sequence
 from pydicom.tag import Tag
+from pydicom.uid import CTImageStorage, ExplicitVRLittleEndian, generate_uid
 
 from cip_python.utils import anonymize_dicom
 
@@ -101,3 +109,104 @@ def test_anonymize_dicom():
         if t in keys:
             assert ds[t].value == 'Anonymized' or ds[t].value == '', \
                 'Dicom not anonymized'
+
+
+SECRET = 'SECRET'
+SECRET_DATE = '20010203'
+
+
+def write_dicom_file(file_name):
+    """Write an image with information of the patient in several places"""
+    uid = generate_uid()
+    ds = Dataset()
+    ds.file_meta = FileMetaDataset()
+    ds.file_meta.MediaStorageSOPClassUID = CTImageStorage
+    ds.file_meta.MediaStorageSOPInstanceUID = uid
+    ds.file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds.SOPClassUID = CTImageStorage
+    ds.SOPInstanceUID = uid
+    ds.SeriesInstanceUID = uid
+    ds.PatientName = SECRET
+    ds.PatientID = SECRET
+    ds.PatientAge = '050Y'
+    ds.PatientWeight = 70
+    ds.OtherPatientNames = [SECRET, SECRET]
+    ds.PatientAddress = SECRET
+    ds.ScheduledPerformingPhysicianName = SECRET
+    ds.PatientBirthDate = SECRET_DATE
+    ds.StudyDate = SECRET_DATE
+    ds.AcquisitionDate = SECRET_DATE
+    ds.AcquisitionDateTime = SECRET_DATE + '101112'
+    ds.StudyTime = '101112'
+    reference = Dataset()
+    reference.ReferencedSOPInstanceUID = uid
+    reference.StudyDate = SECRET_DATE
+    reference.PatientName = SECRET
+    reference.add_new(Tag(0x0009, 0x0010), 'LO', SECRET)
+    ds.ReferencedImageSequence = Sequence([reference])
+    ds.add_new(Tag(0x0009, 0x0010), 'LO', SECRET)
+    ds.add_new(Tag(0x0009, 0x1001), 'LO', SECRET)
+    ds.Modality = 'CT'
+    ds.ConvolutionKernel = 'B31f'
+    ds.Rows, ds.Columns = 2, 2
+    ds.PixelSpacing = [0.5, 0.5]
+    ds.BitsAllocated = 16
+    ds.PixelData = np.arange(4, dtype='uint16').tobytes()
+    ds.save_as(file_name, enforce_file_format=True)
+    return uid
+
+
+def check_anonymized(file_name, uid):
+    with open(file_name, 'rb') as f:
+        content = f.read()
+    for value in (SECRET, SECRET_DATE, '101112', uid, '050Y'):
+        assert value.encode() not in content
+
+    ds = pydicom.dcmread(file_name)
+    assert ds.PatientName == 'Anonymized'
+    assert not ds.StudyDate
+    assert not any(element.tag.is_private for element in ds.iterall())
+
+    # The information of the image is still there
+    assert ds.Modality == 'CT'
+    assert ds.ConvolutionKernel == 'B31f'
+    assert ds.PixelSpacing == [0.5, 0.5]
+    assert ds.PixelData == np.arange(4, dtype='uint16').tobytes()
+
+
+def run_script(*args):
+    subprocess.run([sys.executable, '-m', 'cip_python.utils.anonymize_dicom',
+                    *args], check=True)
+
+
+@pytest.mark.parametrize('overwrite', [False, True])
+def test_anonymize_file(tmp_path, overwrite):
+    in_file = str(tmp_path / 'in.dcm')
+    out_file = in_file if overwrite else str(tmp_path / 'out.dcm')
+    uid = write_dicom_file(in_file)
+    with open(in_file, 'rb') as f:
+        original = f.read()
+
+    run_script('--in_im', in_file,
+               *([] if overwrite else ['--out_im', out_file]))
+
+    check_anonymized(out_file, uid)
+    if not overwrite:
+        with open(in_file, 'rb') as f:
+            assert f.read() == original
+
+
+@pytest.mark.parametrize('overwrite', [False, True])
+def test_anonymize_directory(tmp_path, overwrite):
+    in_dir = tmp_path / 'in'
+    out_dir = in_dir if overwrite else tmp_path / 'out'
+    in_dir.mkdir()
+    out_dir.mkdir(exist_ok=True)
+    uids = {name: write_dicom_file(str(in_dir / name)) for name in 'ab'}
+
+    run_script('--in_dir', str(in_dir),
+               *([] if overwrite else ['--out_dir', str(out_dir)]))
+
+    assert sorted(os.listdir(out_dir)) == ['a', 'b']
+    for name, uid in uids.items():
+        check_anonymized(str(out_dir / name), uid)

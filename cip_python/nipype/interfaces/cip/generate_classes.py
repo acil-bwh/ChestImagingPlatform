@@ -387,6 +387,6 @@ if __name__ == "__main__":
     generate_all_classes(modules_list=modules_list,launcher=[],module_name='cip')
 
     ## Tools compliant with SlicerExecutionModel called from the Slicer environment (for shared lib compatibility)
-    #launcher = ['/home/raid3/gorgolewski/software/slicer/Slicer', '--launch']
+    #launcher = ['Slicer', '--launch']
     #generate_all_classes(modules_list=modules_list, launcher=launcher)
     #generate_all_classes(modules_list=['BRAINSABC'], launcher=[] )
