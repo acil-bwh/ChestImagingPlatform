@@ -42,8 +42,8 @@
 #include "vtkPolyDataReader.h"
 #include "vtkPolyDataWriter.h"
 #include "vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter.h"
-#include "itkIdentityTransform.h"
 #include "cipChestConventions.h"
+#include "cipHelper.h"
 #include "vtkPointData.h"
 #include "vtkFloatArray.h"
 #include <cfloat>
@@ -51,58 +51,133 @@
 #include <fstream>
 #include "LabelAirwayParticlesByGenerationCLP.h"
 
+vtkSmartPointer< vtkPolyData > ReadParticles( const std::string& );
+void SetChestTypes( vtkSmartPointer< vtkPolyData >, vtkDataArray* );
 void PrintResults( vtkSmartPointer< vtkPolyData >, vtkSmartPointer< vtkPolyData > );
 
 int main( int argc, char *argv[] )
 {
   PARSE_ARGS;
 
+  if ( airwayGenerationLabeledAtlasFileNames.empty() )
+    {
+    std::cerr << "At least one airway generation labeled atlas is needed" << std::endl;
+    return cip::ARGUMENTPARSINGERROR;
+    }
+
   // Read the particles to which generation labels are to be assigned
-  // std::cout << "Reading airway particles..." << std::endl;
-  // vtkSmartPointer< vtkPolyDataReader > particlesReader = vtkSmartPointer< vtkPolyDataReader >::New();
-  //   particlesReader->SetFileName( inParticlesFileName.c_str() );
-  //   particlesReader->Update();
+  std::cout << "Reading airway particles..." << std::endl;
+  vtkSmartPointer< vtkPolyData > particles = ReadParticles( inParticlesFileName );
+  if ( !particles )
+    {
+    return cip::EXITFAILURE;
+    }
 
-  // vtkSmartPointer< vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter > particlesToGenLabeledParticles = 
-  //   vtkSmartPointer< vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter >::New();
-  //   particlesToGenLabeledParticles->SetInput( particlesReader->GetOutput() );
-  //   particlesToGenLabeledParticles->SetParticleDistanceThreshold( particleDistanceThreshold );
-  //   particlesToGenLabeledParticles->SetKernelDensityEstimationROIRadius( kernelDensityEstimationROIRadius );
-  //   if ( kdeMode )
-  //     {
-  // 	particlesToGenLabeledParticles->SetModeToKDE();
-  //     }
-  //   if ( particleRoot >= 0 )
-  //     {
-  // 	particlesToGenLabeledParticles->SetParticleRootNodeID( particleRoot );
-  //     }
+  vtkSmartPointer< vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter > particlesToGenLabeledParticles = 
+    vtkSmartPointer< vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter >::New();
+    particlesToGenLabeledParticles->SetInputData( particles );
+    particlesToGenLabeledParticles->SetParticleDistanceThreshold( particleDistanceThreshold );
+    particlesToGenLabeledParticles->SetKernelDensityEstimationROIRadius( kernelDensityEstimationROIRadius );
+    if ( kdeMode )
+      {
+      particlesToGenLabeledParticles->SetModeToKDE();
+      }
+    if ( particleRoot >= 0 )
+      {
+      particlesToGenLabeledParticles->SetParticleRootNodeID( particleRoot );
+      }
 
-  // for ( unsigned int i=0; i<airwayGenerationLabeledAtlasFileNames.size(); i++ )
-  //   {
-  //   std::cout << "Reading atlas..." << std::endl;
-  //   vtkSmartPointer< vtkPolyDataReader > atlasReader = vtkSmartPointer< vtkPolyDataReader >::New();
-  //     atlasReader->SetFileName( airwayGenerationLabeledAtlasFileNames[i].c_str() );
-  //     atlasReader->Update();
+  for ( unsigned int i=0; i<airwayGenerationLabeledAtlasFileNames.size(); i++ )
+    {
+    std::cout << "Reading atlas..." << std::endl;
+    vtkSmartPointer< vtkPolyData > atlas = ReadParticles( airwayGenerationLabeledAtlasFileNames[i] );
+    if ( !atlas )
+      {
+      return cip::ATLASREADFAILURE;
+      }
 
-  //   particlesToGenLabeledParticles->AddAirwayGenerationLabeledAtlas( atlasReader->GetOutput() );
-  //   }
-  // particlesToGenLabeledParticles->Update();
+    particlesToGenLabeledParticles->AddAirwayGenerationLabeledAtlas( atlas );
+    }
+  particlesToGenLabeledParticles->Update();
 
-  // std::cout << "Writing generation-labeled airway particles..." << std::endl;
-  // vtkSmartPointer< vtkPolyDataWriter > particlesWriter = vtkSmartPointer< vtkPolyDataWriter >::New();
-  //   particlesWriter->SetFileName( outParticlesFileName.c_str() );
-  //   particlesWriter->SetInput( particlesToGenLabeledParticles->GetOutput() ); 
-  //   particlesWriter->Update();
+  // Optionally print results
+  if ( printResults )
+    {
+    PrintResults( particles, particlesToGenLabeledParticles->GetOutput() );
+    }
 
-  // // Optionally print results
-  // if ( printResults )
-  //   {
-  //     PrintResults( particlesReader->GetOutput(), particlesToGenLabeledParticles->GetOutput() );
-  //   }
+  // Write the input particles with the new labels, so that the cells and the field data are kept
+  SetChestTypes( particles, particlesToGenLabeledParticles->GetOutput()->GetPointData()->GetArray( "ChestType" ) );
 
-  // std::cout << "DONE." << std::endl;
+  std::cout << "Writing generation-labeled airway particles..." << std::endl;
+  vtkSmartPointer< vtkPolyDataWriter > particlesWriter = vtkSmartPointer< vtkPolyDataWriter >::New();
+    particlesWriter->SetFileName( outParticlesFileName.c_str() );
+    particlesWriter->SetInputData( particles );
+  if ( !particlesWriter->Write() )
+    {
+    std::cerr << "Could not write " << outParticlesFileName << std::endl;
+    return cip::EXITFAILURE;
+    }
+
+  std::cout << "DONE." << std::endl;
 
   return cip::EXITSUCCESS;
+}
+
+// Read particles and make sure that they have the arrays that the labeling needs. Returns a null
+// pointer if that is not possible. Particles files have the chest type either in the
+// 'ChestRegionChestType' array or, in older files, in the 'ChestType' array. The returned
+// particles have both.
+vtkSmartPointer< vtkPolyData > ReadParticles( const std::string& fileName )
+{
+  vtkSmartPointer< vtkPolyDataReader > reader = vtkSmartPointer< vtkPolyDataReader >::New();
+    reader->SetFileName( fileName.c_str() );
+    reader->Update();
+
+  vtkSmartPointer< vtkPolyData > particles = reader->GetOutput();
+  if ( particles->GetNumberOfPoints() == 0 )
+    {
+    std::cerr << "Could not read particles from " << fileName << std::endl;
+    return nullptr;
+    }
+  if ( !particles->GetPointData()->GetArray( "scale" ) || !particles->GetPointData()->GetArray( "hevec2" ) )
+    {
+    std::cerr << "The arrays scale and hevec2 are needed, but they are not both in " << fileName << std::endl;
+    return nullptr;
+    }
+
+  cip::AssertChestRegionChestTypeArrayExistence( particles );
+
+  cip::ChestConventions conventions;
+  vtkDataArray* regionTypes = particles->GetPointData()->GetArray( "ChestRegionChestType" );
+
+  vtkSmartPointer< vtkFloatArray > types = vtkSmartPointer< vtkFloatArray >::New();
+    types->SetName( "ChestType" );
+    types->SetNumberOfTuples( particles->GetNumberOfPoints() );
+  for ( vtkIdType i=0; i<particles->GetNumberOfPoints(); i++ )
+    {
+    types->SetValue( i, conventions.GetChestTypeFromValue( (unsigned short)( regionTypes->GetTuple1( i ) ) ) );
+    }
+  particles->GetPointData()->AddArray( types );
+
+  return particles;
+}
+
+// Set the chest type of each particle, both in the 'ChestType' and in the 'ChestRegionChestType'
+// array. The chest region does not change.
+void SetChestTypes( vtkSmartPointer< vtkPolyData > particles, vtkDataArray* types )
+{
+  cip::ChestConventions conventions;
+  vtkDataArray* regionTypes = particles->GetPointData()->GetArray( "ChestRegionChestType" );
+
+  for ( vtkIdType i=0; i<particles->GetNumberOfPoints(); i++ )
+    {
+    const unsigned char region = conventions.GetChestRegionFromValue( (unsigned short)( regionTypes->GetTuple1( i ) ) );
+    const unsigned char type   = (unsigned char)( types->GetTuple1( i ) );
+    regionTypes->SetTuple1( i, conventions.GetValueFromChestRegionAndType( region, type ) );
+    }
+
+  particles->GetPointData()->AddArray( types );
 }
 
 void PrintResults( vtkSmartPointer< vtkPolyData > testParticles, vtkSmartPointer< vtkPolyData > refParticles )

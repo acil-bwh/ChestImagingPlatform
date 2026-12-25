@@ -21,17 +21,17 @@ cipMacroBuildCLI(
     SRCS ${MODULE_SRCS}
     )
 
-#SET (TEST_NAME ${MODULE_NAME}_Test)
-#CIP_ADD_TEST(NAME ${TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP}Test>
-#    --compare 
-#      ${BASELINE_DATA_DIR}/${TEST_NAME}_dummy_ct.nrrd
-#      ${OUTPUT_DATA_DIR}/${TEST_NAME}_dummy_ct.nrrd
-#    --compare 
-#      ${BASELINE_DATA_DIR}/${TEST_NAME}_dummy_lm.nrrd
-#      ${OUTPUT_DATA_DIR}/${TEST_NAME}_dummy_lm.nrrd
-#    ModuleEntryPoint
-#      -i ${INPUT_DATA_DIR}/dummy_ct.nrrd
-#      -l ${INPUT_DATA_DIR}/dummy_lm.nrrd
-#      -o ${OUTPUT_DATA_DIR}/${TEST_NAME}_dummy_ct.nrrd
-#      --opl ${OUTPUT_DATA_DIR}/${TEST_NAME}_dummy_lm.nrrd
-#)
+SET (TEST_NAME ${MODULE_NAME}_Test)
+CIP_ADD_TEST(NAME ${TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP}Test>
+    # A single wrong label is a difference of about 8e-5
+    --comparePointTolerance 1e-5
+    --compareVTKPolyData
+      ${BASELINE_DATA_DIR}/${TEST_NAME}_airway_particles.vtk
+      ${OUTPUT_DATA_DIR}/${TEST_NAME}_airway_particles.vtk
+    ModuleEntryPoint
+      -i ${INPUT_DATA_DIR}/airway_particles.vtk
+      -a ${INPUT_DATA_DIR}/airway_particles_generation_atlas.vtk
+      -o ${OUTPUT_DATA_DIR}/${TEST_NAME}_airway_particles.vtk
+      -d 3
+      --kdeROI 20
+)
