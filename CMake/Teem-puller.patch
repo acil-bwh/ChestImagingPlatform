@@ -1,0 +1,53 @@
+diff --git a/src/bin/puller.c b/src/bin/puller.c
+index 955c1461..2a861b9b 100644
+--- a/src/bin/puller.c
++++ b/src/bin/puller.c
+@@ -391,6 +391,48 @@ main(int argc, const char **argv) {
+    *      all lines:    +1      evec0    evec1     -1
+    */
+ 
++  if (pullRun(pctx)) {
++    airMopAdd(mop, err = biffGetDone(PULL), airFree, airMopAlways);
++    fprintf(stderr, "%s: trouble 3:\n%s", me, err);
++    airMopError(mop);
++    return 1;
++  }
++  if (pullOutputGet(nPosOut, NULL, NULL, NULL, 0.0, pctx)) {
++    airMopAdd(mop, err = biffGetDone(PULL), airFree, airMopAlways);
++    fprintf(stderr, "%s: trouble 3.1:\n%s", me, err);
++    airMopError(mop);
++    return 1;
++  }
++  nrrdSave(outS, nPosOut, NULL);
++  if (airStrlen(extraOutBaseS)) {
++    Nrrd *nstrn, *nstab, *nintern;
++    char fname[3][AIR_STRLEN_MED + 1];
++    nstrn = nrrdNew();
++    nstab = nrrdNew();
++    nintern = nrrdNew();
++    airMopAdd(mop, nstrn, (airMopper)nrrdNuke, airMopAlways);
++    airMopAdd(mop, nstab, (airMopper)nrrdNuke, airMopAlways);
++    airMopAdd(mop, nintern, (airMopper)nrrdNuke, airMopAlways);
++    if (pullInfoGet(nstrn, pullInfoStrength, pctx)
++        || pullPropGet(nstab, pullPropStability, pctx)
++        || pullPropGet(nintern, pullPropNeighInterNum, pctx)) {
++      airMopAdd(mop, err = biffGetDone(PULL), airFree, airMopAlways);
++      fprintf(stderr, "%s: trouble 3.2:\n%s", me, err);
++      airMopError(mop);
++      return 1;
++    }
++    sprintf(fname[0], "%s-strn.nrrd", extraOutBaseS);
++    sprintf(fname[1], "%s-stab.nrrd", extraOutBaseS);
++    sprintf(fname[2], "%s-intern.nrrd", extraOutBaseS);
++    if (nrrdSave(fname[0], nstrn, NULL) || nrrdSave(fname[1], nstab, NULL)
++        || nrrdSave(fname[2], nintern, NULL)) {
++      airMopAdd(mop, err = biffGetDone(PULL), airFree, airMopAlways);
++      fprintf(stderr, "%s: trouble 3.3:\n%s", me, err);
++      airMopError(mop);
++      return 1;
++    }
++  }
++
+   pullFinish(pctx);
+   airMopOkay(mop);
+   return ret;

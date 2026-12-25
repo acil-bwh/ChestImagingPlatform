@@ -1,10 +1,36 @@
 # Download Teem and SlicerExecutionModel at a fixed version and build them in
 # ${CIP_BINARY_DIR}/_deps, unless Teem_DIR or SlicerExecutionModel_DIR are already set.
 # These two libraries are not available as working packages in Linux distributions.
+#
+# Teem-puller.patch: in this version of Teem, puller reads its inputs and finishes
+# without computing nor writing the particles. The patch restores the lines that
+# were removed by mistake in July 2023 (Teem commit 3960a094).
 include(FetchContent)
 
 set(_cip_deps_dir "${CMAKE_BINARY_DIR}/_deps")
 
+# Apply a patch to a git working copy, unless it is already applied
+function(cipApplyPatch src patch)
+  find_package(Git REQUIRED)
+  execute_process(COMMAND ${GIT_EXECUTABLE} apply --reverse --check "${patch}"
+    WORKING_DIRECTORY "${src}"
+    RESULT_VARIABLE not_applied
+    OUTPUT_QUIET
+    ERROR_QUIET
+    )
+  if(not_applied)
+    execute_process(COMMAND ${GIT_EXECUTABLE} apply "${patch}"
+      WORKING_DIRECTORY "${src}"
+      RESULT_VARIABLE result
+      ERROR_VARIABLE error
+      )
+    if(NOT result EQUAL 0)
+      message(FATAL_ERROR "Cannot apply ${patch} to ${src}: ${error}")
+    endif()
+  endif()
+endfunction()
+
+# If CMake/<name>-*.patch files exist, they are applied to the downloaded code.
 function(cipFetchDependency name repository tag)
   set(src "${_cip_deps_dir}/${name}-src")
   set(bin "${_cip_deps_dir}/${name}-build")
@@ -12,7 +38,14 @@ function(cipFetchDependency name repository tag)
     message(STATUS "Using ${name} from ${${name}_DIR}")
     return()
   endif()
-  set(stamp "${bin}/cip-${tag}-${CMAKE_BUILD_TYPE}.stamp")
+  file(GLOB patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}-*.patch")
+  set(version "${tag}")
+  foreach(patch ${patches})
+    file(SHA256 "${patch}" hash)
+    string(SUBSTRING "${hash}" 0 8 hash)
+    string(APPEND version "-${hash}")
+  endforeach()
+  set(stamp "${bin}/cip-${version}-${CMAKE_BUILD_TYPE}.stamp")
   set(built_with "")
   if(EXISTS "${stamp}")
     file(READ "${stamp}" built_with)
@@ -28,6 +61,9 @@ function(cipFetchDependency name repository tag)
       BINARY_DIR "${bin}"
       SUBBUILD_DIR "${_cip_deps_dir}/${name}-subbuild"
       )
+    foreach(patch ${patches})
+      cipApplyPatch("${src}" "${patch}")
+    endforeach()
 
     set(args
       "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}"
