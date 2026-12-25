@@ -15,7 +15,7 @@ import platform
 import time
 import numpy as np
 import warnings
-from future.utils import iteritems
+
 
 class GeometryTopologyData(object):
     # Coordinate System Constants
@@ -56,7 +56,7 @@ class GeometryTopologyData(object):
             return None
         if self.__lps_to_ijk_transformation_matrix_array__ is None:
             self.__lps_to_ijk_transformation_matrix_array__ = np.array(self.lps_to_ijk_transformation_matrix,
-                                                                       dtype=np.float)
+                                                                       dtype=float)
         return self.__lps_to_ijk_transformation_matrix_array__
 
     def __str__(self):
@@ -122,7 +122,7 @@ class GeometryTopologyData(object):
 
             if my_strs.keys() != other_strs.keys():
                 return False
-            for key, struct in iteritems(my_strs):
+            for key, struct in my_strs.items():
                 if struct.get_hash() != other_strs[key].get_hash():
                     return False
         return True

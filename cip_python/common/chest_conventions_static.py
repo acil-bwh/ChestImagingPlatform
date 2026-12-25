@@ -1,4 +1,11 @@
+"""
+Enumerations of the chest conventions. The values are read from ChestConventions.xml, the same file that the C++ build
+uses to generate its enumerations.
+"""
 import inspect
+import xml.etree.ElementTree as et
+
+from cip_python.common.paths import Paths
 
 
 class Enum(object):
@@ -54,28 +61,31 @@ class Enum(object):
         return len(cls.elems_as_list())
 
 
+def _build_enum(xml_root, name, nodes_query):
+    """ Create a subclass of Enum with one int attribute per node
+    Parameters
+    ----------
+    xml_root: root element of ChestConventions.xml
+    name: name of the class
+    nodes_query: path of the xml nodes. Each node has a Code (name of the attribute) and an Id (value)
+
+    Returns
+    -------
+    Class
+    """
+    members = {node.find("Code").text: int(node.find("Id").text) for node in xml_root.findall(nodes_query)}
+    members["__doc__"] = "Populated from {} in Resources/ChestConventions.xml".format(nodes_query)
+    members["__module__"] = __name__
+    return type(name, (Enum,), members)
+
+
+_xml_root = et.parse(Paths.resources_file_path("ChestConventions.xml")).getroot()
+
 #############################
 # ENUMERATIONS
 #############################
-class ChestRegion(Enum):
-    """Populated automatically from /Resources/ChestConventions.xml file"""
-//##CHEST_REGION_ENUM##
-
-class ChestType(Enum):
-    """Populated automatically from /Resources/ChestConventions.xml file"""
-//##CHEST_TYPE_ENUM##
-
-
-class ImageFeature(Enum):
-    """Populated automatically from /Resources/ChestConventions.xml file"""
-//##IMAGE_FEATURE_ENUM##
-
-
-class ReturnCode(Enum):
-    """Populated automatically from /Resources/ChestConventions.xml file"""
-//##RETURN_CODE_ENUM##
-
-
-class Plane(Enum):
-    """Populated automatically from /Resources/ChestConventions.xml file"""
-//##PLANE_ENUM##
+ChestRegion = _build_enum(_xml_root, "ChestRegion", "ChestRegions/ChestRegion")
+ChestType = _build_enum(_xml_root, "ChestType", "ChestTypes/ChestType")
+ImageFeature = _build_enum(_xml_root, "ImageFeature", "ImageFeatures/ImageFeature")
+ReturnCode = _build_enum(_xml_root, "ReturnCode", "ReturnCodes/ReturnCode")
+Plane = _build_enum(_xml_root, "Plane", "Planes/Plane")

@@ -25,12 +25,7 @@ Building Instructions
 The tools are written to `build/linux-release/bin`. Teem and SlicerExecutionModel are downloaded and built
 during the first configuration. To use your own builds, set `Teem_DIR` and `SlicerExecutionModel_DIR`.
 
-All generated files are written to the build folder, including `cip_python/common/chest_conventions_static.py`.
-To use `cip_python` from the build folder, add `build/linux-release` to `PYTHONPATH`. To use it from the source
-folder, generate that file there once:
-
-    cd cip_python/common
-    python3 cipChestConventionsXmlParser.py --in_python chest_conventions_static.py.template --out_python_source chest_conventions_static.py
+All generated files are written to the build folder.
 
 ### macOS (Apple Silicon), with conda-forge packages
 
@@ -54,11 +49,38 @@ and needs about 10 GB of disk. On Ubuntu it needs these packages:
 
 Then, on Linux or macOS:
 
-    cmake -S . -B build/super -G Ninja -DCIP_SUPERBUILD=ON -DUSE_CYTHON=OFF
+    cmake -S . -B build/super -G Ninja -DCIP_SUPERBUILD=ON
     cmake --build build/super
 
-The tools are written to `build/super/CIP-build/bin`. Set `ITK_DIR` or `VTK_DIR` to use your own build of either one. Without
-`-DUSE_CYTHON=OFF`, the build also wraps GraphCutsOptimization for Python, which needs Cython and NumPy.
+The tools are written to `build/super/CIP-build/bin`. Set `ITK_DIR` or `VTK_DIR` to use your own build of either one.
+
+### Python package
+
+`cip_python` needs Python 3.12 or later and doesn't need the C++ build. In a virtual environment:
+
+    python3 -m venv .venv-dev
+    source .venv-dev/bin/activate
+    pip install -e '.[dev,dicom,ml,viz]'
+
+Without extras, only the packages that most modules use are installed. These extras add the rest:
+
+| Extra | For |
+| --- | --- |
+| `dicom` | Reading, sorting, converting and anonymizing DICOM files |
+| `ml` | Classifiers, clustering, superpixels and skeletons |
+| `viz` | Quality control images and plots |
+| `itk` | Strain maps and ITK image conversion |
+| `nipype` | nipype interfaces and workflows |
+| `dcnn` | Deep learning tools. TensorFlow has no packages for Macs with Intel processors |
+| `dev` | Tests, lint and package build |
+
+`segmentation/segment_chest_with_atlas.py` also needs the GraphCutsOptimization wrapper, which is compiled only on
+request. Its license allows research use only:
+
+    CIP_BUILD_PYGCO=1 pip install -e .
+
+The modules that run the C++ tools look for them in the folder in the `CIP_PATH` environment variable, for example
+`build/linux-release/bin`, and then in `PATH`.
 
 Information for Users
 ==========================

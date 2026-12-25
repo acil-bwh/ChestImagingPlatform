@@ -1,13 +1,12 @@
 import os.path as path
 from collections import OrderedDict
 import xml.etree.ElementTree as et
-from future.utils import iteritems, itervalues
 
-from cip_python.common.chest_conventions_static import *
+from cip_python.common.chest_conventions_static import ChestRegion, ChestType, ImageFeature, Plane
+from cip_python.common.paths import Paths
 
 class ChestConventionsInitializer(object):
-    #root_xml_path = "/Users/jonieva/Projects/CIP/Resources/ChestConventions/"
-    root_xml_path = path.realpath(path.join(path.dirname(__file__), "..", "..", "Resources", "ChestConventions.xml"))
+    root_xml_path = Paths.resources_file_path("ChestConventions.xml")
     __xml_conventions__ = None
 
     __chest_regions__ = None
@@ -48,7 +47,7 @@ class ChestConventionsInitializer(object):
         csv_file_path = path.join(folder, file_name)
         if not path.exists(csv_file_path):
             raise NameError("Resources file not found ({})".format(csv_file_path))
-        with open(csv_file_path, 'rb') as f:
+        with open(csv_file_path, newline='') as f:
             reader = csv.reader(f)
             # Return the concatenation of all the rows in a list
             return [row for row in reader]
@@ -319,7 +318,7 @@ class ChestConventions(object):
         :param color: tuple/array of 3 components
         :return: int
         """
-        for key, value in iteritems(ChestConventions.ChestTypesCollection):
+        for key, value in ChestConventions.ChestTypesCollection.items():
             if value[1] == color[0] and value[2] == color[1] and value[3] == color[2]:
                 return key
         # Not found
@@ -335,7 +334,7 @@ class ChestConventions(object):
         :param color: tuple/array of 3 components
         :return: int
         """
-        for key, value in iteritems(ChestConventions.ChestRegionsCollection):
+        for key, value in ChestConventions.ChestRegionsCollection.items():
             if value[1] == color[0] and value[2] == color[1] and value[3] == color[2]:
                 return key
         # Not found
@@ -437,7 +436,7 @@ class ChestConventions(object):
         3-Tuple with the color
         """
         # Check first if the combination is preconfigured
-        if (whichRegion, whichType) not in ChestConventions.PreconfiguredColors:
+        if (whichRegion, whichType) in ChestConventions.PreconfiguredColors:
             col = ChestConventions.PreconfiguredColors[(whichRegion, whichType)]
         elif whichRegion == ChestRegion.UNDEFINEDREGION:
             col = ChestConventions.GetChestTypeColor(whichType)
@@ -447,8 +446,6 @@ class ChestConventions(object):
             # Just take the average of two colors
             reg_color = ChestConventions.GetChestRegionColor(whichRegion)
             type_color = ChestConventions.GetChestTypeColor(whichType)
-            print (reg_color)
-            print (type_color)
             col = ((reg_color[0] + type_color[0]) / 2.0,
                    (reg_color[1] + type_color[1]) / 2.0,
                    (reg_color[2] + type_color[2]) / 2.0)
@@ -512,7 +509,7 @@ class ChestConventions(object):
         :param regionString: string (case-insensitve, but compare with string descriptive names (ex: WholeLung))
         :return: int
         """
-        for key,value in iteritems(ChestConventions.ChestRegionsCollection):
+        for key,value in ChestConventions.ChestRegionsCollection.items():
             if value[1].lower() == regionString.lower():
                 return key
         raise KeyError("Region not found: " + regionString)
@@ -525,7 +522,7 @@ class ChestConventions(object):
         :param regionString: string (case-insensitve, but compare with string descriptive names (ex: WholeLung))
         :return: int
         """
-        for key, value in iteritems(ChestConventions.ChestTypesCollection):
+        for key, value in ChestConventions.ChestTypesCollection.items():
             if value[1].lower() == typeString.lower():
                 return key
         raise KeyError("Type not found: " + typeString)
@@ -538,7 +535,7 @@ class ChestConventions(object):
         :param planeString: string (case-insensitve, but compare with string descriptive names (ex: WholeLung))
         :return: int
         """
-        for key, value in iteritems(ChestConventions.PlanesCollection):
+        for key, value in ChestConventions.PlanesCollection.items():
             if value[1].lower() == planeString.lower():
                 return key
         raise KeyError("Plane not found: {}".format(planeString))
@@ -681,7 +678,7 @@ class ChestConventions(object):
         """
         if type(chestType) == str:
             # Loop over the exact Chest Types description names (C++ compatibility)
-            for t in itervalues(ChestConventions.ChestTypesCollection):
+            for t in ChestConventions.ChestTypesCollection.values():
                 if chestType == t[1]:
                     return True
             return False
@@ -700,7 +697,7 @@ class ChestConventions(object):
         """
         if type(chestRegion) == str:
             # Loop over the exact Chest Region description names (C++ compatibility)
-            for r in itervalues(ChestConventions.ChestRegionsCollection):
+            for r in ChestConventions.ChestRegionsCollection.values():
                 if chestRegion == r[1]:
                     return True
             return False

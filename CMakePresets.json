@@ -10,8 +10,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CIP_SUPERBUILD": "OFF",
-        "CIP_FETCH_DEPENDENCIES": "ON",
-        "USE_CYTHON": "OFF"
+        "CIP_FETCH_DEPENDENCIES": "ON"
       }
     },
     {

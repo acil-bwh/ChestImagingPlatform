@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cip_python"
+version = "2.0.0.dev0"
+description = "Python part of the Chest Imaging Platform, for image-based analysis and phenotyping of chest CT"
+readme = "README.md"
+license-files = ["License.txt"]
+requires-python = ">=3.12"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "h5py>=3.12",
+    "lxml>=5",
+    "numpy>=2",
+    "pandas>=2.2",
+    "pynrrd>=1.1",
+    "scipy>=1.14",
+    "SimpleITK>=2.4",
+    "vtk>=9.4",
+]
+
+[project.optional-dependencies]
+dicom = ["pydicom>=3"]
+ml = ["scikit-image>=0.25", "scikit-learn>=1.5"]
+viz = ["matplotlib>=3.9", "pillow>=10"]
+itk = ["itk>=5.4"]
+nipype = ["nipype>=1.9", "nibabel>=5"]
+# TensorFlow has no wheels for Macs with Intel processors
+dcnn = ["GitPython>=3.1", "pillow>=10", "requests>=2", "scikit-learn>=1.5", "tensorflow>=2.18"]
+dev = ["build>=1.2", "pytest>=8", "ruff>=0.9"]
+
+[project.urls]
+Homepage = "https://github.com/acil-bwh/ChestImagingPlatform"
+
+# The list of packages is in setup.py
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# Written by a tool, it is generated again from the XML descriptions of the C++ tools
+extend-exclude = ["cip_python/nipype/interfaces/cip/cip.py"]
+
+[tool.ruff.lint]
+# Errors only: syntax, undefined names, star imports, removed NumPy names and lost loop or comparison results
+select = ["E9", "F63", "F7", "F82", "F402", "F403", "F405", "F811", "NPY001", "NPY201"]
+
+[tool.pytest.ini_options]
+testpaths = ["cip_python"]

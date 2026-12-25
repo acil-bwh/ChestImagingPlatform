@@ -5,7 +5,10 @@ import inspect
 class Paths(object):
     __this_dir__ = osp.dirname(osp.realpath(__file__))
 
-    ResourcesFolder = osp.realpath(osp.join(__this_dir__, '..', '..', 'Resources'))
+    # The installed package has the Resources folder inside cip_python. The source and build trees have it next to cip_python
+    ResourcesFolder = osp.realpath(osp.join(__this_dir__, '..', 'resources'))
+    if not osp.isdir(ResourcesFolder):
+        ResourcesFolder = osp.realpath(osp.join(__this_dir__, '..', '..', 'Resources'))
     TestingDataFolder = osp.realpath(osp.join(__this_dir__, '..', '..', 'Testing', 'Data', 'Input'))
     TestingOuputFolder = osp.realpath(osp.join(__this_dir__, '..', 'tests_output'))
 
@@ -27,7 +30,7 @@ class Paths(object):
     @staticmethod
     def resources_file_path(_file):
         """
-        Get the whole path to a data file stored in the Testing Data Input folder concatenating paths
+        Get the whole path to a data file stored in the Resources folder concatenating paths
         Parameters
         ----------
         _file   Name of the file / subpath

@@ -307,9 +307,6 @@ if(BUILD_SANDBOX)
   add_subdirectory (Sandbox)
 endif(BUILD_SANDBOX)
 
-  # Option to disable GCO wrapping when cip python is not going to be needed.
-SET(USE_CYTHON ON CACHE BOOL "Use of Cython, needed to Wrap GraphCutsOptimization for Python")
-mark_as_advanced(FORCE USE_CYTHON)
 add_subdirectory ( cip_python )
 
 export( PACKAGE CIP )

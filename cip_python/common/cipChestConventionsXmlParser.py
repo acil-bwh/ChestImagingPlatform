@@ -1,5 +1,5 @@
-""" This script is meant to be invoked from Cmake, but it can also be manually invoked from python
-to generate the static chest conventions
+""" This script is meant to be invoked from CMake. It generates the C++ header with the chest conventions.
+The Python conventions (chest_conventions_static.py) read the same xml file when they are imported.
 """
 
 import os
@@ -16,13 +16,6 @@ parser.add_argument('--in_cxx', dest='template_cxx_path', metavar='<string>',def
                     help='Input template .h file')
 parser.add_argument('--out_cxx', dest='output_path_cxx', metavar='<string>',default=None,
                     help='output file path for .h')
-parser.add_argument('--in_python', dest='template_python_path', metavar='<string>',default=None,
-                    help='Input template python file')
-parser.add_argument('--out_python_source', dest='out_python_source', metavar='<string>',default=None,
-                    help='output file path for python (source folder)')
-parser.add_argument('--out_python_bin', dest='out_python_bin', metavar='<string>',default=None,
-                    help='output file path for python (destination bin folder)')
-
 op =  parser.parse_args()
 
 if op.template_cxx_path is not None and osp.isfile(op.template_cxx_path):
@@ -30,12 +23,6 @@ if op.template_cxx_path is not None and osp.isfile(op.template_cxx_path):
         template_cxx = f.read()
 else:
     template_cxx = ""
-
-if op.template_python_path is not None and osp.isfile(op.template_python_path):
-    with open(op.template_python_path, "r") as f:
-        template_python = f.read()
-else:
-    template_python = ""
 
 # Read the XML
 with open(op.xml_conventions_file, "r") as f:
@@ -50,15 +37,12 @@ replacements = (
 )
 for replacement in replacements:
     replacement_text_cxx = ""
-    replacement_text_python = ""
     nodes_query = replacement[0]
     replacement_tag = replacement[1]
     for node in xml_root.findall(nodes_query):
         replacement_text_cxx += "    {},\n".format(node.find("Code").text)
-        replacement_text_python += "    {} = {}\n".format(node.find("Code").text, node.find("Id").text)
 
     template_cxx = template_cxx.replace(replacement_tag, replacement_text_cxx)
-    template_python = template_python.replace(replacement_tag, replacement_text_python)
 
 # Replace collections (unsigned char codes)
 replacement_text_cxx = ""
@@ -135,20 +119,10 @@ template_cxx = template_cxx.replace("//##STRUCTURES##", replacement_text_cxx)
 if op.output_path_cxx:
     with open(op.output_path_cxx, "w") as f:
         f.write(template_cxx)
-if op.out_python_source:
-    with open(op.out_python_source, "w") as f:
-        f.write(template_python)
-if op.out_python_bin:
-    with open(op.out_python_bin, "w") as f:
-        f.write(template_python)
 
 print("Convention Files generated succesfully.")
 if op.output_path_cxx:
     print("C++ Output path: %s" % op.output_path_cxx)
-if op.out_python_source:
-    print("Python source path: %s" % op.out_python_source)
-if op.out_python_bin:
-    print("Python dest binary folder path: %s" % op.out_python_bin)
 
 
 def generate_colortable_file():

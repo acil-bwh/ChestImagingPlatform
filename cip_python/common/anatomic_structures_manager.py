@@ -1,14 +1,15 @@
-import warnings
-
-import SimpleITK as sitk
+import argparse
 import os
 import os.path as osp
-import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.patches as patches
-import scipy.ndimage.interpolation as scipy_interpolation
+import warnings
 
-from cip_python.common import *
+import numpy as np
+import scipy.ndimage
+import SimpleITK as sitk
+
+from cip_python.common.chest_conventions import ChestConventions
+from cip_python.common.chest_conventions_static import Plane
+from cip_python.common.geometry_topology_data import GeometryTopologyData
 from cip_python.input_output import ImageReaderWriter
 
 class AnatomicStructuresManager(object):
@@ -103,7 +104,7 @@ class AnatomicStructuresManager(object):
         if new_size is not None:
             # Resize (the first dimension remains intact)
             factors = [1.0, float(new_size[0]) / arr.shape[1], float(new_size[1]) / arr.shape[2]]
-            arr = scipy_interpolation.zoom(arr, factors)
+            arr = scipy.ndimage.zoom(arr, factors)
 
         return arr
 
@@ -429,6 +430,9 @@ class AnatomicStructuresManager(object):
             rectangle_color: color for matplotlib rectangle
             line_width: line width for matplotlib rectangle
         """
+        import matplotlib.patches as patches
+        import matplotlib.pyplot as plt
+
         gtd = GeometryTopologyData.from_xml_file(xml_file_path)
         if isinstance(case_path_or_sitk_volume, sitk.Image):
             sitk_vol = case_path_or_sitk_volume
@@ -502,6 +506,9 @@ class AnatomicStructuresManager(object):
             line_width: bounding boxes width
             plot_inline: when True, the images will be plotted inline too. Otherwise, just save the figure
         """
+        import matplotlib.patches as patches
+        import matplotlib.pyplot as plt
+
         if isinstance(case_path_or_sitk_volume, sitk.Image):
             imsitk = case_path_or_sitk_volume
         else:
