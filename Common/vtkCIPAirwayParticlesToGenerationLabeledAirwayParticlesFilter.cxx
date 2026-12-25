@@ -538,7 +538,7 @@ void vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter::InitializeEm
 		  tmp  *= 1.0/(sqrt(2.0*PI)*this->EmissionScaleSigma)*exp(-0.5*pow((scale1-scale2-this->EmissionScaleMu)/this->EmissionScaleSigma, 2.0));
 
 		  // Compute the distance contribution
-		  tmp *= this->EmissionDistanceLambda*exp( -this->EmissionDistanceLambda*angle );
+		  tmp *= this->EmissionDistanceLambda*exp( -this->EmissionDistanceLambda*distance );
 
 		  // Compute the angle contribution
 		  tmp *= this->EmissionAngleLambda*exp( -this->EmissionAngleLambda*angle );
