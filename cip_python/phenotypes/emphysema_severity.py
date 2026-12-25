@@ -120,7 +120,10 @@ class EmphysemaSeverityIndex:
         # Compute LDA using clusters as groups 
         lda = LDA(n_components=2)
         if model_ref is None:
-            mykmeans = KMeans(n_clusters=nClusters, init = ctrsinit)
+            # The default tolerance stops the iterations before the centers
+            # are stable, and that changes the severity values
+            mykmeans = KMeans(n_clusters=nClusters, init = ctrsinit,
+                              n_init=1, tol=0)
         
             print("performing kmeans to training data")
             mykmeans_fit =  mykmeans.fit(training)
@@ -136,7 +139,8 @@ class EmphysemaSeverityIndex:
             tcc = pca.transform(training)
             model['tctrs'] = pca.transform(model['ctrs'])
             
-            mykmeans_pca = KMeans(n_clusters=nClusters, init = model['tctrs'])
+            mykmeans_pca = KMeans(n_clusters=nClusters, init = model['tctrs'],
+                                  n_init=1, tol=0)
             mykmeans_pca_fit = mykmeans_pca.fit(tcc)
 
             # this is almost identical to matlab results
@@ -144,23 +148,12 @@ class EmphysemaSeverityIndex:
             
             cidxpca = mykmeans_pca_fit.predict(tcc)
             lda.fit(training, cidxpca)
+            self.orient_lda_basis(lda, training, cidxpca)
         else:
             lda = model_ref['ldaBasis']
 
         ldacc = lda.transform(training)#, cidxpca) #close
         
-        # Check if we have to flip axis. We assume that cluster 1 has less
-        # severity and final cluster is more severity
-        if model_ref is None:
-            if np.mean(ldacc[cidxpca==0,0]) > \
-              np.mean(ldacc[cidxpca==nClusters,0]):
-                ldacc[:,0]=-ldacc[:,0]
-                model['flip']=-1
-            else:
-                model['flip']=1
-        else:
-            ldacc[:,0]=model_ref['flip']*ldacc[:,0]
-
         model['ldaBasis'] = lda
         
         # Fitting model to data: First two LDA components 
@@ -189,6 +182,47 @@ class EmphysemaSeverityIndex:
         model['maxST'] = [np.max(ST[:,0]),np.max(ST[:,1])]
 
         return model
+
+    @staticmethod
+    def orient_lda_basis(lda, training, clusters):
+        """Choose the direction and the scale of the two LDA axes.
+
+        They depend on the version of scikit-learn and of the linear algebra
+        library. With the wrong direction, the severity would decrease with
+        the disease.
+
+        Parameters
+        ----------
+        lda: LinearDiscriminantAnalysis
+            Fitted model. Its axes are modified in place.
+
+        training: Numpy array 6 x N
+            Features used to fit the model
+
+        clusters: Numpy array N
+            Cluster of each case. The first cluster has the lowest severity
+            and the last cluster has the highest severity.
+        """
+        ldacc = lda.transform(training)
+
+        # The pooled variance within the clusters is 1 along each axis
+        labels = np.unique(clusters)
+        scatter = sum(np.sum((ldacc[clusters==label] - \
+            np.mean(ldacc[clusters==label], axis=0))**2, axis=0)
+            for label in labels)
+        scale = np.sqrt((len(clusters) - len(labels))/scatter)
+        lda.scalings_[:,:ldacc.shape[1]] *= scale
+        ldacc *= scale
+
+        # The severity increases along the first axis
+        if np.mean(ldacc[clusters==0,0]) > \
+          np.mean(ldacc[clusters==labels[-1],0]):
+            lda.scalings_[:,0] *= -1
+            ldacc[:,0] *= -1
+
+        # The severity path is a parabola that opens downwards
+        if P.polyfit(ldacc[:,0], ldacc[:,1], 2)[2] > 0:
+            lda.scalings_[:,1] *= -1
 
     def computeSTcoordinates(self, p,x0,a,b,c):
         """ Compute the severity and normal values given polynomial
