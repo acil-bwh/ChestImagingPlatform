@@ -1,10 +1,10 @@
 #!/usr/bin/python
 
-import subprocess
+from cip_python.utils.tool_runner import run_tool
 
 class ReadNRRDsWriteVTK:
         def __init__( self ):
-                self._argumentList = ""
+                self._argumentList = []
 
         # TODO: Add backslash check for last 'dir' character.
         # TODO: Add check for 'exe' extension to executable name.
@@ -12,11 +12,10 @@ class ReadNRRDsWriteVTK:
                 self._cipBuildDirectory = dir
 
         def AddFileNameArrayNamePair( self, fileName, arrayName ):
-                self._argumentList = self._argumentList + " -i " + fileName + " -a " + arrayName
+                self._argumentList.extend(["-i", fileName, "-a", arrayName])
 
         def SetOutputFileName( self, fileName ):
-                self._argumentList = self._argumentList + " -o " + fileName
+                self._argumentList.extend(["-o", fileName])
 
         def Execute( self ):
-                tmpCommand = "ReadNRRDsWriteVTK " + self._argumentList                
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("ReadNRRDsWriteVTK {*arguments}", arguments=self._argumentList)

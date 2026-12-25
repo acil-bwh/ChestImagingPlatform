@@ -1,5 +1,7 @@
-import subprocess 
 import os
+import shutil
+
+from .tool_runner import run_tool
 
 class quickAirwayVesselSegmentator:
     """General purpose class for detecting vessels and airways.
@@ -61,21 +63,6 @@ class quickAirwayVesselSegmentator:
             vessels / airways.   
         """
 
-        #Check required tools path enviroment variables for tools path        
-        os.environ['CIP_PATH']=os.path.expanduser('/Users/rolaharmouche/ChestImagingPlatform-build/CIP-build/bin')
-        os.environ['TEEM_PATH']=os.path.expanduser('/Users/rolaharmouche/teem-code/teem-build/bin')
-        os.environ['ITKTOOLS_PATH']=os.path.expanduser('/Users/rolaharmouche/Downloads/ITKTools/build/bin')
-    
-        toolsPaths = ['CIP_PATH','TEEM_PATH','ITKTOOLS_PATH'];
-        path=dict()
-        for path_name in toolsPaths:
-            path[path_name]=os.environ.get(path_name,False)
-            if path[path_name] == False:
-                print (path_name + " environment variable is not set")
-                exit()
-
-        unuop = os.path.join(path['TEEM_PATH'],'unu')
-
         case_id = ct_file_name.split('/')[-1].split('.')[0]
         print(case_id)
         featureMapFileName = os.path.join(temp_dir,case_id +   "_featureMap.nrrd")
@@ -87,48 +74,49 @@ class quickAirwayVesselSegmentator:
             print("Extracting vessels..")
             # The C param is based on the image contrast and defendants on the amount of noise. 
             # alpha and beta are frangi parameters
-            tmpCommand = "ComputeFeatureStrength -i %(in)s -m Frangi -f RidgeLine --std %(minscale)f,7,%(maxscale)f --ssm 1 --alpha 0.63 --beta 0.51 --C "+ \
-                str(self._C_vessel)+" -o %(out)s"
-            tmpCommand = tmpCommand % {'in':ct_file_name,'out':featureMapFileName,'minscale':self._min_scale,'maxscale':self._max_scale}
-            tmpCommand  = os.path.join(path['CIP_PATH'],tmpCommand)
-            print (tmpCommand)
-            subprocess.call( tmpCommand, shell=True )
-                    
+            run_tool("ComputeFeatureStrength -i {ct} -m Frangi -f RidgeLine "
+                     "--std {min_scale:f},7,{max_scale:f} --ssm 1 "
+                     "--alpha 0.63 --beta 0.51 --C {C} -o {feature_map}",
+                     echo=True, ct=ct_file_name, min_scale=self._min_scale,
+                     max_scale=self._max_scale, C=self._C_vessel,
+                     feature_map=featureMapFileName)
+
             #Hist equalization, threshold Feature strength and masking
-            tmpCommand = unuop+" 2op x %(feat)s %(mask)s -t float | "+unuop+" heq -b 10000 -a 0.96 -s 5 |  "+unuop+" 2op gt - %(vesselness_th)f  |  "+unuop+" convert -t short -o %(out)s"
-            tmpCommand = tmpCommand % {'feat':featureMapFileName,'mask':pl_file_name,'vesselness_th':self._vesselness_th,'out':maskFileNameVessel}
-            print (tmpCommand)
-            subprocess.call( tmpCommand , shell=True)
+            run_tool("unu 2op x {feature_map} {lm} -t float | "
+                     "unu heq -b 10000 -a 0.96 -s 5 | "
+                     "unu 2op gt - {threshold:f} | "
+                     "unu convert -t short -o {out}", echo=True,
+                     feature_map=featureMapFileName, lm=pl_file_name,
+                     threshold=self._vesselness_th, out=maskFileNameVessel)
 
         if (self._extract_airways):
             #Airway
             print("Extracting Airways..")
-            tmpCommand = "ComputeFeatureStrength -i %(in)s -m Frangi -f ValleyLine --std %(minscale)f,4,%(maxscale)f --ssm 1 --alpha 0.5 --beta 0.5 --C "+ \
-                str(self._C_airway)+" -o %(out)s"
-            tmpCommand = tmpCommand % {'in':ct_file_name,'out':featureMapFileName,'minscale':self._min_scale,'maxscale':self._max_scale}
-            tmpCommand  = os.path.join(path['CIP_PATH'],tmpCommand)
-            print (tmpCommand)
-            subprocess.call( tmpCommand, shell=True )
+            run_tool("ComputeFeatureStrength -i {ct} -m Frangi -f ValleyLine "
+                     "--std {min_scale:f},4,{max_scale:f} --ssm 1 "
+                     "--alpha 0.5 --beta 0.5 --C {C} -o {feature_map}",
+                     echo=True, ct=ct_file_name, min_scale=self._min_scale,
+                     max_scale=self._max_scale, C=self._C_airway,
+                     feature_map=featureMapFileName)
 
             #Hist equalization, threshold Feature strength and masking
-            tmpCommand = unuop+" 2op x %(feat)s %(mask)s -t float | "+unuop+" heq -b 10000 -a 0.5 -s 2 | "+unuop+" 2op gt - %(airwayness_th)f  | "+unuop+" convert -t short -o %(out)s"
-            tmpCommand = tmpCommand % {'feat':featureMapFileName,'mask':pl_file_name,'airwayness_th':self._airwayness_th,'out':maskFileNameAirway}
-            print (tmpCommand)
-            subprocess.call( tmpCommand , shell=True)
-        
+            run_tool("unu 2op x {feature_map} {lm} -t float | "
+                     "unu heq -b 10000 -a 0.5 -s 2 | "
+                     "unu 2op gt - {threshold:f} | "
+                     "unu convert -t short -o {out}", echo=True,
+                     feature_map=featureMapFileName, lm=pl_file_name,
+                     threshold=self._airwayness_th, out=maskFileNameAirway)
+
         # Combine both or copy one of them to final output
         if (self._extract_vessels and self._extract_airways):
-            tmpCommand = unuop+" 2op min %(in1)s %(in2)s -o %(out)s"
-            tmpCommand = tmpCommand % {'in1':maskFileNameVessel,'in2':maskFileNameAirway, 'out':maskFileName}
-            print (tmpCommand)
-            subprocess.call( tmpCommand , shell=True)
-        elif(self._extract_airways ):        
-            tmpCommand = "cp "+maskFileNameAirway+" "+maskFileName 
-            subprocess.call( tmpCommand , shell=True)
-        elif(self._extract_vessels ):        
-            tmpCommand = "cp "+maskFileNameVessel+" "+maskFileName 
-            subprocess.call( tmpCommand , shell=True)
-            
+            run_tool("unu 2op min {vessels} {airways} -o {out}", echo=True,
+                     vessels=maskFileNameVessel, airways=maskFileNameAirway,
+                     out=maskFileName)
+        elif(self._extract_airways ):
+            shutil.copy(maskFileNameAirway, maskFileName)
+        elif(self._extract_vessels ):
+            shutil.copy(maskFileNameVessel, maskFileName)
+
 
 if __name__ == "__main__":
   import argparse
@@ -167,11 +155,9 @@ if __name__ == "__main__":
       raise ValueError("wrong structure_size option.")
  
   """
-  Example usage:  ~/ChestImagingPlatform-build/CIPPython-install/bin/python ~/ChestImagingPlatform/cip_python/utils/quick_airway_vessel_segmentation.py  
-    --in_ct /Users/rolaharmouche/Documents/Data/PLuSS/00694-4/00694-4_INSP_LUNG_T00_PLuSS/00694-4_INSP_LUNG_T00_PLuSS.nrrd 
-    --in_partial /Users/rolaharmouche/Documents/Data/PLuSS/00694-4/00694-4_INSP_LUNG_T00_PLuSS/00694-4_INSP_LUNG_T00_PLuSS_partialLungLabelMap.nrrd 
-    --out_mask /Users/rolaharmouche/Documents/Data/PLuSS/00694-4/00694-4_INSP_LUNG_T00_PLuSS/00694-4_INSP_LUNG_T00_PLuSS_airwayVesselMask.nrrd
-    --temp_dir ~/Documents/Data/tmp_data_ILD_classifications/ --extract_airways 
+  Example usage: python -m cip_python.utils.quick_airway_vessel_segmentation
+    --in_ct case.nrrd --in_partial case_partialLungLabelMap.nrrd
+    --out_mask case_airwayVesselMask.nrrd --temp_dir tmp --extract_airways
   """
   
         

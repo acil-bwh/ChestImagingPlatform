@@ -1,8 +1,8 @@
-import subprocess
 import SimpleITK as sitk
 import xml.etree.ElementTree as ET
 from optparse import OptionParser
 from cip_python.common import ChestConventions
+from cip_python.utils import run_tool
 
 class NoduleSegmenter:
 
@@ -18,11 +18,11 @@ class NoduleSegmenter:
     def segment_nodule(self):
         """ Run the nodule segmentation through a CLI
         """
-        tmpCommand = "GenerateLesionSegmentation -i %(in)s -o %(out)s --seeds %(sd)s --maximumRadius %(maxrad)f -f"
-        tmpCommand = tmpCommand % {'in': self._input_ct_filename, 'out': self._output_lm, 'sd': ",".join(map(str,self._seed)),
-                                   'maxrad': self._max_radius}
-        # tmpCommand = os.path.join(path['CIP_PATH'], tmpCommand)
-        subprocess.call(tmpCommand, shell=True)
+        run_tool("GenerateLesionSegmentation -i {ct} -o {out} --seeds {seeds} "
+                 "--maximumRadius {max_radius:f} -f",
+                 ct=self._input_ct_filename, out=self._output_lm,
+                 seeds=",".join(map(str, self._seed)),
+                 max_radius=self._max_radius)
 
         nodule_segm_image = sitk.ReadImage(self._output_lm)
         nodule_segm_image = sitk.GetArrayFromImage(nodule_segm_image)

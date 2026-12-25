@@ -2,7 +2,6 @@ import os
 import collections
 import numpy as np
 import time
-import subprocess
 import operator
 import math
 import vtk
@@ -14,6 +13,7 @@ from functools import reduce
 from optparse import OptionParser
 from cip_python.segmentation import NoduleSegmenter
 from cip_python.common import ChestConventions
+from cip_python.utils import run_tool
 
 class FirstOrderStatistics:
     def __init__(self, parameterValues, bins, grayLevels, allKeys):
@@ -1767,10 +1767,8 @@ def ras_to_lps(coords):
 def run_lung_segmentation(i_ct_filename, o_lm):
     """ Run the nodule segmentation through a CLI
     """
-    tmpCommand = "GeneratePartialLungLabelMap --ict %(in)s --olm %(out)s"
-    tmpCommand = tmpCommand % {'in': i_ct_filename, 'out': o_lm}
-    # tmpCommand = os.path.join(path['CIP_PATH'], tmpCommand)
-    subprocess.call(tmpCommand, shell=True)
+    run_tool("GeneratePartialLungLabelMap --ict {ct} --olm {lm}",
+             ct=i_ct_filename, lm=o_lm)
 
 
 def write_csv_first_row(csv_file_path, feature_classes):

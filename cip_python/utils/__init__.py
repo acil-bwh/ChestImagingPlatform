@@ -40,6 +40,7 @@ attach(__name__, {
     ".read_nrrds_write_vtk": ["ReadNRRDsWriteVTK"],
     ".region_type_parser": ["RegionTypeParser"],
     ".remap_lm": ["remap_lm"],
+    ".tool_runner": ["ToolError", "find_tool", "run_tool"],
     ".weighted_feature_map_densities": ["ExpWeightedFeatureMapDensity"],
     # Names of other packages that were also available here
     "cip_python.common.chest_conventions": ["ChestConventions"],

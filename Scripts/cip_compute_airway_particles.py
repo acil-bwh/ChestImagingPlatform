@@ -1,13 +1,11 @@
 #!/usr/bin/python
 
-import sys
-import string
-import subprocess
 import os
 import nrrd
 
 from cip_python.particles.airway_particles import AirwayParticles
 from cip_python.particles.multires_airway_particles import MultiResAirwayParticles
+from cip_python.utils.tool_runner import run_tool
 
 class AirwayParticlesPipeline:
   """Class that implements a vessel particle extraction pipeline for a given region
@@ -63,17 +61,17 @@ class AirwayParticlesPipeline:
 
   def execute(self):
 
-    header=nrrd.read_header(open(self._ct_file_name))
+    header=nrrd.read_header(self._ct_file_name)
     
     max_z=header['sizes'][2]
     spacing=[header['space directions'][kk][kk] for kk in range(3)]
 
-    if len(crop) < 2:
+    if len(self._crop) < 2:
       crop_flag = False
     else:
-      if crop[0]<0:
-        crop[0]=0
-      elif crop[1]>max_z:
+      if self._crop[0]<0:
+        self._crop[0]=0
+      elif self._crop[1]>max_z:
         crop_flag = False
  
       crop_flag = True
@@ -91,16 +89,16 @@ class AirwayParticlesPipeline:
         if self._rate == 1:
           ratestr = "="
         else:
-          ratestr = 'x%f' % rate 
-        tmpCommand = "unu crop -min 0 0 %(z1)d -max M M %(z2)d -i %(in)s | unu resample -k %(kernel)s -s = = %(ratestr)s -o %(out)s"
+          ratestr = 'x%f' % self._rate 
 
-        tmpCommandCT = tmpCommand % {'z1':crop[0],'z2':crop[1],'in':ct_file_name,'out':ct_file_name_crop,'ratestr':ratestr,'kernel':"cubic:1,0"}
-        tmpCommandPL = tmpCommand % {'z1':crop[0],'z2':crop[1],'in':pl_file_name,'out':pl_file_name_crop,'ratestr':ratestr,'kernel':"cheap"}
-        print (tmpCommandCT)
-        print (tmpCommandPL)
-        
-        subprocess.call(tmpCommandCT,shell=True)
-        subprocess.call(tmpCommandPL,shell=True)
+        run_tool("unu crop -min 0 0 {z1:d} -max M M {z2:d} -i {image} | "
+                 "unu resample -k {kernel} -s = = {ratestr} -o {out}",
+                 echo=True, z1=self._crop[0], z2=self._crop[1], image=ct_file_name,
+                 out=ct_file_name_crop, ratestr=ratestr, kernel="cubic:1,0")
+        run_tool("unu crop -min 0 0 {z1:d} -max M M {z2:d} -i {image} | "
+                 "unu resample -k {kernel} -s = = {ratestr} -o {out}",
+                 echo=True, z1=self._crop[0], z2=self._crop[1], image=pl_file_name,
+                 out=pl_file_name_crop, ratestr=ratestr, kernel="cheap")
         ct_file_name = ct_file_name_crop
         pl_file_name = pl_file_name_crop
 
@@ -109,14 +107,18 @@ class AirwayParticlesPipeline:
       pl_file_name_resample = os.path.join(self._tmp_dir,self._case_id + "_resamplepartialLungLabelMap.nrrd")
 
       if self._voxel_size>0:
-        tmpCommand = "unu resample -k %(kernel)s -s x%(f1)f x%(f2)f x%(f3)f -i %(in)s -o %(out)s"
-        tmpCommandCT = tmpCommand % {'in':ct_file_name,'out':ct_file_name_resample,'kernel':"tent",'f1':float(spacing[0])/self._voxel_size,'f2':float(spacing[1])/self._voxel_size,'f3':float(spacing[2])/self._voxel_size}
-        tmpCommandPL = tmpCommand % {'in':pl_file_name,'out':pl_file_name_resample,'kernel':"cheap",'f1':float(spacing[0])/self._voxel_size,'f2':float(spacing[1])/self._voxel_size,'f3':float(spacing[2])/self._voxel_size}
-#        print tmpCommandCT
-#        print tmpCommandPL
-        
-        subprocess.call(tmpCommandCT,shell=True)
-        subprocess.call(tmpCommandPL,shell=True)
+        run_tool("unu resample -k {kernel} -s x{f1:f} x{f2:f} x{f3:f} -i "
+                 "{image} -o {out}",
+                 image=ct_file_name, out=ct_file_name_resample, kernel="tent",
+                 f1=float(spacing[0])/self._voxel_size,
+                 f2=float(spacing[1])/self._voxel_size,
+                 f3=float(spacing[2])/self._voxel_size)
+        run_tool("unu resample -k {kernel} -s x{f1:f} x{f2:f} x{f3:f} -i "
+                 "{image} -o {out}",
+                 image=pl_file_name, out=pl_file_name_resample, kernel="cheap",
+                 f1=float(spacing[0])/self._voxel_size,
+                 f2=float(spacing[1])/self._voxel_size,
+                 f3=float(spacing[2])/self._voxel_size)
         ct_file_name = ct_file_name_resample
         pl_file_name = pl_file_name_resample
         
@@ -137,30 +139,25 @@ class AirwayParticlesPipeline:
         if self._justparticles == False:
 
             #Create SubVolume Region
-            tmpCommand ="CropLung --cipr %(region)s -m 0 -v -1200 --ict %(ct-in)s --ilm %(lm-in)s --oct %(ct-out)s --olm %(lm-out)s"
-            tmpCommand = tmpCommand % {'region':ii,'ct-in':ct_file_name,'lm-in':pl_file_name,'ct-out':ct_file_nameRegion,'lm-out':pl_file_nameRegion}
-            tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-#            print tmpCommand
-            subprocess.call( tmpCommand, shell=True )
+            run_tool("CropLung --cipr {region} -m 0 -v -1200 --ict {ct_in} "
+                     "--ilm {lm_in} --oct {ct_out} --olm {lm_out}",
+                     region=ii, ct_in=ct_file_name, lm_in=pl_file_name,
+                     ct_out=ct_file_nameRegion, lm_out=pl_file_nameRegion)
 
             #Extract Lung Region + Distance map to peel lung
-            tmpCommand ="ExtractChestLabelMap -r %(region)s -i %(lm-in)s -o %(lm-out)s"
-            tmpCommand = tmpCommand % {'region':ii,'lm-in':pl_file_nameRegion,'lm-out':pl_file_nameRegion}
-            tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-#            print tmpCommand
-            subprocess.call( tmpCommand, shell=True )
+            run_tool("ExtractChestLabelMap -r {region} -i {lm_in} -o "
+                     "{lm_out}",
+                     region=ii, lm_in=pl_file_nameRegion,
+                     lm_out=pl_file_nameRegion)
 
-            tmpCommand ="unu 2op gt %(lm-in)s 0.5 -o %(lm-out)s"
-            tmpCommand = tmpCommand % {'lm-in':pl_file_nameRegion,'lm-out':pl_file_nameRegion}
-#            print tmpCommand
-            subprocess.call( tmpCommand, shell=True )
+            run_tool("unu 2op gt {lm_in} 0.5 -o {lm_out}",
+                     lm_in=pl_file_nameRegion, lm_out=pl_file_nameRegion)
 
             if self._wall_peeling == True:
-                tmpCommand ="ComputeDistanceMap -l %(lm-in)s -d %(distance-map)s -s 1 -p -m Maurer"
-                tmpCommand = tmpCommand % {'lm-in':pl_file_nameRegion,'distance-map':pl_file_nameRegion}
-                tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-                print (tmpCommand)
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("ComputeDistanceMap -l {lm_in} -d {distance_map} -s "
+                         "1 -p -m Maurer",
+                         echo=True, lm_in=pl_file_nameRegion,
+                         distance_map=pl_file_nameRegion)
 
                 # tmpCommand ="pxdistancetransform -in %(lm-in)s -out %(distance-map)s"
                 # tmpCommand = tmpCommand % {'lm-in':pl_file_nameRegion,'distance-map':pl_file_nameRegion}
@@ -168,55 +165,73 @@ class AirwayParticlesPipeline:
                 # #print tmpCommand
                 # subprocess.call( tmpCommand, shell=True )
 
-                tmpCommand ="unu 2op gt %(distance-map)s %(distance)f | unu convert -t ushort | unu save -f nrrd -e gzip -o %(lm-out)s"
-                tmpCommand = tmpCommand % {'distance-map':pl_file_nameRegion,'distance':self._distance_from_wall,'lm-out':pl_file_nameRegion}
-                #print tmpCommand
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("unu 2op gt {distance_map} {distance:f} | "
+                         "unu convert -t ushort | "
+                         "unu save -f nrrd -e gzip -o {lm_out}",
+                         distance_map=pl_file_nameRegion,
+                         distance=self._distance_from_wall,
+                         lm_out=pl_file_nameRegion)
 #
             # Compute Frangi
             if self._init_method == 'Frangi':
-                tmpCommand = "ComputeFeatureStrength -i %(in)s -m Frangi -f ValleyLine --std %(minscale)f,%(maxscale)f,4 --ssm 1 --alpha 0.5 --beta 0.5 --C 50 -o %(out)s"
-                tmpCommand = tmpCommand % {'in':ct_file_nameRegion,'out':featureMapFileNameRegion,'minscale':self._min_scale,'maxscale':self._max_scale}
-                tmpCommand  = os.path.join(path['CIP_PATH'],tmpCommand)
-                print (tmpCommand)
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("ComputeFeatureStrength -i {image} -m Frangi -f "
+                         "ValleyLine --std {minscale:f},{maxscale:f},4 --ssm "
+                         "1 --alpha 0.5 --beta 0.5 --C 50 -o {out}",
+                         echo=True, image=ct_file_nameRegion,
+                         out=featureMapFileNameRegion,
+                         minscale=self._min_scale, maxscale=self._max_scale)
 
                 #Hist equalization, threshold Feature strength and masking
-                tmpCommand = "unu 2op x %(feat)s %(mask)s -t float | unu heq -b 10000 -a 0.5 -s 2 | unu 2op gt - %(airwayness_th)f  | unu convert -t ushort | unu save -f nrrd -e gzip -o %(out)s"
-                tmpCommand = tmpCommand % {'feat':featureMapFileNameRegion,'mask':pl_file_nameRegion,'airwayness_th':self._airwayness_th,'out':maskFileNameRegion}
-                print (tmpCommand)
-                subprocess.call( tmpCommand , shell=True)
+                run_tool("unu 2op x {feat} {mask} -t float | "
+                         "unu heq -b 10000 -a 0.5 -s 2 | "
+                         "unu 2op gt - {airwayness_th:f} | "
+                         "unu convert -t ushort | "
+                         "unu save -f nrrd -e gzip -o {out}",
+                         echo=True, feat=featureMapFileNameRegion,
+                         mask=pl_file_nameRegion,
+                         airwayness_th=self._airwayness_th,
+                         out=maskFileNameRegion)
             elif self._init_method == 'StrainEnergy':
-                tmpCommand = "ComputeFeatureStrength -i %(in)s -m StrainEnergy -f RidgeLine --std %(minscale)f,%(maxscale)f,4 --ssm 1 --alpha 0.2 --beta 0.1 --kappa 0.5 --nu 0.1 -o %(out)s"
-                tmpCommand = tmpCommand % {'in':ct_file_nameRegion,'out':featureMapFileNameRegion,'minscale':self._min_scale,'maxscale':self._max_scale}
-                tmpCommand  = os.path.join(path['CIP_PATH'],tmpCommand)
-                print (tmpCommand)
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("ComputeFeatureStrength -i {image} -m StrainEnergy "
+                         "-f RidgeLine --std {minscale:f},{maxscale:f},4 "
+                         "--ssm 1 --alpha 0.2 --beta 0.1 --kappa 0.5 --nu "
+                         "0.1 -o {out}",
+                         echo=True, image=ct_file_nameRegion,
+                         out=featureMapFileNameRegion,
+                         minscale=self._min_scale, maxscale=self._max_scale)
                     
                 #Hist equalization, threshold Feature strength and masking
-                tmpCommand = "unu 2op x %(feat)s %(mask)s -t float | unu heq -b 10000 -a 0.5 -s 2 | unu 2op gt - %(airwayness_th)f  | unu convert -t ushort | unu save -f nrrd -e gzip -o %(out)s"
-                tmpCommand = tmpCommand % {'feat':featureMapFileNameRegion,'mask':pl_file_nameRegion,'airwayness_th':self._airwayness_th,'out':maskFileNameRegion}
-                print (tmpCommand)
-                subprocess.call( tmpCommand , shell=True)
+                run_tool("unu 2op x {feat} {mask} -t float | "
+                         "unu heq -b 10000 -a 0.5 -s 2 | "
+                         "unu 2op gt - {airwayness_th:f} | "
+                         "unu convert -t ushort | "
+                         "unu save -f nrrd -e gzip -o {out}",
+                         echo=True, feat=featureMapFileNameRegion,
+                         mask=pl_file_nameRegion,
+                         airwayness_th=self._airwayness_th,
+                         out=maskFileNameRegion)
             elif self._init_method == 'Threshold':
-                tmpCommand = "unu 2op lt %(in)s %(intensity_th)f | unu 2op x - %(mask)s | unu convert -t ushort | unu save -f nrrd -e gzip -o %(out)s"
-                tmpCommand = tmpCommand % {'in':ct_file_nameRegion,'mask':pl_file_nameRegion,'intensity_th':self._intensity_th,'out':maskFileNameRegion}
-                print (tmpCommand)
-                subprocess.call( tmpCommand , shell=True)
+                run_tool("unu 2op lt {image} {intensity_th:f} | "
+                         "unu 2op x - {mask} | "
+                         "unu convert -t ushort | "
+                         "unu save -f nrrd -e gzip -o {out}",
+                         echo=True, image=ct_file_nameRegion,
+                         mask=pl_file_nameRegion,
+                         intensity_th=self._intensity_th,
+                         out=maskFileNameRegion)
             elif self._init_method == 'AirwaySegmentation':
                 #Segment airways from original image 
                 airwaysFileName = os.path.join(tmpDir,self._case_id + "_" + rtag + "_airways.nrrd")
-                tmpCommand ="SegmentLungAirways --i %(in)s --o %(out)s --k %(kernel)s --s %(seed)s --r WholeAirway"
-                tmpCommand = tmpCommand % {'in':ct_file_name,'out':airwaysFileName,'kernel':self._ct_kernel,'seed':self._airway_seed}
-                tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-                # print tmpCommand
-                subprocess.call( tmpCommand, shell=True )
+                run_tool("SegmentLungAirways --i {image} --o {out} --k "
+                         "{kernel} --s {seed} --r WholeAirway",
+                         image=ct_file_name, out=airwaysFileName,
+                         kernel=self._ct_kernel, seed=self._airway_seed)
                 
-                tmpCommand ="CropLung --cipr %(region)s -m 0 -v 0 --ict %(mask-in)s --ilm %(lm-in)s --oct %(mask-out)s --olm %(lm-out)s"
-                tmpCommand = tmpCommand % {'region':ii,'mask-in':airwaysFileName,'lm-in':pl_file_name,'mask-out':maskFileNameRegion,'lm-out':pl_file_nameRegion}
-                tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-                # print tmpCommand
-                subprocess.call( tmpCommand, shell=True )    
+                run_tool("CropLung --cipr {region} -m 0 -v 0 --ict {mask_in} "
+                         "--ilm {lm_in} --oct {mask_out} --olm {lm_out}",
+                         region=ii, mask_in=airwaysFileName,
+                         lm_in=pl_file_name, mask_out=maskFileNameRegion,
+                         lm_out=pl_file_nameRegion)
                 
                 #Hist equalization, threshold Feature strength and masking
 #                tmpCommand = "unu 2op x %(feat)s %(mask)s -t float | unu heq -b 10000 -a 0.5 -s 2 | unu 2op gt - %(airwayness_th)f  | unu convert -t short -o %(out)s"
@@ -225,22 +240,19 @@ class AirwayParticlesPipeline:
                 
             elif self._init_method == 'AirwayMask':
                 mask_name = self._airway_mask_name
-                tmpCommand ="CropLung --cipr %(region)s -m 0 -v 0 --ict %(mask-in)s --ilm %(lm-in)s --oct %(mask-out)s --olm %(lm-out)s"
-                tmpCommand = tmpCommand % {'region':ii,'mask-in':mask_name,'lm-in':pl_file_name,'mask-out':maskFileNameRegion,'lm-out':pl_file_nameRegion}
-                tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-                # print tmpCommand
-                subprocess.call( tmpCommand, shell=True )    
+                run_tool("CropLung --cipr {region} -m 0 -v 0 --ict {mask_in} "
+                         "--ilm {lm_in} --oct {mask_out} --olm {lm_out}",
+                         region=ii, mask_in=mask_name, lm_in=pl_file_name,
+                         mask_out=maskFileNameRegion,
+                         lm_out=pl_file_nameRegion)
                 
 #                tmpCommand = "unu 2op x %(feat)s %(mask)s -t float | unu heq -b 10000 -a 0.5 -s 2 | unu 2op gt - %(airwayness_th)f  | unu convert -t short -o %(out)s"
 #                tmpCommand = tmpCommand % {'feat':featureMapFileNameRegion,'mask':pl_file_nameRegion,'airwayness_th':self._airwayness_th,'out':maskFileNameRegion}
 #                subprocess.call( tmpCommand , shell=True)
             
             #Binary Thinning
-            tmpCommand = "GenerateBinaryThinning3D -i %(in)s -o %(out)s"
-            tmpCommand = tmpCommand % {'in':maskFileNameRegion,'out':maskFileNameRegion}
-            tmpCommand = os.path.join(path['CIP_PATH'],tmpCommand)
-            #print tmpCommand
-            subprocess.call( tmpCommand, shell=True)
+            run_tool("GenerateBinaryThinning3D -i {image} -o {out}",
+                     image=maskFileNameRegion, out=maskFileNameRegion)
 
         # Airway Particles For the Region
         if self._multires==False:
@@ -283,15 +295,6 @@ if __name__ == "__main__":
   parser.add_argument("--ctKernel",dest="ct_kernel", default=None)
   parser.add_argument("--seed", dest="airway_seed",default=None)
   parser.add_argument("--no_wall_peeling", dest="no_wall_peeling",action="store_true",default=False)
-  #Check required tools path enviroment variables for tools path
-  toolsPaths = ['CIP_PATH','TEEM_PATH','ITKTOOLS_PATH'];
-  path=dict()
-  
-  for path_name in toolsPaths:
-    path[path_name]=os.environ.get(path_name,False)
-    if path[path_name] == False:
-      print (path_name + " environment variable is not set")
-      exit()
 
   op  = parser.parse_args()
   assert op.init_method == 'Frangi' or op.init_method == 'Threshold' or op.init_method == 'StrainEnergy' or op.init_method == 'AirwaySegmentation' or op.init_method == 'AirwayMask'

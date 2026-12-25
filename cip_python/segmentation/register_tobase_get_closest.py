@@ -1,9 +1,10 @@
 import os
 import nrrd
-import subprocess
+import shutil
+import tempfile
 import numpy as np
 from scipy import ndimage
-from ..utils import getClosestCases
+from ..utils import getClosestCases, run_tool
 
 def clean_ct(CT_original, CT_clean):
 
@@ -29,13 +30,6 @@ def register_2d_ct(moving_CT_original, fixed_CT_original, output_transfo_name):
     
     """        
     
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
             
     """
     Remove cruft from images before performing registration
@@ -66,13 +60,10 @@ def register_2d_ct(moving_CT_original, fixed_CT_original, output_transfo_name):
     clean_ct(moving_CT_original, moving_CT)
     clean_ct(fixed_CT_original, fixed_CT)
     
-    registerCall = os.path.join(path['CIP_PATH'],"RegisterCT2D")
-    register_call = registerCall+" -m "+moving_CT+" -f "+\
-                fixed_CT+ " --outputTransform "+output_transfo_name+\
-                 " --isIntensity --movingLabelmapFileName "+moving_mask_rigid
-            
-    print(register_call)  
-    os.system(register_call)
+    run_tool("RegisterCT2D -m {moving} -f {fixed} --outputTransform {out} "
+             "--isIntensity --movingLabelmapFileName {mask}", echo=True,
+             moving=moving_CT, fixed=fixed_CT, out=output_transfo_name,
+             mask=moving_mask_rigid)
 
 def compute_ct_mask_similarity_withlabel(input_ct_volume, input_labelmap_filename,\
     output_ct_filename, output_maskfilename = None):
@@ -145,13 +136,6 @@ def compute_edge_mask(input_mask_name, output_mask_name):
     generates a mask that only takes into account the edge of the existing mask 
     with some dilation
     """
-    toolsPaths = ['CIP_PATH', 'TEEM_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()    
 
 
     mask_data, options = nrrd.read(input_mask_name)
@@ -181,17 +165,8 @@ def compute_similarity_from_filenames(testing_ct_filename, \
     the label filenames are supposed to be already thresholded to the right pec
     """  
     
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
     
     print("\n\n\n In compute_similarity_from_filenames \n\n\n")
-    GetTransformationSimilarityMetric = os.path.join(path['CIP_PATH'], \
-        "GetTransformationSimilarityMetric2D")
         
     list_of_similarity_files = [""]*len(training_case_ct_filenames)
     
@@ -248,17 +223,11 @@ def compute_similarity_from_filenames(testing_ct_filename, \
         fixed_CT= testing_ct_filename.split('.')[0]+"_thresholded."+\
             testing_ct_filename.split('.')[1]
             
-        GetTransformationSimilarityMetric = os.path.join(path['CIP_PATH'], \
-        "GetTransformationKappa2D")        
-        similarity_call= GetTransformationSimilarityMetric+ \
-            " --fixedCTFileName "+fixed_CT +\
-            " --movingCTFileName "+ moving_CT+ \
-            " --inputTransform "+transfos_for_similarity+\
-            " --outputXMLFile "+list_of_similarity_files[x] 
-            #" --movingLabelMapFileName "+ moving_mask_filename
-                                                                                                        
-        #print(similarity_call)                
-        subprocess.call(similarity_call, shell=True);
+        run_tool("GetTransformationKappa2D --fixedCTFileName {fixed} "
+                 "--movingCTFileName {moving} --inputTransform {transforms} "
+                 "--outputXMLFile {out}", fixed=fixed_CT, moving=moving_CT,
+                 transforms=transfos_for_similarity,
+                 out=list_of_similarity_files[x])
     #print(list_of_similarity_files)     
     return list_of_similarity_files
 
@@ -266,23 +235,15 @@ def compute_similarity_from_filenames(testing_ct_filename, \
 def compute_dice_with_transfo(img_fixed, img_moving, transfo):
     
     #first transform 
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
-    temp_out = "/Users/rolaharmouche/Documents/Data/temp_reg.nrrd"        
-    resamplecall = os.path.join(path['CIP_PATH'], "ResampleCT")    
-        
-    sys_call = resamplecall+" -d "+img_fixed+" -r "+ temp_out+\
-            " -t "+transfo+" -l "+img_moving
-    os.system(sys_call) 
-    
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        temp_out = os.path.join(tmp_dir, "temp_reg.nrrd")
+        run_tool("ResampleCT -d {fixed} -r {out} -t {transform} -l {moving}",
+                 fixed=img_fixed, out=temp_out, transform=transfo,
+                 moving=img_moving)
+        img1_data, info = nrrd.read(temp_out)
+
     print(" computing ssd between "+img_fixed+" and registered"+ img_moving)
                     
-    img1_data, info = nrrd.read(temp_out)
     img2_data, info = nrrd.read(img_fixed)
     
     
@@ -311,19 +272,8 @@ def compute_dice_similarity_from_filenames(testing_ct_filename, \
     the label filenames are supposed to be already thresholded to the right pec
     """  
     
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
     
     print("\n\n\n In compute_dice_similarity_from_filenames \n\n\n")
-    #GetTransformationSimilarityMetric = os.path.join(path['CIP_PATH'], \
-    #    "GetTransformationSimilarityMetric2D")
-    GetTransformationSimilarityMetric = os.path.join(path['CIP_PATH'], \
-        "GetTransformationKappa2D")        
     list_of_similarity_files = [""]*len(training_case_ct_filenames)
     
     for x in range(0,len(training_case_ct_filenames)):  
@@ -378,15 +328,12 @@ def compute_dice_similarity_from_filenames(testing_ct_filename, \
         temp2_for_registration = moving_CT.split('.')[0]+"_thresholded.nrrd"
  
 
-        similarity_call= GetTransformationSimilarityMetric+ \
-            " --fixedCTFileName "+temp1_for_registration +\
-            " --movingCTFileName "+ temp2_for_registration+ \
-            " --inputTransform "+transfos_for_similarity+\
-            " --outputXMLFile "+list_of_similarity_files[x] 
-
-                                              
-        #print(similarity_call)                
-        subprocess.call(similarity_call, shell=True);
+        run_tool("GetTransformationKappa2D --fixedCTFileName {fixed} "
+                 "--movingCTFileName {moving} --inputTransform {transforms} "
+                 "--outputXMLFile {out}", fixed=temp1_for_registration,
+                 moving=temp2_for_registration,
+                 transforms=transfos_for_similarity,
+                 out=list_of_similarity_files[x])
         
         #dd = compute_dice_with_transfo(temp1_for_registration, temp2_for_registration, transfos_for_similarity)
         #list_of_similarity_files[x] = str(dd)
@@ -403,35 +350,22 @@ def crop_ct_to_moving_mask(fixed_ct_fname, moving_mask_fname, output_ct_fname,
     first to the space of dest_ct_fname
     """
         
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
             
-    resamplecall = os.path.join(path['CIP_PATH'], "ResampleCT") 
-    resamplecallLbl = os.path.join(path['CIP_PATH'], "ResampleLabelMap2D")       
-
     #create a temp file name fir the transformed mask
     temp_registered_mask = moving_mask_fname.split(".")[0]+"regtemp."+moving_mask_fname.split(".")[1]
                 
     if (moving_to_fixed_transfo is None):   
         print("copying mask ")
-        sys_call = ("cp "+moving_mask_fname+" "+temp_registered_mask )
-    else:      
+        shutil.copy(moving_mask_fname, temp_registered_mask)
+    else:
         print("transforming mask before cropping ct")
-        inverse_for_similarity = " "       
-        if (is_invert is True): 
-            inverse_for_similarity = " -f"  
-            
-        # transform and save transformed MASK 
-        sys_call = resamplecallLbl+" -d "+fixed_ct_fname+" -r "+ temp_registered_mask+\
-            " -t "+moving_to_fixed_transfo+" -l "+moving_mask_fname+inverse_for_similarity         
+        # transform and save transformed MASK
+        run_tool("ResampleLabelMap2D -d {ct} -r {out} -t {transform} "
+                 "-l {mask} {*options}", echo=True, ct=fixed_ct_fname,
+                 out=temp_registered_mask, transform=moving_to_fixed_transfo,
+                 mask=moving_mask_fname,
+                 options="-f" if is_invert is True else "")
 
-    print(sys_call)
-    os.system(sys_call) 
     #temp_registered_mask = moving_mask_fname 
           
     #crop the input ct to the transformed mask
@@ -465,16 +399,8 @@ def register_tobase_get_closest( testing_ct_filename, base_case_ct_filenames,
     and finds the closest cagse according to some similarity metric
     """
     
-    toolsPaths = ['CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print (path_name + " environment variable is not set")
-            exit()
     
     print("\n\n\n In register_tobase_get_closest \n\n\n")
-    registerLabelMaps = os.path.join(path['CIP_PATH'],"RegisterLabelMaps2D")
     
     base_to_testing_transfo_names = [""]*len(base_case_ct_filenames)                
     for ii in range(0, len(base_case_ct_filenames)) :     
@@ -486,10 +412,10 @@ def register_tobase_get_closest( testing_ct_filename, base_case_ct_filenames,
             
             temp1_for_registration = base_case_ct_filename.split('.')[0]+"_thresholded.nrrd"
             temp2_for_registration = testing_ct_filename.split('.')[0]+"_thresholded.nrrd"
-            print(registerLabelMaps+" -m "+temp1_for_registration+" -f "+\
+            print("RegisterLabelMaps2D -m "+temp1_for_registration+" -f "+\
                 temp2_for_registration+ " --outputTransform "+base_to_testing_transfo_names[ii])
     
-            #os.system(registerLabelMaps+" -m "+base_case_ct_filename+" -f "+\
+            #os.system("RegisterLabelMaps2D"+" -m "+base_case_ct_filename+" -f "+\
             #    testing_ct_filename+ " --outputTransform "+base_to_testing_transfo_names[ii])
         else:
             exit()        

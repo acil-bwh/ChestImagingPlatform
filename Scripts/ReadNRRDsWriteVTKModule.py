@@ -1,22 +1,28 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
+import os
 
-import subprocess
+from cip_python.utils.tool_runner import run_tool
+
 
 class ReadNRRDsWriteVTKModule:
-        def __init__( self ):
-                self._argumentList = ""
+    def __init__(self):
+        self._cipBuildDirectory = None
+        self._argumentList = []
+        self._outputFileName = None
 
-        # TODO: Add backslash check for last 'dir' character.
-        # TODO: Add check for 'exe' extension to executable name.
-        def SetCIPBuildDirectory( self, dir ):
-                self._cipBuildDirectory = dir
+    def SetCIPBuildDirectory(self, dir):
+        """Use the tools of this build instead of the ones in CIP_PATH and PATH"""
+        self._cipBuildDirectory = dir
 
-        def AddFileNameArrayNamePair( self, fileName, arrayName ):
-                self._argumentList = self._argumentList + " -i " + fileName + " -a " + arrayName
+    def AddFileNameArrayNamePair(self, fileName, arrayName):
+        self._argumentList += ["-i", fileName, "-a", arrayName]
 
-        def SetOutputFileName( self, fileName ):
-                self._argumentList = self._argumentList + " -o " + fileName
+    def SetOutputFileName(self, fileName):
+        self._outputFileName = fileName
 
-        def Execute( self ):
-                tmpCommand = self._cipBuildDirectory + "bin/ReadNRRDsWriteVTK " + self._argumentList                
-                subprocess.call( tmpCommand, shell=True )
+    def Execute(self):
+        tool = "ReadNRRDsWriteVTK"
+        if self._cipBuildDirectory:
+            tool = os.path.join(self._cipBuildDirectory, "bin", tool)
+        run_tool("{tool} {*pairs} -o {out}", tool=tool,
+                 pairs=self._argumentList, out=self._outputFileName)

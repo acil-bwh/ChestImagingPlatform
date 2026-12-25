@@ -7,9 +7,8 @@
 # TODO: Create a separate class for probing points (post-processing unu calls)
 #------------------------------------------------------------------------------------
 
-import subprocess
 import os
-from subprocess import PIPE
+from ..utils import run_tool
 
 class FeatureStrengthMap:
     """Class to compute a feature strenght map based on the hessian eigenvalues
@@ -109,14 +108,13 @@ class FeatureStrengthMap:
         inputVolume = deconvolvedVolume
 
         #Probe scales
-        responseFiles = ""
+        responseFiles = []
         for ii in range(len(self._probe_scales)):
             outputVolume = "kk-%d.nhdr" % ii
             outputVolume = os.path.join(self._tmp_dir,outputVolume)
             pS = self._probe_scales[ii]
             self.probe_volume(inputVolume,outputVolume,pS,1)
-            responseFiles += outputVolume
-            responseFiles += " "
+            responseFiles.append(outputVolume)
 
         #Join scale responses and compute maximum strength
         if self._feature_type == "ridge_line":
@@ -134,14 +132,17 @@ class FeatureStrengthMap:
 
         clampRange = clampRange % self._max_feature_strength
 
-        tmpCommand = "unu join -i %(input)s -incr -a 0 -sp 1 | unu 3op clamp %(clamp_range)s | unu project -m %(operator)s -a 0 -o %(output)s"
-        tmpCommand = tmpCommand % {'input':responseFiles,'output':self._output_file_name,'operator':operator,'clamp_range':clampRange}
-        subprocess.call( tmpCommand, shell=True )
+        run_tool("unu join -i {*responses} -incr -a 0 -sp 1 | "
+                 "unu 3op clamp {*clamp_range} | "
+                 "unu project -m {operator} -a 0 -o {output}",
+                 responses=responseFiles, clamp_range=clampRange,
+                 operator=operator, output=self._output_file_name)
 
         #Trick to fix space directions: project wipes out this information
-        tmpCommand = "unu 2op gt %(input)s -3000 | unu 2op x - %(output)s -w 0 -o %(output)s -t float"
-        tmpCommand = tmpCommand % {'input':self._input_file_name,'output':self._output_file_name}
-        subprocess.call( tmpCommand, shell=True )
+        run_tool("unu 2op gt {input_file} -3000 | "
+                 "unu 2op x - {output} -w 0 -o {output} -t float",
+                 input_file=self._input_file_name,
+                 output=self._output_file_name)
 
         self.clean_tmp_dir()
 
@@ -149,59 +150,37 @@ class FeatureStrengthMap:
 
         featureStrength= self.get_feature_strength_from_feature_type(self._feature_type)
 
-            #tmpCommand = (
-            #    "cd "+ self._tmp_dir + "; gprobe -i " + inputVolume +
-            #    "-k scalar " + self._reconKernelParams + "-pi " + inputParticles +
-            #    "-q " + quantity + "-v 0 -o " + output +
-            #    "-sso -ssr 0 %03u" % self._maxScale + "-ssf V-%03u-"
-            #    + "%03u" % self._scaleSamples +".nrrd"
-            #)
-        tmpCommand = (
-                        "cd %(temporary_directory)s; vprobe -i %(input)s "
-                        "-k scalar %(kernel_params)s "
-                        "-q %(qty)s -v 0 -o %(output)s "
-                        "-ssn %(num_scales)d -sso -ssr 0 %(max_scale)03u "
-                        "-sssf V-%%03u-%(scale_samples)03u.nrrd -ssw %(probe_scale)f"
-                                ) % {
-                        'temporary_directory': self._tmp_dir,
-                        'input': inputVolume,
-                        'kernel_params': self._reconKernelParams,
-                        'qty': featureStrength,
-                        'output': outputVolume,
-                        'num_scales': self._scale_samples,
-                        'max_scale': self._max_scale,
-                        'scale_samples': self._scale_samples,
-                        'probe_scale': probe_scale
-                                }
-        if normalizedDerivatives == 1:
-            tmpCommand += " -ssnd"
-
-        if self._verbose == 1:
-            print (tmpCommand)
-
-        subprocess.call( tmpCommand, shell=True )
-
+        run_tool("vprobe -i {volume} -k scalar {*recon_kernel} -q {quantity} "
+                 "-v 0 -o {output} -ssn {num_scales:d} -sso "
+                 "-ssr 0 {max_scale:03d} -sssf V-%03u-{num_scales:03d}.nrrd "
+                 "-ssw {probe_scale:f} {*options}", echo=self._verbose == 1,
+                 cwd=self._tmp_dir, volume=os.path.abspath(inputVolume),
+                 recon_kernel=self._reconKernelParams, quantity=featureStrength,
+                 output=os.path.abspath(outputVolume),
+                 num_scales=int(self._scale_samples),
+                 max_scale=int(self._max_scale), probe_scale=probe_scale,
+                 options="-ssnd" if normalizedDerivatives == 1 else "")
 
     def deconvolution(self,inputVol,outputVol):
-        tmpCommand = "unu 3op clamp " + str(self._minIntensity) + " " + inputVol + " " + str(self._maxIntensity)  + \
-                        " | unu resample -s x1 x1 x1 " + self._reconInverseKernelParams + " -t float -o " + outputVol
-        if self._verbose == 1:
-            print (tmpCommand)
-        subprocess.call( tmpCommand, shell=True)
+        run_tool("unu 3op clamp {min_intensity} {input_vol} {max_intensity} | "
+                 "unu resample -s x1 x1 x1 {*inverse_kernel} -t float "
+                 "-o {output_vol}", echo=self._verbose == 1,
+                 min_intensity=self._minIntensity, input_vol=inputVol,
+                 max_intensity=self._maxIntensity,
+                 inverse_kernel=self._reconInverseKernelParams,
+                 output_vol=outputVol)
 
     def down_sample(self,inputVol,outputVol):
-        tmpCommand = "unu resample -s x%(rate)f x%(rate)f x%(rate)f -k cubic:0,0.5 -i "+ inputVol + " -o " + outputVol
         #MAYBE WE HAVE TO DOWNSAMPLE THE MASK
-        val=1.0/self._downSamplingRate
-        tmpCommand = tmpCommand %  {'rate':val}
-
-        if self._verbose == 1:
-            print (tmpCommand)
-
-        subprocess.call( tmpCommand, shell=True)
+        run_tool("unu resample -s x{rate:f} x{rate:f} x{rate:f} "
+                 "-k cubic:0,0.5 -i {input_vol} -o {output_vol}",
+                 echo=self._verbose == 1, rate=1.0/self._downSamplingRate,
+                 input_vol=inputVol, output_vol=outputVol)
 
     def clean_tmp_dir(self):
         if self._clean_tmp_dir == True:
             print ("Cleaning temporary directory...")
-            tmpCommand = "/bin/rm " + os.path.join(self._tmp_dir,"*")
-            subprocess.call( tmpCommand, shell=True )
+            for file_name in os.listdir(self._tmp_dir):
+                file_name = os.path.join(self._tmp_dir, file_name)
+                if os.path.isfile(file_name):
+                    os.remove(file_name)

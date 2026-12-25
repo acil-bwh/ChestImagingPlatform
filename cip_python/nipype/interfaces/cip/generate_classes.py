@@ -8,6 +8,9 @@ import subprocess
 import os
 from shutil import rmtree
 import keyword
+
+from cip_python.utils.tool_runner import find_tool
+
 python_keywords = keyword.kwlist  # If c++ SEM module uses one of these key words as a command line parameter, we need to modify variable
 
 def force_to_valid_python_variable_name(old_name):
@@ -36,8 +39,8 @@ If you spot a bug, please report it on the mailing list and/or change the genera
     imports = """from nipype.interfaces.base import CommandLine, CommandLineInputSpec, SEMLikeCommandLine, TraitedSpec, File, Directory, traits, isdefined, InputMultiPath, OutputMultiPath
 import os\n\n\n"""
     f_m.write(imports)
-    f_m.write("\n\n".join(class_codes).encode('utf8'))
-    f_i.write("from %s import %s\n" % (module_name, ", ".join(class_names)))
+    f_m.write("\n\n".join(class_codes))
+    f_i.write("from .%s import %s\n" % (module_name, ", ".join(class_names)))
     f_m.close()
     f_i.close()
 
@@ -63,7 +66,7 @@ def crawl_code_struct(code_struct, package_dir):
                 v = l2
                 subpackages.append(k.lower())
                 f_i = open(os.path.join(package_dir, "__init__.py"), 'a+')
-                f_i.write("from %s import *\n" % k.lower())
+                f_i.write("from .%s import *\n" % k.lower())
                 f_i.close()
                 new_pkg_dir = os.path.join(package_dir, k.lower())
                 if os.path.exists(new_pkg_dir):
@@ -299,9 +302,9 @@ def grab_xml(module, launcher):
 #        ret = cmd.run()
     command_list = launcher[:]  # force copy to preserve original
     command_list.extend([module, "--xml"])
-    final_command = " ".join(command_list)
-    xmlReturnValue = subprocess.Popen(
-        final_command, stdout=subprocess.PIPE, shell=True).communicate()[0]
+    command_list[0] = find_tool(command_list[0])
+    xmlReturnValue = subprocess.run(
+        command_list, stdout=subprocess.PIPE, check=True).stdout
     return xml.dom.minidom.parseString(xmlReturnValue)
 #        if ret.runtime.returncode == 0:
 #            return xml.dom.minidom.parseString(ret.runtime.stdout)

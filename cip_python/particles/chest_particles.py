@@ -5,9 +5,10 @@
 # TODO: Create a separate class for probing points (post-processing unu calls)
 #------------------------------------------------------------------------------------
 
-import subprocess
 import os
+import shlex
 from ..utils import ReadNRRDsWriteVTK
+from ..utils import run_tool
 from ..input_output import ImageReaderWriter
 
 class ChestParticles:
@@ -66,7 +67,9 @@ class ChestParticles:
         self._init_params = ""
         self._tmp_dir = os.path.splitdrive(tmp_dir)[1] # To avoid puller confusion on Windows
         self._in_file_name = os.path.splitdrive(in_file_name)[1]
-        self._mask_file_name = os.path.splitdrive(mask_file_name)[1]
+        self._mask_file_name = None
+        if mask_file_name is not None:
+            self._mask_file_name = os.path.splitdrive(mask_file_name)[1]
         self._in_particles_file_name = "NA"
         self._out_particles_file_name = os.path.splitdrive(out_particles_file_name)[1]
         self._cip_region = 'UndefinedRegion'
@@ -202,18 +205,21 @@ class ChestParticles:
 
     def set_vol_params(self):
         if self._single_scale == 0:
-            self._volParams = " -vol \"{_sp_in_file_name}\":scalar:0-{_scale_samples}-{_max_scale}-o:V \"{_sp_in_file_name}\"" \
-                              ":scalar:0-{_scale_samples}-{_max_scale}-on:VSN".format(
-                _sp_in_file_name=self._sp_in_file_name,
-                _scale_samples=self._scale_samples,
-                _max_scale=self._max_scale
-            )
-
+            self._volParams = "-vol {volume} {volume_normalized}".format(
+                volume=shlex.quote("{}:scalar:0-{}-{}-o:V".format(
+                    self._sp_in_file_name, self._scale_samples,
+                    self._max_scale)),
+                volume_normalized=shlex.quote(
+                    "{}:scalar:0-{}-{}-on:VSN".format(
+                        self._sp_in_file_name, self._scale_samples,
+                        self._max_scale)))
         else:
-            self._volParams = " -vol \"{}\":scalar:V".format(self._sp_in_file_name)
+            self._volParams = "-vol " + \
+                shlex.quote("{}:scalar:V".format(self._sp_in_file_name))
 
         if self._use_mask == True and self._sp_mask_file_name is not None:
-            self._volParams += " \"{}\":scalar:M".format(self._sp_mask_file_name)
+            self._volParams += " " + \
+                shlex.quote("{}:scalar:M".format(self._sp_mask_file_name))
 
         if self._permissive == True:
             self._volParams += " -usa true"
@@ -330,9 +336,10 @@ class ChestParticles:
         if self._init_mode == "Random":
             self._init_params = "-np "+ str(self._number_init_particles)
         elif self._init_mode == "Halton":
-            self._init_params = "-np "+ str(self._number_init_particles) + "-halton"
+            self._init_params = "-np "+ str(self._number_init_particles) + " -halton"
         elif self._init_mode == "Particles":
-            self._init_params = '-pi "%s"' % self._in_particles_file_name
+            self._init_params = "-pi " + \
+                shlex.quote(self._in_particles_file_name)
         elif self._init_mode == "PerVoxel":
             self._init_params = " -ppv " + str(self._ppv) + " -nss " + \
                 str(self._nss) + " -jit " + str(self._jit)
@@ -394,76 +401,51 @@ class ChestParticles:
                 return False
 
         if self._single_scale == 1:
-            tmp_command =  "unu resample -i \"{_in_file_name}\" -s x1 x1 x1 -k dgauss:{_max_scale},3 -t float -o \"{_sp_in_file_name}\"".format(
-                _in_file_name=self._in_file_name, _max_scale=self._max_scale, _sp_in_file_name=self._sp_in_file_name)
+            run_tool("unu resample -i {in_file} -s x1 x1 x1 "
+                     "-k dgauss:{scale},3 -t float -o {out_file}",
+                     echo=self._debug, in_file=self._in_file_name,
+                     scale=self._max_scale, out_file=self._sp_in_file_name)
 
-            if self._debug == True:
-                print (tmp_command)
+        run_tool("puller -sscp {tmp_dir} -cbst true {*vol} {*misc} {*info} "
+                 "{*energy} {*init} {*recon_kernel} {*optimizer} "
+                 "-o {output} -maxi {iterations}", echo=self._debug,
+                 tmp_dir=self._tmp_dir, vol=self._volParams,
+                 misc=self._miscParams, info=self._info_params,
+                 energy=self._energyParams, init=self._init_params,
+                 recon_kernel=self._reconKernelParams,
+                 optimizer=self._optimizerParams, output=output,
+                 iterations=self._iterations)
 
-            subprocess.call(tmp_command, shell=True)
-            
-        tmp_command = "puller -sscp \"{_tmp_dir}\" -cbst true {_volParams} {_miscParams} " \
-                      "{_info_params} {_energyParams} " \
-                      "{_init_params} {_reconKernelParams} " \
-                      "{_optimizerParams} -o \"{output}\" -maxi {_iterations}".format(
-            _tmp_dir=self._tmp_dir, _volParams=self._volParams, _miscParams=self._miscParams,
-            _info_params=self._info_params, _energyParams=self._energyParams,
-            _init_params=self._init_params,  _reconKernelParams=self._reconKernelParams,
-            _optimizerParams=self._optimizerParams, output=output, _iterations=self._iterations)
-
-        
-        if self._debug == True:
-            print (tmp_command)
-
-        subprocess.call(tmp_command, shell=True)
-        
         # Trick to add scale value
         if self._single_scale == 1:
-            tmp_command = "unu crop -min M 0 -max M M -i \"{output}\"" \
-                            " | unu 2op + - {_max_scale}" \
-                            " | unu inset -min M 0 -s - -i \"{output}\" -o \"{output}\"".format(
-                                output=output, _max_scale=self._max_scale)
+            run_tool("unu crop -min M 0 -max M M -i {output} | "
+                     "unu 2op + - {scale} | "
+                     "unu inset -min M 0 -s - -i {output} -o {output}",
+                     echo=self._debug, output=output, scale=self._max_scale)
 
-        
-            if self._debug == True:
-                print (tmp_command)
-            subprocess.call( tmp_command, shell=True )
-          
     def probe_points(self, in_volume, inputParticles, quantity,
                      normalizedDerivatives=0):
         output = os.path.join(self._tmp_dir, quantity+".nrrd")
         if self._single_scale == 1:
-            tmp_command = "unu crop -i \"{inputParticles}\" -min 0 0 -max 2 M | gprobe -i \"{in_volume}\" -k scalar " \
-                          "{_reconKernelParams} -pi - -q {quantity} -v {verbose} -o \"{output}\"".format(
-                inputParticles=inputParticles, in_volume=in_volume, _reconKernelParams=self._reconKernelParams,
-                quantity=quantity, verbose=self._verbose, output=output)
+            run_tool("unu crop -i {particles} -min 0 0 -max 2 M | "
+                     "gprobe -i {volume} -k scalar {*recon_kernel} -pi - "
+                     "-q {quantity} -v {verbose} -o {output}",
+                     echo=self._debug, particles=inputParticles,
+                     volume=in_volume, recon_kernel=self._reconKernelParams,
+                     quantity=quantity, verbose=self._verbose, output=output)
         else:
-            tmp_command = (
-                "gprobe -i \"%(input)s\" "
-                "-k scalar %(kernel_params)s -pi \"%(input_particles)s\" "
-                "-q %(qty)s -v 0 -o \"%(output)s\" "
-                "-ssn %(num_scales)d -sso -ssr 0 %(max_scale)03u "
-                "-ssf \"%(path_name)s\"-%%03u-\"%(scale_samples)03u.nrrd\""
-            ) % {
-                'input': in_volume,
-                'kernel_params': self._reconKernelParams,
-                'input_particles': inputParticles,
-                'qty': quantity,
-                'output': output,
-                'num_scales': self._scale_samples,
-                'max_scale': self._max_scale,
-                'scale_samples': self._scale_samples,
-                'path_name': os.path.join(self._tmp_dir,"V")
-            }
-
-            if normalizedDerivatives == 1:
-                tmp_command += " -ssnd"
-
-        if self._debug == True:
-          print (tmp_command)
-
-        #print tmp_command
-        subprocess.call( tmp_command, shell=True )
+            options = "-ssnd" if normalizedDerivatives == 1 else ""
+            run_tool("gprobe -i {volume} -k scalar {*recon_kernel} "
+                     "-pi {particles} -q {quantity} -v 0 -o {output} "
+                     "-ssn {num_scales:d} -sso -ssr 0 {max_scale:03d} "
+                     "-ssf {blurrings}-%03u-{num_scales:03d}.nrrd {*options}",
+                     echo=self._debug, volume=in_volume,
+                     recon_kernel=self._reconKernelParams,
+                     particles=inputParticles, quantity=quantity,
+                     output=output, num_scales=int(self._scale_samples),
+                     max_scale=int(self._max_scale),
+                     blurrings=os.path.join(self._tmp_dir, "V"),
+                     options=options)
 
     def probe_quantities(self, in_volume, in_particles):
         """
@@ -502,44 +484,28 @@ class ChestParticles:
         out_vol : string
         
         """
-        tmp_command = "unu 3op clamp {min_intensity} \"{in_vol}\" {max_intensity} " \
-                      " | unu resample -s x1 x1 x1 {inverse_kernel_params} -t float -o \"{out_vol}\"".format(
-                              min_intensity=self._min_intensity,
-                              in_vol=in_vol,
-                              max_intensity=self._max_intensity,
-                              inverse_kernel_params=self._inverse_kernel_params,
-                              out_vol=out_vol)
-
-        if self._debug == True:
-            print (tmp_command)
-
-        subprocess.call( tmp_command, shell=True)
+        run_tool("unu 3op clamp {min_intensity} {in_vol} {max_intensity} | "
+                 "unu resample -s x1 x1 x1 {*inverse_kernel} -t float "
+                 "-o {out_vol}", echo=self._debug,
+                 min_intensity=self._min_intensity, in_vol=in_vol,
+                 max_intensity=self._max_intensity,
+                 inverse_kernel=self._inverse_kernel_params, out_vol=out_vol)
 
     def down_sample(self, input_vol, output_vol, kernel, down_rate):
         #MAYBE WE HAVE TO DOWNSAMPLE THE MASK
         val = 1.0/down_rate
-        # tmp_command = tmp_command %  {'rate':val,'kernel':kernel}
-
-        tmp_command = "unu resample -s x{rate} x{rate} x{rate} -k {kernel} -i \"{input_vol}\" -o \"{output_vol}\"".format(
-            rate=val, kernel=kernel, input_vol=input_vol, output_vol=output_vol)
-
-        if self._debug == True:
-            print (tmp_command)
-
-        subprocess.call( tmp_command, shell=True)
-    
+        run_tool("unu resample -s x{rate} x{rate} x{rate} -k {kernel} "
+                 "-i {input_vol} -o {output_vol}", echo=self._debug, rate=val,
+                 kernel=kernel, input_vol=input_vol, output_vol=output_vol)
 
     def adjust_scale(self, in_particles):
         #Trick to multiply scale if we have down-sampled before saving to VTK
         if self._down_sample_rate > 1:
-            tmp_command = "unu crop -i \"%(output)s\" -min 3 0 -max 3 M | \
-            unu 2op x - %(rate)f | unu inset -i \"%(output)s\" -s - \
-            -min 3 0 -o \"%(output)s\"" % {'output': in_particles, 'rate': self._down_sample_rate}
-        
-            if self._debug == True:
-                print (tmp_command)
-            subprocess.call( tmp_command, shell=True )
-
+            run_tool("unu crop -i {output} -min 3 0 -max 3 M | "
+                     "unu 2op x - {rate:f} | "
+                     "unu inset -i {output} -s - -min 3 0 -o {output}",
+                     echo=self._debug, output=in_particles,
+                     rate=self._down_sample_rate)
 
     def save_vtk(self, in_particles,out_particles=None):
       
@@ -577,27 +543,15 @@ class ChestParticles:
     def clean_tmp_dir(self):
         if self._clean_tmp_dir == True:
             print ("Cleaning temporary directory...")
-            
-#            tmp_command = "\bin\rm " + os.path.join(self._tmp_dir, "*")
-#            print tmp_command
-#
-#            if self._debug == True:
-#                print tmp_command
-#            subprocess.call( tmp_command, shell=True )
             list_dir=os.listdir(self._tmp_dir)
             for file in list_dir:
                 tmp = os.path.join(self._tmp_dir, file)
                 os.remove(tmp)
 
     def merge_particles(self, input_list, output_merged):
-        tmp_command = "unu join -a 1 -i \"{particles}\" -o \"{output_merged}\"".format(
-                        particles=" ".join(map(str, input_list)),
-                        output_merged=output_merged
-        )
-
-        if self._debug == True:
-            print (tmp_command)
-        subprocess.call(tmp_command, shell=True)
+        run_tool("unu join -a 1 -i {*particles} -o {output_merged}",
+                 echo=self._debug, particles=input_list,
+                 output_merged=output_merged)
 
     def differential_mask (self, current_down_rate, previous_down_rate, output_mask):
         if self._use_mask == True:
@@ -611,13 +565,6 @@ class ChestParticles:
             #Down-sampling current level    
             self.down_sample(self._mask_file_name, \
                      output_mask, "cheap",current_down_rate)
-            tmp_command = "unu 2op - \"%(current)s\" \"%(previous)s\" | unu 1op abs \
-                           -i - | unu 2op gt - 0 -o \"%(out)s\"" % \
-                          {'current': output_mask,
-                            'previous': downsampled_mask_prev,
-                            'out': output_mask}
-
-            if self._debug == True:
-                print (tmp_command)
-            subprocess.call(tmp_command, shell=True)
-
+            run_tool("unu 2op - {current} {previous} | unu 1op abs -i - | "
+                     "unu 2op gt - 0 -o {current}", echo=self._debug,
+                     current=output_mask, previous=downsampled_mask_prev)

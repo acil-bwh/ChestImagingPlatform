@@ -1,10 +1,10 @@
-import os, sys, subprocess
+import os
 import numpy as np
 import nrrd
 from cip_python.segmentation import register_tobase_get_closest
 from cip_python.segmentation import compute_dice_similarity_from_filenames
 from cip_python.segmentation import construct_probabilistic_atlas
-from cip_python.utils import getClosestCases
+from cip_python.utils import getClosestCases, run_tool
 
 def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_filenames,\
     training_labelmap_filenames, base_case_ct_filenames, base_case_labelmap_filenames,\
@@ -44,14 +44,6 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
         masks of training data : place in same directory as traning data    
     """
 
-    # set environment variables and function calls ..
-    toolsPaths = ['TEEM_PATH','ITKTOOLS_PATH','CIP_PATH'];
-    path=dict()
-    for path_name in toolsPaths:
-        path[path_name]=os.environ.get(path_name,False)
-        if path[path_name] == False:
-            print(path_name + " environment variable is not set")
-            sys.exit()
             
     prior_atlas = dict()
     pec_classes = ["leftmajor","leftminor","rightmajor","rightminor"]
@@ -68,7 +60,6 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
     label_value["subqleft"] = 17944
     label_value["subqright"] = 17943
     
-    resamplecall = os.path.join(path['CIP_PATH'], "ResampleLabelMap2D")
     
     """
     compute transformations to all base cases and find closest base case id
@@ -137,19 +128,17 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
 
             if(close_base_tfm != closest_cases_tfms[i]):
     
-                resamp_call = resamplecall+" -d "+template_file+" -r "+ \
-                    dest_file+" -t "+training_to_base_tfm+","+ \
-    	           base_to_testing+" -l "+source_file
+                transforms = training_to_base_tfm+","+base_to_testing
 
             else: 
                 """
                 1 transformation required
                 """            
-                resamp_call =  resamplecall+" -d "+template_file+" -r "+ \
-                    dest_file+" -t "+close_base_tfm +" -l "+source_file      
-                               
-            print(resamp_call) 
-            subprocess.call(resamp_call, shell=True) 
+                transforms = close_base_tfm
+
+            run_tool("ResampleLabelMap2D -d {template} -r {out} -t {transforms} "
+                     "-l {lm}", echo=True, template=template_file,
+                     out=dest_file, transforms=transforms, lm=source_file)
 
             """ load the registered labelmap .
                 exract left and right major/minor labelmaps and binarise. """   
