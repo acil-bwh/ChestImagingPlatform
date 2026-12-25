@@ -82,7 +82,7 @@ class FirstOrderStatistics:
         return (np.mean(np.absolute((np.mean(parameterArray) - parameterArray))))
 
     def rootMeanSquared(self, parameterArray):
-        return (((np.sum(parameterArray ** 2)) // (parameterArray.size)) ** (1 / 2.0))
+        return (((np.sum(parameterArray ** 2)) / (parameterArray.size)) ** (1 / 2.0))
 
     def standardDeviation(self, parameterArray):
         return (np.std(parameterArray))
@@ -845,14 +845,14 @@ class TextureGLCM:
             # return homo2
 
     def idmnGLCM(self, P_glcm, diffMatrix, Ng, meanFlag=True):
-        idmn = np.sum(np.sum((P_glcm / (1 + ((diffMatrix[:, :, None, None] ** 2) // (Ng ** 2)))), 0), 0)
+        idmn = np.sum(np.sum((P_glcm / (1 + ((diffMatrix[:, :, None, None] ** 2) / (Ng ** 2)))), 0), 0)
         if meanFlag:
             return (idmn.mean())
         else:
             return idmn
 
     def idnGLCM(self, P_glcm, diffMatrix, Ng, meanFlag=True):
-        idn = np.sum(np.sum((P_glcm / (1 + (diffMatrix[:, :, None, None] // Ng))), 0), 0)
+        idn = np.sum(np.sum((P_glcm / (1 + (diffMatrix[:, :, None, None] / Ng))), 0), 0)
         if meanFlag:
             return (idn.mean())
         else:
