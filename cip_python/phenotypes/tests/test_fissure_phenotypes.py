@@ -2,7 +2,6 @@ import numpy as np
 from cip_python.common import ChestConventions
 import vtk
 import pandas as pd
-import pdb
 from cip_python.phenotypes.fissure_phenotypes import FissurePhenotypes
 
 def test_main():

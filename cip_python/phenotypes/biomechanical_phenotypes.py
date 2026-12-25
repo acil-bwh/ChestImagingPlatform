@@ -237,13 +237,13 @@ class BiomechanicalPhenotypes(Phenotypes):
         """
         c = ChestConventions()
         if J is not None:
-            assert len(ct.shape) == len(lm.shape), \
-              "CT and label map are not the same dimension"    
+            assert len(J.shape) == len(lm.shape), \
+              "J and label map are not the same dimension"    
 
         dim = len(lm.shape)
         if J is not None:
             for i in range(0, dim):
-                assert ct.shape[0] == lm.shape[0], \
+                assert J.shape[0] == lm.shape[0], \
                   "Disagreement in J and label map dimension"
 
         if ADI is not None:
@@ -396,8 +396,8 @@ class BiomechanicalPhenotypes(Phenotypes):
         if J is not None:
             J_mask=J[mask]
             hus=dict()
-            hus[extended] = J[np.logical_and(mask, J < 1)]
-            hus[reduced] = J[np.logical_and(mask, J > 1)]
+            hus['below_1'] = J[np.logical_and(mask, J < 1)]
+            hus['above_1'] = J[np.logical_and(mask, J > 1)]
 	    
             ADI_mask=ADI[mask]
             SRI_mask=SRI[mask]
@@ -425,11 +425,11 @@ class BiomechanicalPhenotypes(Phenotypes):
                 elif pheno_name == 'JMax' and mask_sum > 0:
                     pheno_val = np.max(J_mask)
                 elif pheno_name == 'JMean_Minus1' and mask_sum > 0:
-                    if hus[reduced].shape[0] > 0:
-                        pheno_val = np.mean(hus[reduced])
+                    if hus['below_1'].shape[0] > 0:
+                        pheno_val = np.mean(hus['below_1'])
                 elif pheno_name == 'JMean_Major1' and mask_sum > 0:
-                    if hus[extended].shape[0] > 0:
-                        pheno_val = np.mean(hus[extended])
+                    if hus['above_1'].shape[0] > 0:
+                        pheno_val = np.mean(hus['above_1'])
                 elif pheno_name == 'ADIMean' and mask_sum > 0:
                     pheno_val = np.mean(ADI_mask)
                 elif pheno_name == 'ADIStd' and mask_sum > 0:
@@ -569,7 +569,7 @@ if __name__ == "__main__":
         tmp = options.pairs.split(',')
         assert len(tmp)%2 == 0, 'Specified pairs not understood'
         pairs = []
-        for i in range(0, len(tmp)/2):
+        for i in range(0, len(tmp)//2):
             pairs.append([tmp[2*i], tmp[2*i+1]])
 
     biomech_pheno = BiomechanicalPhenotypes(chest_regions=regions,

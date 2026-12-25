@@ -195,7 +195,7 @@ if __name__ == "__main__":
     print ("Reading distance map...")
     distance_map, dm_header = image_io.read_in_numpy(options.in_dist) 
 
-    with open(options.in_xml, 'r+b') as f:
+    with open(options.in_xml, 'rb') as f:
         xml_data = f.read()
     
     if (options.in_lm is not None):

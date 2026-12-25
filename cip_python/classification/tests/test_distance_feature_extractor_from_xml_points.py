@@ -43,7 +43,7 @@ def test_execute():
     image_io = ImageReaderWriter()
     ct_array, ct_header=image_io.read_in_numpy(ct_name)
     
-    with open(in_xml, 'r+b') as f:
+    with open(in_xml, 'rb') as f:
         xml_data = f.read() # coords 3,5,1 and 3,5,2
         
     dist_extractor = DistanceFeatureExtractorFromXML(chest_region="WholeLung", \

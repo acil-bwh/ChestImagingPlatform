@@ -99,7 +99,7 @@ class HistDistKNN():
               "Mismatch between histogram and distance data dimension"
             class_label = np.zeros(n_samples)
               
-        for i in xrange(0, n_samples):
+        for i in range(0, n_samples):
             # Compute the histogram component (hist_comp) of the overall metric
             # value
             hist_comp = None
@@ -179,7 +179,7 @@ class HistDistKNN():
             assert hist.shape[0] == dist.shape[0], \
               "Mismatch between histogram and distance data dimension"
                          
-        for i in xrange(0, n_samples):
+        for i in range(0, n_samples):
             # Compute the histogram component (hist_comp) of the overall metric
             # value
             hist_comp = None
@@ -223,12 +223,12 @@ class HistDistKNN():
                     """ For each class, get the class count. returns 0 if class not in data """
                     
                     class_probabilities[i][class_idx] = \
-                        np.float(Counter(y_ids)[self.classes_[class_idx]])/np.float(self.n_neighbors_)
+                        float(Counter(y_ids)[self.classes_[class_idx]])/float(self.n_neighbors_)
                 #class_label[i] = Counter(self.y_[ids]).most_common(1)[0][0]
             else:
                 for class_idx in range (0, num_classes): 
                     class_probabilities[class_idx] = \
-                        np.float(Counter(y_ids)[self.classes_[class_idx]])/np.float(self.n_neighbors_)
+                        float(Counter(y_ids)[self.classes_[class_idx]])/float(self.n_neighbors_)
 
                     #class_probabilities[class_idx] = \
                     #    np.float(Counter(self.y_[ids])[self.classes_[class_idx]])/np.float(self.n_neighbors_)

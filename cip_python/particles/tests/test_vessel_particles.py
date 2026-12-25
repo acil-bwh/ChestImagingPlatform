@@ -19,7 +19,7 @@ def test_vessel_particles():
 
         tmp_dir = tempfile.mkdtemp()
         output_particles = os.path.join(tmp_dir,'vessel_particles.vtk')
-        print tmp_dir
+        print(tmp_dir)
         max_scale = 6.0
         live_th = -95
         seed_th = -70

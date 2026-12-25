@@ -133,10 +133,10 @@ class LungSegmenterDCNN:
     @staticmethod
     def combine_planes(axial_prob, coronal_prob):
         ss_a = int((int(axial_prob.shape[2] / 2.0) - 5) / 3.0)
-        la_z = signal.gaussian(axial_prob.shape[2], std=ss_a)
+        la_z = signal.windows.gaussian(axial_prob.shape[2], std=ss_a)
 
         ss_c = int((int(coronal_prob.shape[3] / 2.0) - 5) / 3.0)
-        lc_y = signal.gaussian(coronal_prob.shape[3], std=ss_c)
+        lc_y = signal.windows.gaussian(coronal_prob.shape[3], std=ss_c)
 
         axial_prob_gauss = np.zeros(axial_prob.shape, dtype=np.float32)
         for ii in range(axial_prob_gauss.shape[0]):

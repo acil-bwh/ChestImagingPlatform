@@ -31,7 +31,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dicom = ["pydicom>=3"]
-ml = ["scikit-image>=0.25", "scikit-learn>=1.5"]
+ml = ["scikit-image>=0.25", "scikit-learn>=1.5", "tables>=3.10"]
 viz = ["matplotlib>=3.9", "pillow>=10"]
 itk = ["itk>=5.4"]
 nipype = ["nipype>=1.9", "nibabel>=5"]

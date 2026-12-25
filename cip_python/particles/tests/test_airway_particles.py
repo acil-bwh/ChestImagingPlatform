@@ -15,7 +15,7 @@ def test_airway_particles():
       
     tmp_dir = tempfile.mkdtemp()
     output_particles = os.path.join(tmp_dir,'airway_particles.vtk')
-    print tmp_dir
+    print(tmp_dir)
 
     max_scale = 6.0
     live_th = 40.0

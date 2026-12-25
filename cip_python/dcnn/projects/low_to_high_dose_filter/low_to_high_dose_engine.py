@@ -1,4 +1,3 @@
-from __future__ import division
 import os
 import logging
 import json
@@ -17,7 +16,7 @@ from cip_python.dcnn.data import H5Manager, DataProcessing, DataAugmentor
 from cip_python.dcnn.logic import Utils, Engine
 from cip_python.input_output import ImageReaderWriter
 
-from cip_python.dcnn.projects.low_to_high_dose_filter.networks import *
+from cip_python.dcnn.projects.low_to_high_dose_filter.networks import LowToHighDoseMetricsManager, LowToHighDoseNetwork
 
 
 class LowDoseToHighDoseEngine(Engine):
@@ -535,7 +534,7 @@ class LowDoseToHighDoseEngine(Engine):
         errCyc_sum = errG_low_sum = errG_high_sum = errD_low_sum = errD_high_sum = 0
 
         monitor_op = np.less
-        best_cycle_loss = np.Inf
+        best_cycle_loss = np.inf
 
         for epoch in range(self.parameters_dict['nb_epochs']):
             t0 = time.time()

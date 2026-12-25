@@ -2,15 +2,7 @@ import numpy as np
 from optparse import OptionParser
 import time
 import multiprocessing
-from multiprocessing import Pool
 import ctypes
-try:
-    import copy_reg
-except:
-    import copyreg as copy_reg
-import types
-import pdb
- 
 from scipy import ndimage
 import pandas as pd
 
@@ -26,14 +18,17 @@ from cip_python.classification import Patcher
 from cip_python.segmentation.grid_segmenter import GridSegmenter
 global ct, lm, distance_image
       
-def _pickle_method(m):
-    if m.im_self is None:
-        return getattr, (m.im_class, m.im_func.func_name)
-    else:
-        return getattr, (m.im_self, m.im_func.func_name)
 
-copy_reg.pickle(types.MethodType, _pickle_method)
-          
+def _set_shared_volumes(shared_ct, shared_lm, shared_distance, shape):
+    """ Set the global volumes in the current process. With several processes, every one of them has to do it, because
+    macOS and Python 3.14 start new processes without the global variables of the parent process.
+    """
+    global ct, lm, distance_image
+    ct = np.frombuffer(shared_ct, dtype=ctypes.c_short).reshape(shape)
+    lm = np.frombuffer(shared_lm, dtype=ctypes.c_ushort).reshape(shape)
+    distance_image = np.frombuffer(shared_distance, dtype=ctypes.c_short).reshape(shape)
+
+
 class ParenchymaSubtypeClassifier:
     """General purpose class implementing a ct kernel density classification. 
 
@@ -129,7 +124,7 @@ class ParenchymaSubtypeClassifier:
         self.unique_patch_labels = \
             unique_patch_labels_temp[unique_patch_labels_temp>0]
 
-        self.patch_centers = ndimage.measurements.center_of_mass(\
+        self.patch_centers = ndimage.center_of_mass(\
             mypatch_array, mypatch_array.astype(np.int32), \
             self.unique_patch_labels)        
 
@@ -144,10 +139,8 @@ class ParenchymaSubtypeClassifier:
             Only the first 600 entries of the HU hitogram are taken       
         """
         
-        # import pdb
-        # pdb.set_trace()
         # hu_cols=list()
-        # for col_num in xrange(self.min_hu,self.max_hu):
+        # for col_num in range(self.min_hu,self.max_hu):
         #     hu_cols.append('hu'+str(col_num))
         training_histograms = np.array(training_df.filter(regex='hu'))[:,0:600] 
         training_distances = np.squeeze(np.array(training_df.filter(\
@@ -210,7 +203,7 @@ class ParenchymaSubtypeClassifier:
             if (np.mod(patch_index,400) ==0):
                 print("classifying patch"+str(patch_index))
                         
-            patch_center = map(int, self.patch_centers[patch_index])
+            patch_center = [int(x) for x in self.patch_centers[patch_index]]
             patch_bounds = Patcher.get_bounds_from_center(ct,patch_center, self.feature_extent)
             patch_ct = Patcher.get_patch_given_bounds(ct,patch_bounds)
             patch_lm = Patcher.get_patch_given_bounds(lm,patch_bounds)
@@ -276,7 +269,7 @@ class ParenchymaSubtypeClassifier:
             Output classification      
         """
         
-        tic = time.clock()
+        tic = time.perf_counter()
 
         """
         Initialize parallel process and train the classifier
@@ -293,44 +286,29 @@ class ParenchymaSubtypeClassifier:
         """
         Make a shareable copy of the volumes 
         """
-        global ct
-        num_array_items = np.shape(in_ct)[0]* np.shape(in_ct)[1]* \
-            np.shape(in_ct)[2]
-        shared_array = multiprocessing.Array(ctypes.c_short, num_array_items, \
-            lock=False)
-        ct = np.frombuffer(shared_array, dtype = ctypes.c_short)
-        ct = ct.reshape(np.shape(in_ct))
+        shape = np.shape(in_ct)
+        num_array_items = int(np.prod(shape))
+        shared_array = multiprocessing.Array(ctypes.c_short, num_array_items, lock=False)
+        shared_array_lm = multiprocessing.Array(ctypes.c_ushort, num_array_items, lock=False)
+        shared_array_distance = multiprocessing.Array(ctypes.c_short, num_array_items, lock=False)
+
+        shared_volumes = (shared_array, shared_array_lm, shared_array_distance, shape)
+        _set_shared_volumes(*shared_volumes)
         ct[:] = in_ct[:]
-
-        global lm
-        num_array_items = np.shape(in_lm)[0]* np.shape(in_lm)[1]* \
-            np.shape(in_lm)[2]
-        shared_array_lm = multiprocessing.Array(ctypes.c_ushort, \
-            num_array_items, lock=False)
-        lm = np.frombuffer(shared_array_lm, dtype = ctypes.c_ushort)
-        lm = lm.reshape(np.shape(in_lm))
         lm[:] = in_lm[:]
-
-        global distance_image
-        num_array_items = np.shape(in_distance)[0]* np.shape(in_distance)[1]* \
-            np.shape(in_distance)[2]
-        shared_array_distance = multiprocessing.Array(ctypes.c_short, \
-            num_array_items, lock=False)
-
-        distance_image = np.frombuffer(shared_array_distance, \
-            dtype = ctypes.c_short)
-        distance_image = distance_image.reshape(np.shape(in_distance))
         distance_image[:] = in_distance[:]
 
         """
         Run the classifier
         """        
         print("running classifier on "+str(num_patches_to_process)+" patches.")
-        p = Pool(int(self.num_threads))
-        parallel_result=(p.map(self.process_patchset, \
-            range(0,num_patches_to_process,self.n_patches_perbatch)))
+        batches = range(0, num_patches_to_process, self.n_patches_perbatch)
+        if int(self.num_threads) > 1:
+            with multiprocessing.Pool(int(self.num_threads), _set_shared_volumes, shared_volumes) as p:
+                parallel_result = p.map(self.process_patchset, batches)
+        else:
+            parallel_result = [self.process_patchset(batch) for batch in batches]
 
-        #p.close()
         """
         Assign the output volume with the appropriate labels
         """                    
@@ -351,7 +329,7 @@ class ParenchymaSubtypeClassifier:
         # chest_type_val_not_imflamed = mychestConvention.GetChestTypeValueFromName('NORMALNOTINFLAMED')
         # ct_labels_array[ct_labels_array == 256] = [mychestConvention.GetValueFromChestRegionAndType(0, chest_type_val_not_imflamed)]
 
-        toc = time.clock()
+        toc = time.perf_counter()
         print("execution time = "+str(toc - tic))                                                              
         return ct_labels_array
     

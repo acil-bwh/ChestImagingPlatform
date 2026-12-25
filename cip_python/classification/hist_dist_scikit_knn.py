@@ -70,10 +70,8 @@ class HistDistScikitKNN():
         self.dists_ = dists
         self.y_ = y
         
-        #import pdb
-        #pdb.set_trace()
         n_dist_samples = min(self.n_distance_samples_, hists.shape[0])
-        self.scikit_knn = NearestNeighbors(n_dist_samples, algorithm='ball_tree', metric=self.scikit_metric_)  
+        self.scikit_knn = NearestNeighbors(n_neighbors=n_dist_samples, algorithm='ball_tree', metric=self.scikit_metric_)  
 
 
         """ If classes was not input into the knn. It could be input

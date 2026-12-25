@@ -102,7 +102,7 @@ class InterpolateVolume():
 
         output_type = sitk.GetArrayFromImage(imgOriginal).dtype
         vol_output = np.zeros((len(step)+1, dim[1], dim[0]), output_type)
-        O3 = np.zeros((len(step)+1, 2), np.float)
+        O3 = np.zeros((len(step)+1, 2), float)
 
         for z_index in range(0, len(step)):
             print("z_index = " + str(z_index))
@@ -174,7 +174,7 @@ if __name__ == '__main__':
     #orig_image = sitk.Cast(sitk.ReadImage(options.in_im), sitk.sitkInt16)
     orig_image = sitk.ReadImage(options.in_im)
 
-    interp = InterpolateVolume(np.float(options.out_spacing))
+    interp = InterpolateVolume(float(options.out_spacing))
 
     out_image=interp.execute(orig_image)
 

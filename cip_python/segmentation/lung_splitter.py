@@ -133,7 +133,7 @@ class LungSplitter():
     def competing_region(self,lm_np,speed,labels):
     
         fm_f=dict()
-        seeds=dist()
+        seeds=dict()
         for label in labels:
             fm_f[label] = sitk.FastMarchingImageFilter()
             fm_f[label].SetStoppingValue(100)

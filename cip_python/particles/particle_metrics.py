@@ -37,9 +37,9 @@ class ParticleMetrics:
         if particle_type is not None:
             assert particle_type == 'vessel' or particle_type == 'airway' or \
               particle_type == 'fissure', "Unrecognized particle type"
-            if particle_type is 'vessel':
+            if particle_type == 'vessel':
                 self._orientation_vec = 'hevec0'
-            elif particle_type is 'airway':
+            elif particle_type == 'airway':
                 self._orientation_vec = 'hevec2'
             else:
                 self._orientation_vec = 'hevec1'
@@ -67,7 +67,7 @@ class ParticleMetrics:
         # is found amoung the ref particles, increment TP. If no matc is 
         # found, increment FP.
         num_test_particles = self._test_particles.GetNumberOfPoints()
-        for t in xrange(num_test_particles):
+        for t in range(num_test_particles):
             test_pt = self._test_particles.GetPoint(t)
             test_scale = self._test_particles.GetPointData().\
               GetArray('scale').GetValue(t)
@@ -110,7 +110,7 @@ class ParticleMetrics:
                 
         # Compute FN
         num_ref_particles = self._ref_particles.GetNumberOfPoints()
-        for r in xrange(num_ref_particles):
+        for r in range(num_ref_particles):
             ref_pt = self._ref_particles.GetPoint(r)
             ref_scale = self._ref_particles.GetPointData().\
               GetArray('scale').GetValue(r)
@@ -164,7 +164,7 @@ class ParticleMetrics:
         scale_fractions = []
         
         num_ref_particles = self._ref_particles.GetNumberOfPoints()
-        for r in xrange(num_ref_particles):
+        for r in range(num_ref_particles):
             ref_pt = self._ref_particles.GetPoint(r)
             ref_scale = self._ref_particles.GetPointData().\
               GetArray('scale').GetValue(r)

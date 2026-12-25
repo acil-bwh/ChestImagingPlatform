@@ -49,8 +49,8 @@ def construct_probabilistic_atlas(label_maps, normalize=True, weights=None,
     num_labelmaps = len(label_maps)
     #for number of labelmaps, add label_maps*weight to atlas
     for i in range(0, num_labelmaps):
-        atlas = np.add(atlas, np.multiply(label_maps[i].astype(np.float), \
-                weights[i].astype(np.float)))
+        atlas = np.add(atlas, np.multiply(label_maps[i].astype(float), \
+                weights[i].astype(float)))
         
     return atlas
 

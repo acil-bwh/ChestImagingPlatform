@@ -16,7 +16,7 @@ num_points=vessel.GetNumberOfPoints()
 chest_region=vtk.vtkShortArray()
 chest_region.SetNumberOfTuples(num_points)
 
-for kk in xrange(num_points):
+for kk in range(num_points):
   chest_region.SetValue(kk,1)
 
 chest_region.SetName('ChestRegionChestType')

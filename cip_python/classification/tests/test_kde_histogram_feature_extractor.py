@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from pandas.util.testing import assert_frame_equal
+from pandas.testing import assert_frame_equal
 
 from cip_python.input_output import ImageReaderWriter
 from cip_python.classification import kdeHistExtractor

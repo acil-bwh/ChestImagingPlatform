@@ -1,5 +1,5 @@
 from argparse import ArgumentParser
-import vtk, pdb
+import vtk
 import numpy as np
 
 def unit_vector(vector):
@@ -69,7 +69,7 @@ def transfer_particles_region_type_values(unlabeled_particles, labeled_particles
     locator.BuildLocator()
 
     ids = vtk.vtkIdList()
-    for i in xrange(0, unlabeled_particles.GetNumberOfPoints()):
+    for i in range(0, unlabeled_particles.GetNumberOfPoints()):
         pt_unlabeled = np.array(unlabeled_particles.GetPoint(i))
         scale_unlabeled = unlabeled_particles.GetPointData().\
             GetArray('scale').GetTuple(i)[0]
@@ -83,7 +83,7 @@ def transfer_particles_region_type_values(unlabeled_particles, labeled_particles
         transfer_label = None
         min_dist =  np.finfo('d').max    
         locator.FindClosestNPoints(num_candidates, pt_unlabeled, ids)
-        for n in xrange(0, num_candidates):
+        for n in range(0, num_candidates):
             pt_labeled = \
               np.array(labeled_particles.GetPoint(ids.GetId(n)))
             scale_labeled = labeled_particles.GetPointData().\
@@ -165,24 +165,24 @@ if __name__ == "__main__":
     
     op = parser.parse_args()
 
-    print "Reading unlabeled particles..."    
+    print("Reading unlabeled particles...")    
     unlabeled_reader = vtk.vtkPolyDataReader()
     unlabeled_reader.SetFileName(op.unlabeled_particles)
     unlabeled_reader.Update()
 
-    print "Reading labeled particles..."    
+    print("Reading labeled particles...")    
     labeled_reader = vtk.vtkPolyDataReader()
     labeled_reader.SetFileName(op.labeled_particles)
     labeled_reader.Update()
 
-    print "Transferring chest-region chest-type values..."
+    print("Transferring chest-region chest-type values...")
     out_particles = transfer_particles_region_type_values(\
         unlabeled_reader.GetOutput(), labeled_reader.GetOutput(),
         op.num_candidates, op.dist_thresh, op.v_angle_thresh,
         op.a_angle_thresh, op.f_angle_thresh, op.scale_thresh)
 
-    print "Writing particles..."
+    print("Writing particles...")
     writer = vtk.vtkPolyDataWriter()
-    writer.SetInput(out_particles)
+    writer.SetInputData(out_particles)
     writer.SetFileName(op.out_particles)
     writer.Update()

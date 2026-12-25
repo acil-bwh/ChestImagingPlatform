@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pdb
 from cip_python.phenotypes.emphysema_severity import EmphysemaSeverityIndex
 from cip_python.common import Paths
 
@@ -55,7 +54,6 @@ def test_execute2():
     esi.fit(in_training_features)
 
     test = esi.predict(reference_data['LHFeatures'])
-#pdb.set_trace()
     assert np.allclose(test, reference_data['SN']), \
       'Severity metrics in multi path mode not as expected'
 

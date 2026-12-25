@@ -18,7 +18,7 @@ def generate_CLIs_description():
         if path.isdir(cli):
             xmlfile = path.join(cli, cli_name + ".xml")
             if os.path.isfile(xmlfile):
-                with open(xmlfile, 'r+b') as input:
+                with open(xmlfile, 'rb') as input:
                     xml = input.read()
                     root = et.fromstring(xml)
                     category = root.find("category").text

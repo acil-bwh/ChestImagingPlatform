@@ -19,7 +19,7 @@ def test_execute():
     bc_pheno = BodyCompositionPhenotypes()    
     df = bc_pheno.execute(ct, lm, 'simple', spacing)
 
-    for i in xrange(0, 14):
+    for i in range(0, 14):
         r = df['Region'].iloc[i]
         t = df['Type'].iloc[i]
 

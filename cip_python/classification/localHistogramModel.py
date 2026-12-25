@@ -1,8 +1,10 @@
-import pandas as pd
 import glob
 import os
+import shutil
+import tempfile
 
-
+import pandas as pd
+import tables
 
 class LocalHistogramModel:
 
@@ -30,7 +32,7 @@ class LocalHistogramModel:
 
 
     def create_hdf5_from_model(self, hdf5_filename):
-        hdf5_filename = hdf5_filename.split('.')[0] + '.h5'
+        hdf5_filename = os.path.splitext(hdf5_filename)[0] + '.h5'
         if os.path.exists(hdf5_filename):
             raise ValueError("File already exists")
 
@@ -41,11 +43,29 @@ class LocalHistogramModel:
                 hdf5_store['Metadata'] = self.model['Metadata']
 
     def read_hdf5(self, hdf5_filename):
-        hdf5_filename = hdf5_filename.split('.')[0] + '.h5'
-        with pd.HDFStore(hdf5_filename, 'r') as store:
-            self.model['Features'] = store['Features']
-            self.model['Distance'] = store['Distance']
-            self.model['Metadata'] = store['Metadata']
+        hdf5_filename = os.path.splitext(hdf5_filename)[0] + '.h5'
+        self.model.update(self._read_tables(hdf5_filename, ['Features', 'Distance', 'Metadata']))
+
+    @staticmethod
+    def _read_tables(hdf5_filename, keys):
+        """ Read some dataframes of a HDF5 file. Files written by Python 2 have attributes of type bytes that pandas 3
+        doesn't accept. In that case, read a temporary copy with those attributes converted to strings.
+        """
+        with tables.open_file(hdf5_filename, 'r') as f:
+            old_file = any(isinstance(node._v_attrs[name], bytes)
+                           for node in f.walk_nodes('/') for name in node._v_attrs._f_list())
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            if old_file:
+                hdf5_filename = shutil.copyfile(hdf5_filename, os.path.join(tmp_dir, 'model.h5'))
+                with tables.open_file(hdf5_filename, 'a') as f:
+                    for node in f.walk_nodes('/'):
+                        for name in node._v_attrs._f_list():
+                            if isinstance(node._v_attrs[name], bytes):
+                                node._v_attrs[name] = node._v_attrs[name].decode()
+
+            with pd.HDFStore(hdf5_filename, 'r') as store:
+                return {key: store[key] for key in keys}
 
     def read_csv_folder(self, csv_folder, file_suffix):
         self.model['Features'] = self.csv_concat_df(csv_folder, file_suffix, self.columns['Features'])
@@ -78,7 +98,7 @@ class LocalHistogramModel:
             cid = '_'.join(cid_sp)
             r = pd.read_csv(i)
             for j in range(r.shape[0]):
-                s.set_value(j, 'cid',  cid)
+                s.at[j, 'cid'] = cid
             result = pd.concat([s, r], axis=1)
             frames.append(result)
 
@@ -86,14 +106,9 @@ class LocalHistogramModel:
         return df
 
     def join_models(self, model_list):
+        models = [self._read_tables(os.path.splitext(i)[0] + '.h5', self.model.keys()) for i in model_list]
         for key in self.model.keys():
-            frames = []
-            for i in model_list:
-                _model = dict()
-                hdf5_filename = i.split('.')[0] + '.h5'
-                with pd.HDFStore(hdf5_filename, 'r') as store:
-                    _model[key] = store[key]
-                frames.append(_model[key])
+            frames = [model[key] for model in models]
             self.model[key] = pd.concat(frames, axis=0, join='inner', ignore_index=True)
 
     def get_training_df_from_model(self):

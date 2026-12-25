@@ -3,7 +3,7 @@ from scipy.interpolate import Rbf
 from argparse import ArgumentParser
 import warnings
 import pandas as pd
-import vtk, pdb
+import vtk
 from cip_python.phenotypes import Phenotypes
 from cip_python.common import ChestConventions
 from cip_python.input_output import ImageReaderWriter

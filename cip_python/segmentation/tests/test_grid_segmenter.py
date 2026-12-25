@@ -3,7 +3,6 @@ import pandas as pd
 #import nrrd
 from cip_python.segmentation.grid_segmenter import GridSegmenter
 import numpy as np
-import pdb
 from cip_python.input_output.image_reader_writer import ImageReaderWriter
 
 np.set_printoptions(precision = 3, suppress = True, threshold=1e6,

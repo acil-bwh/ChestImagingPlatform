@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.ndimage.interpolation import rotate
+from scipy.ndimage import rotate
 
 from . import DataOperatorInterface
 

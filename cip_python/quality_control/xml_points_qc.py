@@ -163,10 +163,10 @@ class xMLPointsQC:
                 
             full_slice = np.squeeze(ct[:,:,bounds[4]:bounds[5]]).astype(float)
                 
-            x = np.float(patch_list_c[point_ix][3][0])# + np.float(options.x_extent)/2.0
-            y = np.float(patch_list_c[point_ix][3][2])# + np.float(options.y_extent)/2.0   
-            x_size= np.float(patch_list_c[point_ix][3][1] - patch_list_c[point_ix][3][0])
-            y_size= np.float(patch_list_c[point_ix][3][3] - patch_list_c[point_ix][3][2])
+            x = float(patch_list_c[point_ix][3][0])# + np.float(options.x_extent)/2.0
+            y = float(patch_list_c[point_ix][3][2])# + np.float(options.y_extent)/2.0   
+            x_size= float(patch_list_c[point_ix][3][1] - patch_list_c[point_ix][3][0])
+            y_size= float(patch_list_c[point_ix][3][3] - patch_list_c[point_ix][3][2])
                 
             # level: min val below which every thing is 0
             # window: width of intensity interval. level + widthis value above which everything is 1
@@ -179,7 +179,7 @@ class xMLPointsQC:
             full_slice = full_slice/float(np.max(full_slice))         
                 
             transform=np.array([[0,1],[1,0]])
-            full_slice=scipy.ndimage.interpolation.affine_transform(\
+            full_slice=scipy.ndimage.affine_transform(\
                 full_slice,transform.T,order=2,cval=0.0,output=np.float32, \
                 output_shape=np.shape(np.transpose(full_slice))) 
  
@@ -196,7 +196,7 @@ class xMLPointsQC:
 
                 
             patch2=patch
-            patch2=scipy.ndimage.interpolation.affine_transform(\
+            patch2=scipy.ndimage.affine_transform(\
                 patch2,transform.T,order=2,\
                 cval=0.0,output=np.float32, output_shape=np.shape(np.transpose(patch2)))
                             
@@ -277,7 +277,7 @@ if __name__ == "__main__":
     lm, lm_header = image_io.read_in_numpy(options.in_lm) 
  
         
-    with open(options.in_xml, 'r+b') as f:
+    with open(options.in_xml, 'rb') as f:
         xml_data = f.read()
             
     my_xMLPointsQC = xMLPointsQC(x_extent = np.int16(options.x_extent), \

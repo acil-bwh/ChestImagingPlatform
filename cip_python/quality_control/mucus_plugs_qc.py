@@ -433,7 +433,7 @@ if __name__ == "__main__":
         mp_lm=None
 
     if options.in_xml is not None:
-        with open(options.in_xml, 'r+b') as f:
+        with open(options.in_xml, 'rb') as f:
             xml_data = f.read()
     else:
         xml_data=None

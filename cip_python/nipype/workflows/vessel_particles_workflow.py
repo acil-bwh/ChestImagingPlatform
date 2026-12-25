@@ -27,8 +27,13 @@ class VesselParticlesWorkflow(Workflow):
         particls. A separate particles file will be created for each region 
         specified. Specified chest regions must adhere to CIP conventions. By
         default, this list will contain 'LeftLung' and 'RightLung'.
+
+    vessel_seeds_mask_file_name : str, optional
+        File name of the vessel seeds mask. By default, the name is constructed
+        from the CT file name.
     """
-    def __init__(self, ct_file_name, tmp_dir, chest_regions=None):
+    def __init__(self, ct_file_name, tmp_dir, chest_regions=None,
+                 vessel_seeds_mask_file_name=None):
         Workflow.__init__(self, 'VesselParticlesWorkflow')
 
         assert ct_file_name.rfind('.') != -1, "Unrecognized CT file name format"

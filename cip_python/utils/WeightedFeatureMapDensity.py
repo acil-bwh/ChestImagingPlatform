@@ -1,4 +1,3 @@
-import pdb
 import numpy
 
 class WeightedFeatureMapDensity:

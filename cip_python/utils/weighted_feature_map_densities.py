@@ -1,4 +1,3 @@
-import pdb
 import numpy as np
 
 class WeightedFeatureMapDensity:
@@ -68,7 +67,7 @@ class ExpWeightedFeatureMapDensity(WeightedFeatureMapDensity):
         self.lamda = lamda
         
         if feature_map is None:
-            self.feature_map.feature_vectors = im_feature_vecs.astype(np.float)
+            self.feature_map.feature_vectors = im_feature_vecs.astype(float)
             self.feature_map.num_terms = im_feature_vecs.len
             
         assert len(self.weights) ==  self.feature_map.num_terms

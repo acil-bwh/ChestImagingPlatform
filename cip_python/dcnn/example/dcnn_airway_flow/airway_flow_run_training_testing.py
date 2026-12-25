@@ -1,5 +1,5 @@
-from cip_python.dcnn.example.airway_flow_neural_network import NetworkParameters
-from cip_python.dcnn.example.airway_flow_engine import Engine
+from cip_python.dcnn.example.dcnn_airway_flow.airway_flow_neural_network import NetworkParameters
+from cip_python.dcnn.example.dcnn_airway_flow.airway_flow_engine import Engine
 
 
 def train(tr_dataset, operation='TRAIN', out_folder=None, network_description=None, save_arch=False):

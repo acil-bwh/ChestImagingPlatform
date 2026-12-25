@@ -86,7 +86,7 @@ def compute_ct_mask_similarity_withlabel(input_ct_volume, input_labelmap_filenam
         cropped_data_temp[cropped_data_temp>1] = 0   
     
         #dilate
-        cropped_data_temp = np.array(ndimage.binary_dilation(cropped_data_temp, iterations = 20)).astype(np.int) #10
+        cropped_data_temp = np.array(ndimage.binary_dilation(cropped_data_temp, iterations = 20)).astype(int) #10
         cropped_data = np.squeeze(cropped_data_temp)        
     
         ##now find boundingbox
@@ -123,7 +123,7 @@ def compute_ct_mask_similarity(input_labelmap_filename, input_ctfilename ,
      #   cropped_data = np.squeeze(cropped_data_temp)  
         if (dilation_value > 0):        
     	    cropped_data_temp = np.array(ndimage.binary_dilation(cropped_data_temp,\
-    	       iterations = dilation_value)).astype(np.int) #10 is the last functional value   
+    	       iterations = dilation_value)).astype(int) #10 is the last functional value   
         cropped_data = np.squeeze(cropped_data_temp)        
         print(np.shape(cropped_data)) 
         #now find boundingbox
@@ -158,8 +158,8 @@ def compute_edge_mask(input_mask_name, output_mask_name):
 
     #make the number of iterations proportional to the size of the pecs
     
-    dilated_mask = np.array(ndimage.binary_dilation(mask_data, iterations = 10)).astype(np.int) 
-    erdoded_mask = np.array(ndimage.binary_erosion(mask_data, iterations = 5)).astype(np.int) 
+    dilated_mask = np.array(ndimage.binary_dilation(mask_data, iterations = 10)).astype(int) 
+    erdoded_mask = np.array(ndimage.binary_erosion(mask_data, iterations = 5)).astype(int) 
     
     final_array = np.zeros_like(mask_data)
     final_array = np.bitwise_and(dilated_mask, -erdoded_mask+1)

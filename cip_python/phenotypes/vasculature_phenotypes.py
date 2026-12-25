@@ -4,13 +4,11 @@ import vtk, math
 import numpy as np
 from numpy import linalg as LA
 from vtk.util.numpy_support import vtk_to_numpy
-from scipy.stats import kde
-from scipy.integrate import quadrature
+from scipy.stats import gaussian_kde
 import os.path
 
-import matplotlib.pyplot as plt
-
 from cip_python.phenotypes import Phenotypes
+from cip_python.phenotypes.gaussian_quadrature import gaussian_quadrature
 from cip_python.common import ChestConventions
 from cip_python.utils import RegionTypeParser
 from cip_python.classification import kde_bandwidth
@@ -309,6 +307,8 @@ class VasculaturePhenotypes(Phenotypes):
         #Do quality control plotting for the phenotypes
         fig=None
         if self.plot == True:
+            import matplotlib.pyplot as plt
+
             fig=plt.figure()
             n_plots=len(profiles)
             csa=np.arange(self.min_csa,self.max_csa,0.1)
@@ -438,7 +438,7 @@ class VasculaturePhenotypes(Phenotypes):
           print ("Using botev bw estimation with value=%f"%bw_value)
         else:
           bw_value=self.bw_method
-        p_csa=kde.gaussian_kde(np.pi*radius_arr**2,bw_method=bw_value)
+        p_csa=gaussian_kde(np.pi*radius_arr**2,bw_method=bw_value)
         return p_csa
 
     def compute_bs_profile_from_radius(self,radius_arr):
@@ -448,11 +448,11 @@ class VasculaturePhenotypes(Phenotypes):
           print ("Using botev bw estimation with value=%f"%bw_value)
         else:
           bw_value=self.bw_method
-        p_peri=kde.gaussian_kde(2*np.pi*radius_arr,bw_method=bw_value)
+        p_peri=gaussian_kde(2*np.pi*radius_arr,bw_method=bw_value)
         return p_peri
 
     def integrate_profile(self,kernel,min_x,max_x,N,dx):
-        intval=quadrature(self.csa_times_pcsa,min_x,max_x,args=[kernel],maxiter=200)
+        intval=gaussian_quadrature(lambda p: self.csa_times_pcsa(p,[kernel]),min_x,max_x,maxiter=200)
         return dx*N*intval[0]
 
     def csa_times_pcsa(self,p,kernel):
@@ -484,7 +484,7 @@ class VasculaturePhenotypes(Phenotypes):
         na=vessel.GetNumberOfPoints()
 
         if self.old_interparticle_distance:
-            random_ids=np.random.random_integers(0,na-1,self._number_test_points)
+            random_ids=np.random.randint(0,na,self._number_test_points)
             distance = np.zeros(self._number_test_points)
             idList=vtk.vtkIdList()
         else:

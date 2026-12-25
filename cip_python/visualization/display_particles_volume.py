@@ -68,7 +68,7 @@ class DisplayParticlesVolume:
 
         # Volume rendering objects
         self.volumeActor = vtk.vtkVolume()
-        self.volumeMapper = vtk.vtkVolumeRayCastMapper()
+        self.volumeMapper = vtk.vtkFixedPointVolumeRayCastMapper()
         #self.volumeMapper = vtk.vtkGPUVolumeRayCastMapper()
 
         # Variables for the interaction
@@ -105,16 +105,16 @@ class DisplayParticlesVolume:
             val = poly.GetFieldData().GetArray('val')
 
         np = poly.GetNumberOfPoints()
-        print np
+        print(np)
         radiusA=vtk.vtkDoubleArray()
         radiusA.SetNumberOfTuples(np)
         si=0.2
 
-        print "Feature type " + self.feature_type
-        print "Strength feature " + self.strength_map[self.feature_type]
+        print("Feature type " + self.feature_type)
+        print("Strength feature " + self.strength_map[self.feature_type])
 
         arr = vtk_to_numpy(strength)
-        print arr[0]
+        print(arr[0])
         for kk in range(np):
 
             #rad=math.sqrt(2.0) * ( math.sqrt(spacing**2.0 (ss**2.0 + si**2.0)) - 1.0*spacing*s0 )
@@ -157,17 +157,17 @@ class DisplayParticlesVolume:
         tt = vtk.vtkTransform()
         tt.RotateZ(90)
         tf = vtk.vtkTransformPolyDataFilter()
-        tf.SetInput(glyph.GetOutput())
+        tf.SetInputConnection(glyph.GetOutputPort())
         tf.SetTransform(tt)
         tf.Update()
 
         glypher = vtk.vtkGlyph3D()
-        glypher.SetInput(poly)
-        glypher.SetSource(tf.GetOutput())
+        glypher.SetInputData(poly)
+        glypher.SetSourceConnection(tf.GetOutputPort())
         glypher.SetVectorModeToUseNormal()
         glypher.SetScaleModeToScaleByScalar()
         glypher.SetScaleFactor(self.glyph_scale_factor)
-        print "Scale factor %f" % self.glyph_scale_factor
+        print("Scale factor %f" % self.glyph_scale_factor)
         glypher.Update()
 
         # Color the glyph according to whatever other value is in the vtk file
@@ -209,8 +209,8 @@ class DisplayParticlesVolume:
         actor.SetMapper(mapper)
         if len(color) > 0 :
             actor.GetProperty().SetColor(color)
-            print "Setting the color of the particles to"
-            print color
+            print("Setting the color of the particles to")
+            print(color)
 
         actor.GetProperty().SetOpacity(opacity)
         actor.VisibilityOn()
@@ -254,7 +254,7 @@ class DisplayParticlesVolume:
 
     def execute(self):
         for kk,file_name in enumerate(self.file_list):
-            print file_name
+            print(file_name)
             reader=vtk.vtkPolyDataReader()
             reader.SetFileName(file_name)
             reader.Update()
@@ -284,7 +284,7 @@ class DisplayParticlesVolume:
 
             self.boxWidgetParticles.SetInteractor(self.iren)
             self.boxWidgetParticles.SetPlaceFactor(1.25)
-            self.boxWidgetParticles.SetInput(glypher.GetOutput())
+            self.boxWidgetParticles.SetInputConnection(glypher.GetOutputPort())
             self.boxWidgetParticles.PlaceWidget()
             self.boxWidgetParticles.AddObserver("EndInteractionEvent", self.SelectPolygons)
             self.boxWidgetParticles.EnabledOff()
@@ -302,15 +302,15 @@ class DisplayParticlesVolume:
 
             # Converts the nrrd into a vtk volume
             readdata, options = nrrd.read(self.lung)
-            print options
+            print(options)
 
 
             ## This is to be changed!! FIXME - the minimum value does not need to be of interest - find the min val of HUs
             readdata = readdata.transpose([2,1,0])   # yup, nrrd and axes
 
             minval = readdata.min()
-            print minval
-            print readdata.max()
+            print(minval)
+            print(readdata.max())
 
 
             tfun = vtk.vtkPiecewiseFunction()
@@ -326,8 +326,8 @@ class DisplayParticlesVolume:
             tfun.AddPoint(-minval-100, 1.0);
             tfun.AddPoint(-minval-80, 0);
             readdata = np.ushort(readdata - minval)
-            print readdata.min()
-            print readdata.max()
+            print(readdata.min())
+            print(readdata.max())
 
 
             # tfun.AddPoint(-1000, 0.0);
@@ -345,7 +345,7 @@ class DisplayParticlesVolume:
             dataSpacing = [dataSpacing[0][0], dataSpacing[1][1], dataSpacing[2][2]]
             dataOrigin = options.get('space origin')
             dataImporter = vtk.vtkImageImport()
-            data_string = readdata.tostring()
+            data_string = readdata.tobytes()
             dataImporter.CopyImportVoidPointer(data_string, len(data_string))
 
             dataImporter.SetDataScalarTypeToUnsignedShort()
@@ -357,7 +357,7 @@ class DisplayParticlesVolume:
             self.volume_size = [sz[2]-1, sz[1]-1, sz[0]-1]
             dataImporter.Update()
 
-            print dataImporter.GetDataScalarTypeAsString()
+            print(dataImporter.GetDataScalarTypeAsString())
 
             volumeProperty = vtk.vtkVolumeProperty()
             volumeProperty.SetScalarOpacity(tfun)
@@ -365,8 +365,7 @@ class DisplayParticlesVolume:
 
 
             # How is the volume going to be rendered?
-            compositeFunction = vtk.vtkVolumeRayCastCompositeFunction()
-            self.volumeMapper.SetVolumeRayCastFunction(compositeFunction)
+            self.volumeMapper.SetBlendModeToComposite()
             self.volumeMapper.SetInputConnection(dataImporter.GetOutputPort())
 
             # Finally generate the volume
@@ -382,7 +381,7 @@ class DisplayParticlesVolume:
             self.boxWidgetVolume.SetInteractor(self.iren)
             self.boxWidgetVolume.SetPlaceFactor(1.0)
 
-            self.boxWidgetVolume.SetInput(dataImporter.GetOutput())
+            self.boxWidgetVolume.SetInputConnection(dataImporter.GetOutputPort())
 
             self.boxWidgetVolume.PlaceWidget()
             self.boxWidgetVolume.InsideOutOn()
@@ -409,9 +408,9 @@ class DisplayParticlesVolume:
             self.planeWidgetX.DisplayTextOn()
             self.planeWidgetY.DisplayTextOn()
             self.planeWidgetY.DisplayTextOn()
-            self.planeWidgetX.SetInput(dataImporter.GetOutput())
-            self.planeWidgetY.SetInput(dataImporter.GetOutput())
-            self.planeWidgetZ.SetInput(dataImporter.GetOutput())
+            self.planeWidgetX.SetInputConnection(dataImporter.GetOutputPort())
+            self.planeWidgetY.SetInputConnection(dataImporter.GetOutputPort())
+            self.planeWidgetZ.SetInputConnection(dataImporter.GetOutputPort())
             self.planeWidgetX.SetPlaneOrientationToXAxes()
             self.planeWidgetY.SetPlaneOrientationToYAxes()
             self.planeWidgetZ.SetPlaneOrientationToZAxes()
@@ -436,14 +435,14 @@ class DisplayParticlesVolume:
       # if self.capture_prefix == "":
         # return
       key = obj.GetKeySym()
-      print "Key press "+key
+      print("Key press "+key)
       if key == "s":
         ff = vtk.vtkWindowToImageFilter()
         sf = vtk.vtkPNGWriter()
 
         ff.SetInput(self.renWin)
         ff.SetMagnification(4)
-        sf.SetInput(ff.GetOutput())
+        sf.SetInputConnection(ff.GetOutputPort())
         sf.SetFileName(self.capture_prefix+ "%03d.png" % self.capture_count )
         self.renWin.Render()
         ff.Modified()
@@ -594,9 +593,9 @@ if __name__ == "__main__":
     else:
         color_list = [translate_color[val] for val in str.split(options.color_list,',')]
 
-    print color_list
+    print(color_list)
 
-    print use_field_data
+    print(use_field_data)
 
     dv = DisplayParticlesVolume(file_list, spacing_list, options.feature_type, float(options.irad), float(options.hth), \
         'cylinder', float(options.glyph_scale_factor), use_field_data, opacity_list, color_list, lung_filename)

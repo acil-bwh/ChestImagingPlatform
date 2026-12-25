@@ -1,5 +1,3 @@
-from __future__ import division
-from future.utils import iteritems, listvalues
 import os
 import logging
 import argparse
@@ -15,14 +13,7 @@ import h5py
 
 
 import tensorflow as tf
-if tf.__version__[0] == '2':
-    from tensorflow.keras import backend as K, callbacks, optimizers
-    from tensorflow_serving.apis import predict_pb2, prediction_service_pb2_grpc, get_model_metadata_pb2
-    from tensorboard.compat.proto import types_pb2
-    import grpc
-    from google.protobuf.json_format import MessageToJson
-elif tf.__version__[0] == '1':
-    from tensorflow.python.keras import backend as K, callbacks, optimizers
+from tensorflow.keras import backend as K, callbacks, optimizers
 
 from cip_python.dcnn.logic.utils import Utils
 from cip_python.dcnn.data import H5Manager
@@ -347,7 +338,7 @@ class Engine(object):
         parameters_dict = self.parameters_dict
 
         # MODEL
-        self.network = NetworkFactory.build_network(parameters_dict, compile_model=True)
+        self.network = NetworkFactory.build_network(parameters_dict, compile_model=True)  # noqa: F821
         self.model = self.network.model
         # Save model
         try:
@@ -361,13 +352,13 @@ class Engine(object):
             warnings.warn("The model could not be saved to json: {}".format(ex))
 
         # DATA
-        self.train_dataset_manager = H5Dataset(parameters_dict['train_dataset_path'],
+        self.train_dataset_manager = H5Dataset(parameters_dict['train_dataset_path'],  # noqa: F821
                                                network=self.network,
                                                batch_size=parameters_dict['batch_size'],
                                                # Rest of parameters here......
                                                )
 
-        if load_all_data_in_memory:
+        if load_all_data_in_memory:  # noqa: F821
             # Load all the data in memory!
             train_data = self.train_dataset_manager.get_all_train_data()
             validation_data = self.train_dataset_manager.get_all_validation_data()
@@ -404,7 +395,7 @@ class Engine(object):
         # CALLBACKS
         my_callbacks = []
         # Add the callback for the rest of the parameters_dict
-        if use_tensorboard:
+        if use_tensorboard:  # noqa: F821
             self.tensorBoard_callback = callbacks.TensorBoard(log_dir=self.output_folder, write_graph=True)
             my_callbacks.append(self.tensorBoard_callback)
         else:
@@ -457,7 +448,7 @@ class Engine(object):
         parameters_dict['git_tag'] = giturl[0]
         parameters_dict['git_tag_is_dirty'] = giturl[1]
         parameters_dict['tensorflow_version'] = tf.__version__
-        parameters_dict['keras_version'] = keras.__version__
+        parameters_dict['keras_version'] = tf.keras.__version__
 
         # Save current parameters_dict to a file
         with open(self.parameters_file_path, 'wb') as f:
@@ -467,10 +458,10 @@ class Engine(object):
         # Save the current model summary to a file
         Utils.save_keras_model_summary(self.network.model, self.model_summary_file_path)
 
-        if load_all_data_in_memory:
+        if load_all_data_in_memory:  # noqa: F821
             # Save the parameters_dict to Tensorboard
             summaries = []
-            for k, v in iteritems(parameters_dict):
+            for k, v in parameters_dict.items():
                 summaries.append(tf.summary.text(k, tf.convert_to_tensor(str(v))))
             with tf.Session() as sess:
                 summary_writer = tf.summary.FileWriter(self.output_folder)
@@ -486,7 +477,7 @@ class Engine(object):
 
         train_data_generator = self.train_dataset_manager.keras_generator_train()
 
-        if load_all_data_in_memory:
+        if load_all_data_in_memory:  # noqa: F821
             # Train will all the data loaded in memory
             training_history = self.model.fit(x=train_data[0],
                                               y=train_data[1],
@@ -567,6 +558,10 @@ class Engine(object):
         return predictions
 
     def predict_tfms(self, input_data, server_gpu, server_port):
+        # The client libraries are only needed to use a remote server
+        import grpc
+        from tensorflow_serving.apis import prediction_service_pb2_grpc
+
         # Set up a channel to connect to the server via gRPC:
         channel = grpc.insecure_channel(str(server_gpu) + ":" + str(server_port))
         stub = prediction_service_pb2_grpc.PredictionServiceStub(channel)
@@ -587,6 +582,9 @@ class Engine(object):
         :param stub: gRPC stub to connect to the remote server.
         :return name of both the input and output layers of the model.
         """
+
+        from google.protobuf.json_format import MessageToJson
+        from tensorflow_serving.apis import get_model_metadata_pb2
 
         # Retrieve metadata regarding model versions in the remote server:
         request_metadata = get_model_metadata_pb2.GetModelMetadataRequest()
@@ -632,13 +630,15 @@ class Engine(object):
         :param test_data_x: numpy array. Data to make the prediction on.
         :return request.
         """
+        from tensorflow_serving.apis import predict_pb2
+
         # Make the prediction request:
         request = predict_pb2.PredictRequest()
         request.model_spec.name = self.tfms_model_name
         request.model_spec.signature_name = 'serving_default'
         request.model_spec.version.value = self.model_version
         request.inputs[input_layer].CopyFrom(tf.make_tensor_proto(input_data[0],
-                                                                  dtype=types_pb2.DT_FLOAT,
+                                                                  dtype=tf.float32,
                                                                   shape=(1,) + input_data[0].shape))
         return request
 

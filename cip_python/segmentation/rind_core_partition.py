@@ -1,7 +1,6 @@
 import numpy as np
-import pdb
 import copy
-import scipy.ndimage.morphology as scimorph
+import scipy.ndimage as scimorph
 from cip_python.segmentation.chest_partition import ChestPartition
 
 

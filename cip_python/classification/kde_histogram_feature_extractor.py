@@ -101,7 +101,7 @@ class kdeHistExtractor:
 
         new_df['patch_label']=patch_labels_for_df 
         new_df = new_df.astype(np.float64)
-        new_df.ix[new_df['patch_label'] == patch_labels_for_df, \
+        new_df.loc[new_df['patch_label'] == patch_labels_for_df, \
             'hu' + str(self.bin_values[0]): 'hu' + str(self.bin_values[np.shape(self.bin_values)[0]-1])] = \
                 in_data[:,0:np.shape(self.bin_values)[0]]        
 
@@ -178,7 +178,7 @@ class kdeHistExtractor:
         unique_patch_labels = np.unique(patch_labels[:])
         unique_patch_labels_positive = unique_patch_labels[unique_patch_labels>0]
 
-        patch_center_temp = ndimage.measurements.center_of_mass(patch_labels, \
+        patch_center_temp = ndimage.center_of_mass(patch_labels, \
             patch_labels.astype(np.int32), unique_patch_labels_positive)
             
         # Figure out the number of rows required
@@ -187,7 +187,7 @@ class kdeHistExtractor:
             inc2=0
             p_labels_for_df_temp = np.zeros(np.shape(unique_patch_labels_positive))
             for p_label in unique_patch_labels_positive:
-                patch_center = map(int, patch_center_temp[inc2])
+                patch_center = [int(x) for x in patch_center_temp[inc2]]
                 inc2 = inc2+1
                 xmin = int(max(patch_center[0]-self.x_half_length,0))
                 xmax =  int(min(patch_center[0]+self.x_half_length+1,np.shape(lm)[0]))
@@ -222,7 +222,7 @@ class kdeHistExtractor:
         for p_label in unique_patch_labels_positive:
             if np.mod(inc,100) ==0:
                 print("computing histogram for patch "+str(p_label))
-            patch_center = map(int, patch_center_temp[inc])
+            patch_center = [int(x) for x in patch_center_temp[inc]]
 
             xmin = int(max(patch_center[0]-self.x_half_length,0))
             xmax =  int(min(patch_center[0]+self.x_half_length+1,np.shape(ct)[0]))

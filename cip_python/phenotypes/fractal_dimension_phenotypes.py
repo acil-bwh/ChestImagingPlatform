@@ -676,7 +676,7 @@ def generate_test_3d_cantor(n, g=-1):
 
 
 if __name__ == "__main__":
-    desc = """Generate Fractal Dimension (FD) phenotypes given input stencil file and segmentation data. \ 
+    desc = r"""Generate Fractal Dimension (FD) phenotypes given input stencil file and segmentation data. \ 
               Specified chest-regions, chest-types, and region-type pairs indicate the parts of the image over which \ 
               the requested phenotypes are computed."""
 

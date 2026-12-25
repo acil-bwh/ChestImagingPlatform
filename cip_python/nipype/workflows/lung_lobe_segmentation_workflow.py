@@ -1,4 +1,5 @@
 from argparse import ArgumentParser
+from cip_python.common import Paths
 from cip_python.nipype.interfaces.cip import cip as cip
 
 from cip_python.nipype.interfaces.unu import unu as unu
@@ -106,11 +107,8 @@ class LungLobeSegmentationWorkflow(Workflow):
         if ilm:
           ilm = os.path.realpath(ilm)
 
-        file_and_path = os.path.abspath(__file__)
-        file_path = os.path.dirname(file_and_path)
-        
-        self._resourcesDir = os.path.join(file_path, '..', '..', '..', 
-            'Resources', 'LungLobeAtlasData', '')        
+        self._resourcesDir = os.path.join(
+            Paths.resources_file_path('LungLobeAtlasData'), '')
         self._referenceLabelMap = os.path.join(self._resourcesDir, 
             '10002K_INSP_STD_BWH_COPD_leftLungRightLung.nrrd')
 

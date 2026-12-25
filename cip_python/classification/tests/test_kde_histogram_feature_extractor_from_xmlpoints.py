@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from pandas.util.testing import assert_frame_equal
+from pandas.testing import assert_frame_equal
 
 from cip_python.classification import kdeHistExtractorFromXML
 from cip_python.input_output import ImageReaderWriter
@@ -21,9 +21,9 @@ def test_execute():
 
     lm_array = np.zeros(np.shape(ct_array)).astype(int)
     lm_array[:, :, 1] = 1
-    with open(in_xml, 'r+b') as f:
+    with open(in_xml, 'rb') as f:
         xml_data = f.read()
-    print "Compute histogram features..."
+    print("Compute histogram features...")
     hist_extractor = kdeHistExtractorFromXML(lower_limit=-1000, upper_limit=-30, \
         x_extent=5, y_extent = 11, z_extent = 1)
     hist_extractor.fit(ct_array, ct_header, lm_array, xml_data)   

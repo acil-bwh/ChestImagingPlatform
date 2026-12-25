@@ -10,7 +10,7 @@ def variance_bandwidth(factor, xdata):
 
     .. math::
 
-        \mathcal{C} = \tau^2 cov(X)
+        \\mathcal{C} = \tau^2 cov(X)
 
     where :math:`\tau` is a correcting factor that depends on the method.
     """
@@ -25,7 +25,7 @@ def silverman_covariance(xdata, model=None):
 
     .. math::
 
-        \tau = \left( n \frac{d+2}{4} \right)^\frac{-1}{d+4}
+        \tau = \\left( n \frac{d+2}{4} \right)^\frac{-1}{d+4}
     """
     xdata = np.atleast_2d(xdata)
     d, n = xdata.shape
@@ -63,12 +63,8 @@ class botev_bandwidth(object):
                   "deprecated. Argument is ignored")
         self.N = N
 
-        if hasattr(np, 'float128'):
-            self.large_float = np.float128
-        elif hasattr(np, 'float96'):
-            self.large_float = np.float96
-        else:
-            self.large_float = np.float64
+        # 80 bits on Linux with Intel processors, 64 bits on Apple Silicon
+        self.large_float = np.longdouble
 
     def run(self, data):
         """
@@ -100,7 +96,6 @@ class botev_bandwidth(object):
         except ValueError:
             t_star = .28 * N ** (-.4)
             
-        #pdb.set_trace()
         return np.sqrt(t_star) * span
 
     def _botev_fixed_point(self,t, M, I, a2):
@@ -110,7 +105,7 @@ class botev_bandwidth(object):
         a2 = self.large_float(a2)
         f = 2 * np.pi ** (2 * l) * np.sum(I ** l * a2 * \
                                         np.exp(-I * np.pi ** 2 * t))
-        for s in xrange(l, 1, -1):
+        for s in range(l, 1, -1):
             K0 = np.prod(np.arange(1, 2 * s, 2)) / np.sqrt(2 * np.pi)
             const = (1 + (1 / 2) ** (s + 1 / 2)) / 3
             time = (2 * const * K0 / M / f) ** (2 / (3 + 2 * s))

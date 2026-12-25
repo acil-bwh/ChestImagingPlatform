@@ -66,7 +66,7 @@ class AirwayParticlesPipeline:
     header=nrrd.read_header(open(self._ct_file_name))
     
     max_z=header['sizes'][2]
-    spacing=[header['space directions'][kk][kk] for kk in xrange(3)]
+    spacing=[header['space directions'][kk][kk] for kk in range(3)]
 
     if len(crop) < 2:
       crop_flag = False

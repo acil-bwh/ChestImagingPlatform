@@ -41,7 +41,7 @@ class pectoralis_segmentor:
         prior_probabilities = dict()
         for class_name in self._AllClasses: #define non pec prior and compute later  
             prior_probabilities[class_name] = np.zeros((image_dimensions[0], \
-                image_dimensions[1],image_dimensions[2]), dtype=np.float)   
+                image_dimensions[1],image_dimensions[2]), dtype=float)   
         #prior_probabilities = construct_pec_atlas_from_filenames.compute_atlas_from_labelfiles(\
         #    self._input_volume, self._testing_ct_filename, self._training_ct_filenames,\
         #    self._training_labelmaps_filenames, self._base_case_ct_filenames, \

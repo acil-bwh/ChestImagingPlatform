@@ -1,4 +1,3 @@
-import pdb
 import math
 import numpy as np
 
@@ -91,14 +90,14 @@ class PolynomialFeatureMap(FeatureMap):
             cumul_numterms+=self.num_terms_per_order[order_index] 
             
         #now now through a case statement for the established orders and terms
-        if self.input_orders[order_index] is 0:
+        if self.input_orders[order_index] == 0:
             return 1.0
-        if self.input_orders[order_index] is 1:
+        if self.input_orders[order_index] == 1:
             return self.feature_vecs[element_within_order]
-        if self.input_orders[order_index] is 2:
-            if element_within_order is 0:
+        if self.input_orders[order_index] == 2:
+            if element_within_order == 0:
                  return np.multiply(self.feature_vecs[0],self.feature_vecs[0])
-            if element_within_order is 1:
+            if element_within_order == 1:
                 return np.multiply(self.feature_vecs[0],self.feature_vecs[1])
-            if element_within_order is 2:
+            if element_within_order == 2:
                 return np.multiply(self.feature_vecs[1],self.feature_vecs[1])        

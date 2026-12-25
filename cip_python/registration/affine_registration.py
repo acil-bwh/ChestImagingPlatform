@@ -155,7 +155,9 @@ class AffineRegistration():
         elif transform_type == "scaling":
             transform = sitk.ScaleTransform(fixed_image.GetDimension())
         elif transform_type == "rigidwithscaling":
-            transform = sitk.ScaleVersor3DTransform() if fixed_image.GetDimension() == 3 else sitk.ScaleVersor2DTransform()
+            if fixed_image.GetDimension() != 3:
+                raise ValueError("The rigidwithscaling transform needs 3D images")
+            transform = sitk.ScaleVersor3DTransform()
 
         # Set the initial transform (from file or from centering)
         if initial_transform is not None:
@@ -165,7 +167,7 @@ class AffineRegistration():
             transform.SetCenter(initial_transform.GetCenter())
 
         elif center_images:
-            center_transform = sitk.ScaleVersor3DTransform() if fixed_image.GetDimension() == 3 else sitk.ScaleVersor2DTransform()
+            center_transform = sitk.ScaleVersor3DTransform() if fixed_image.GetDimension() == 3 else sitk.Euler2DTransform()
             
             if use_mask_to_center:
                 fixed_im_center=fixed_mask
@@ -191,7 +193,7 @@ class AffineRegistration():
                                                                       center_transform,  # Pure translation
                                                                       center_mode)
 
-            initial_transform_centering = sitk.ScaleVersor3DTransform(initial_transform_centering) if fixed_image.GetDimension() == 3 else sitk.ScaleVersor2DTransform(initial_transform_centering)
+            initial_transform_centering = sitk.ScaleVersor3DTransform(initial_transform_centering) if fixed_image.GetDimension() == 3 else sitk.Euler2DTransform(initial_transform_centering)
             print("Done..")
             #Setting up initial transformation
             #transform.SetMatrix(sitk.Euler3DTransform(initial_transform_centering).GetMatrix())

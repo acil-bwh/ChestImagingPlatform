@@ -625,7 +625,7 @@ if __name__ == "__main__" and __package__ is None:
         tmp = options.pairs.split(',')
         assert len(tmp)%2 == 0, 'Specified pairs not understood'
         pairs = []
-        for i in range(0, len(tmp)/2):
+        for i in range(0, len(tmp)//2):
             pairs.append([tmp[2*i], tmp[2*i+1]])
 
     exclusion_list = None

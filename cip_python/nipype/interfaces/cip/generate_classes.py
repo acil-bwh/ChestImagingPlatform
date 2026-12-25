@@ -7,7 +7,6 @@ import xml.dom.minidom
 import subprocess
 import os
 from shutil import rmtree
-import pdb
 import keyword
 python_keywords = keyword.kwlist  # If c++ SEM module uses one of these key words as a command line parameter, we need to modify variable
 
@@ -45,8 +44,8 @@ import os\n\n\n"""
 
 def crawl_code_struct(code_struct, package_dir):
     subpackages = []
-    for k, v in code_struct.iteritems():
-        if isinstance(v, str) or isinstance(v, unicode):
+    for k, v in code_struct.items():
+        if isinstance(v, str):
             module_name = k.lower()
             class_name = k
             class_code = v
@@ -56,7 +55,7 @@ def crawl_code_struct(code_struct, package_dir):
             l1 = {}
             l2 = {}
             for key in v.keys():
-                if (isinstance(v[key], str) or isinstance(v[key], unicode)):
+                if (isinstance(v[key], str)):
                     l1[key] = v[key]
                 else:
                     l2[key] = v[key]
@@ -72,7 +71,7 @@ def crawl_code_struct(code_struct, package_dir):
                 os.mkdir(new_pkg_dir)
                 crawl_code_struct(v, new_pkg_dir)
                 if l1:
-                    for ik, iv in l1.iteritems():
+                    for ik, iv in l1.items():
                         crawl_code_struct({ik: {ik: iv}}, new_pkg_dir)
             elif l1:
                 v = l1
@@ -106,9 +105,9 @@ def generate_all_classes(modules_list=[], launcher=[],module_name=None):
     """
     all_code = {}
     for module in modules_list:
-        print("=" * 80)
-        print("Generating Definition for module {0}".format(module))
-        print("^" * 80)
+        print(("=" * 80))
+        print(("Generating Definition for module {0}".format(module)))
+        print(("^" * 80))
         package, code = generate_class(module, launcher)
         cur_package = all_code
         if module_name==None:
@@ -276,7 +275,7 @@ def generate_class(module, launcher):
 
     output_filenames_code = "_outputs_filenames = {"
     output_filenames_code += ",".join(["'%s':'%s'" % (
-        key, value) for key, value in outputs_filenames.iteritems()])
+        key, value) for key, value in outputs_filenames.items()])
     output_filenames_code += "}"
 
     input_spec_code += "\n\n"
@@ -312,8 +311,8 @@ def grab_xml(module, launcher):
 
 def parse_params(params):
     list = []
-    for key, value in params.iteritems():
-        if isinstance(value, str) or isinstance(value, unicode):
+    for key, value in params.items():
+        if isinstance(value, str):
             list.append("%s='%s'" % (key, value.replace("'", "''")))
         else:
             list.append('%s=%s' % (key, value))
@@ -356,14 +355,14 @@ if __name__ == "__main__":
       dir='../../../../CommandLineTools/LegacyCLIs'
       for x in os.walk(dir):
         tmp_var=str.split(x[0],'/')
-        print len(tmp_var)
+        print(len(tmp_var))
         if len(tmp_var)>=7:
             modules_list.append(tmp_var[6])
 
     #Remove duplicates and sort list
     modules_list = list(set(modules_list))
     modules_list.sort()
-    print modules_list
+    print(modules_list)
     #Remove dir names and empty entries
     modules_list.remove('')
     modules_list.remove('Testing')
@@ -378,7 +377,7 @@ if __name__ == "__main__":
         modules_list.remove('GenerateRegionHistogramsAndParenchymaPhenotypes')
     if 'CMakeFiles' in modules_list:
         modules_list.remove('CMakeFiles')        
-    print 'Number of modules founds ' + str(len(modules_list))
+    print('Number of modules founds ' + str(len(modules_list)))
 
 
     ## SlicerExecutionModel compliant tools that are usually statically built, and don't need the Slicer3 --launcher

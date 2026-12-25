@@ -4,7 +4,7 @@ import numpy as np
 from numpy import linalg as LA
 import pandas as pd
 from optparse import OptionParser
-from scipy.stats import kde
+from scipy.stats import gaussian_kde
 import os.path
 
 import matplotlib.pyplot as plt
@@ -261,7 +261,7 @@ class Bronchiectasis:
         # This is how you can do it using a kde method in scipy
         print ("Number of computing points "+str(len(a_radius)))
         csa_samples = math.pi*(v_radius**2)
-        kcden = kde.gaussian_kde(csa_samples)
+        kcden = gaussian_kde(csa_samples)
         # cden = kcden(csa)
         bden = bden/(float(len(a_radius)))
         cden = cden/(float(len(a_radius)))

@@ -51,39 +51,32 @@ class LabelsReader(object):
             sp_y = seg_header['spacing'][1]
             sp_z = seg_header['spacing'][2]
 
-            or_x = None
-            or_y = None
-            or_z = None
-            for k in seg_header.keys():
-                if 'origin' in k:
-                    or_x = seg_header[k][0]
-                    or_y = seg_header[k][1]
-                    or_z = seg_header[k][2]
-            assert or_x is not None, "Origin not retrieved from header"
+            assert 'space origin' in seg_header, "Origin not retrieved from header"
+            or_x, or_y, or_z = seg_header['space origin']
 
             ilocs_df = \
               pd.DataFrame(columns=['Region', ' Type', \
                                     ' X index', ' Y index', ' Z index'])
-            for i in xrange(0, plocs_df.shape[0]):
-                cip_region = plocs_df.ix[i, 'Region']
-                cip_type = plocs_df.ix[i, ' Type']
-                x_index = np.int((plocs_df.ix[i, ' X point'] - or_x)/sp_x)
-                y_index = np.int((plocs_df.ix[i, ' Y point'] - or_y)/sp_y)
-                z_index = np.int((plocs_df.ix[i, ' Z point'] - or_z)/sp_z)
+            for i in range(0, plocs_df.shape[0]):
+                cip_region = plocs_df.loc[i, 'Region']
+                cip_type = plocs_df.loc[i, ' Type']
+                x_index = int((plocs_df.loc[i, ' X point'] - or_x)/sp_x)
+                y_index = int((plocs_df.loc[i, ' Y point'] - or_y)/sp_y)
+                z_index = int((plocs_df.loc[i, ' Z point'] - or_z)/sp_z)
                 ilocs_df.loc[i] = [cip_region, cip_type, x_index, y_index, z_index]
 
-        for n in xrange(0, ilocs_df.shape[0]):
-            i = ilocs_df.ix[n, ' X index']
-            j = ilocs_df.ix[n, ' Y index']
-            k = ilocs_df.ix[n, ' Z index']
+        for n in range(0, ilocs_df.shape[0]):
+            i = ilocs_df.loc[n, ' X index']
+            j = ilocs_df.loc[n, ' Y index']
+            k = ilocs_df.loc[n, ' Z index']
             seg_value = seg[i, j, k]
 
-            cip_region = ilocs_df.ix[n, 'Region']
-            cip_type = ilocs_df.ix[n, ' Type']
+            cip_region = ilocs_df.loc[n, 'Region']
+            cip_type = ilocs_df.loc[n, ' Type']
 
             index = features_df['patch_label'] == seg_value
-            features_df.ix[index, 'ChestRegion'] = cip_region
-            features_df.ix[index, 'ChestType'] = cip_type
+            features_df.loc[index, 'ChestRegion'] = cip_region
+            features_df.loc[index, 'ChestType'] = cip_type
         
 if __name__ == "__main__":
     desc = """Apply reader labels stored in the region-type locations file to \
@@ -114,8 +107,8 @@ if __name__ == "__main__":
                       help='Region-type locations file containing \
                       reader-assigned labels and corresponding physical point \
                       coordinates. Either an index file or a points file must \
-                      be specified.', dest='ilocs', metavar='<string>', \
-                      default=None)               
+                      be specified.', dest='plocs', metavar='<string>', \
+                      default=None)
     parser.add_option('--labeled',
                       help='File name for output, labeled features file.', \
                       dest='labeled', metavar='<string>', default=None)                                                    
@@ -142,7 +135,7 @@ if __name__ == "__main__":
     if options.ilocs is not None:
         ilocs_df = pd.read_csv(options.ilocs)
     else:
-        plocs_df = pd.read_csv(options.ilocs)
+        plocs_df = pd.read_csv(options.plocs)
 
     print ("Applying reader labels...")
     reader = LabelsReader()

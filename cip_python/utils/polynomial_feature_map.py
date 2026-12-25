@@ -1,4 +1,3 @@
-import pdb
 import math
 import numpy as np
 
@@ -67,12 +66,12 @@ class polynomial_feature_map:
         print("order_index="+str(order_index))
         print("element within order = "+str(index_within_order))
         #now now through a case statement for the established orders and terms
-        if self.list_of_orders[order_index] is 1:
+        if self.list_of_orders[order_index] == 1:
             return self.feature_vectors[element_index]
-        if self.list_of_orders[order_index] is 2:
-            if index_within_order is 0:
+        if self.list_of_orders[order_index] == 2:
+            if index_within_order == 0:
                 return self.feature_vectors[0]*self.feature_vectors[0]
-            if index_within_order is 1:
+            if index_within_order == 1:
                 return self.feature_vectors[0]*self.feature_vectors[1]
-            if index_within_order is 2:
+            if index_within_order == 2:
                 return self.feature_vectors[1]*self.feature_vectors[1]        

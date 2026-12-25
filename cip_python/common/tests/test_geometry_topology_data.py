@@ -10,11 +10,11 @@ def test_geometry_topology_data_schema():
     """ Validate the current sample xml file (Testing/Data/Input/geometryTopologyData.xml) with the current schema
     """
     # Read xml
-    with open(xml_file, 'r+b') as f:
+    with open(xml_file, 'rb') as f:
         xml = f.read()
 
     # Validate schema with lxml
-    with open(xsd_file, 'r+b') as f:
+    with open(xsd_file, 'rb') as f:
         xsd = f.read()
     schema = etree.XMLSchema(etree.XML(xsd))
     xmlparser = etree.XMLParser(schema=schema)
@@ -64,15 +64,15 @@ def test_geometry_topology_data_write_read():
     print ("Temp file created: {}".format(output_file))
 
     # Compare XML output with the example file
-    with open(xml_file, 'r+b') as f:
+    with open(xml_file, 'rb') as f:
         expected_output = f.read()
 
-    with open(output_file, 'r+b') as f:
+    with open(output_file, 'rb') as f:
         generated_output = f.read()
 
     # Remove \r to avoid platform compatibility issues
-    expected_output = expected_output.replace('\r', '')
-    generated_output = generated_output.replace('\r', '')
+    expected_output = expected_output.replace(b'\r', b'')
+    generated_output = generated_output.replace(b'\r', b'')
 
     assert generated_output == expected_output
 
@@ -80,7 +80,7 @@ def test_geometry_topology_data_write_read():
     os.remove(output_file)
 
     # Validate schema with lxml
-    with open(xsd_file, 'r+b') as f:
+    with open(xsd_file, 'rb') as f:
         xsd = f.read()
     schema = etree.XMLSchema(etree.XML(xsd))
     xmlparser = etree.XMLParser(schema=schema)

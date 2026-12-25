@@ -120,7 +120,7 @@ class MultiResAirwayParticles(ChestParticles):
         print ("finished probing\n")
         print ("about to save to vtk\n")
         self.save_vtk(merged_particles)
-        print ("finished saving\#####n")
+        print (r"finished saving\#####n")
   
         #Clean tmp Directory
         self.clean_tmp_dir()

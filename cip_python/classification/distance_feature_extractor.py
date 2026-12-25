@@ -111,7 +111,7 @@ class DistanceFeatureExtractor:
         new_df['patch_label'] = patch_labels_for_df  
         new_df = new_df.astype(np.float64)                                      
 
-        new_df.ix[new_df['patch_label'] == patch_labels_for_df, \
+        new_df.loc[new_df['patch_label'] == patch_labels_for_df, \
             self.distance_feature_name] = in_data                                
         
         if self.df_ is not None:        
@@ -146,7 +146,7 @@ class DistanceFeatureExtractor:
         unique_patch_labels = np.unique(patch_labels[:])
         unique_patch_labels_positive = unique_patch_labels[unique_patch_labels>0]
 
-        patch_center_temp = ndimage.measurements.center_of_mass(patch_labels, \
+        patch_center_temp = ndimage.center_of_mass(patch_labels, \
             patch_labels.astype(np.int32), unique_patch_labels_positive)
             
         # Figure out the number of rows required
@@ -155,7 +155,7 @@ class DistanceFeatureExtractor:
             inc2=0
             p_labels_for_df = np.zeros(np.shape(unique_patch_labels_positive))
             for p_label in unique_patch_labels_positive:
-                patch_center = map(int, patch_center_temp[inc2])
+                patch_center = [int(x) for x in patch_center_temp[inc2]]
                 inc2 = inc2+1
                 xmin = max(patch_center[0]-self.x_half_length,0)
                 xmax =  min(patch_center[0]+self.x_half_length+1,np.shape(lm)[0])
@@ -183,11 +183,11 @@ class DistanceFeatureExtractor:
         distance_patch_labels = np.zeros( np.shape(p_labels_for_df)[0], dtype = int)
         
         for p_label in unique_patch_labels_positive:
-                tic = time.clock() 
+                tic = time.perf_counter() 
                 # extract the lung area from the CT for the patch
                 #patch_distances = distance_image[patch_labels==p_label] 
                    
-                patch_center = map(int, patch_center_temp[inc])
+                patch_center = [int(x) for x in patch_center_temp[inc]]
                 
                 xmin = max(patch_center[0]-self.x_half_length,0)
                 xmax =  min(patch_center[0]+self.x_half_length+1,np.shape(distance_image)[0])
@@ -207,7 +207,7 @@ class DistanceFeatureExtractor:
                 if (np.shape(patch_distances)[0] > 1):
                     # linearize features
                     distance_vector = np.array(patch_distances.ravel()).T
-                    tic = time.clock() 
+                    tic = time.perf_counter() 
                     #inc = inc+1
                     # compute the average distance
                     mean_dist = np.mean(distance_vector) 
@@ -217,7 +217,7 @@ class DistanceFeatureExtractor:
                     inc2 = inc2+1  
 
                 inc = inc+1 
-                toc = time.clock() 
+                toc = time.perf_counter() 
  
                 if np.mod(inc,100) ==0:
                     print("distance "+str(inc)+ " time = "+str(toc-tic))      
@@ -305,8 +305,8 @@ if __name__ == "__main__":
         pair = [options.pair.split(',')[0],options.pair.split(',')[1] ]
 
     print ("Computing distance features...")
-    dist_extractor = DistanceFeatureExtractor(options.chest_region, \
-        options.chest_type, pair, init_df)                 
+    dist_extractor = DistanceFeatureExtractor(chest_region=options.chest_region, \
+        chest_type=options.chest_type, pair=pair, in_df=init_df)
     dist_extractor.fit(distance_map, lm, in_patches)
 
     if options.out_csv is not None:

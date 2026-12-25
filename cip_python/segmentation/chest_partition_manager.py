@@ -1,6 +1,5 @@
 import numpy as np
-import pdb
-import scipy.ndimage.morphology as scimorph
+import scipy.ndimage as scimorph
 
 class ChestPartitionRegionConventions:
     """ Class defining chest partition conventions. For now a simple class where a list

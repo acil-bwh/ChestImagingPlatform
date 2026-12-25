@@ -4,7 +4,7 @@ import nrrd
 from cip_python.segmentation import register_tobase_get_closest
 from cip_python.segmentation import compute_dice_similarity_from_filenames
 from cip_python.segmentation import construct_probabilistic_atlas
-# from .utils import getClosestCases
+from cip_python.utils import getClosestCases
 
 def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_filenames,\
     training_labelmap_filenames, base_case_ct_filenames, base_case_labelmap_filenames,\
@@ -50,7 +50,7 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
     for path_name in toolsPaths:
         path[path_name]=os.environ.get(path_name,False)
         if path[path_name] == False:
-            print path_name + " environment variable is not set"
+            print(path_name + " environment variable is not set")
             sys.exit()
             
     prior_atlas = dict()
@@ -78,7 +78,7 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
         testing_ct_filename, base_case_ct_filenames, base_case_labelmap_filenames, \
         test_case_transfo_dir, True)
         
-    print("the closest base case is : "+closest_base_ct+ " " + close_base_tfm)
+    print(("the closest base case is : "+closest_base_ct+ " " + close_base_tfm))
     
     base_case_key = closest_base_ct.split("/")[-1].split(".")[0].rstrip("\n")
     
@@ -88,7 +88,7 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
     
     for class_index in pec_classes: 
         
-        print("constucting atlas for "+ class_index)
+        print(("constucting atlas for "+ class_index))
         """
         For each class, find the most similar cases by computing similarity.
         Files required : full path ct slices of all training data, full path masks of all training data (to be 
@@ -100,7 +100,7 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
     
         closest_cases  = getClosestCases(training_labelmap_filenames, \
             training_similarity_files, "dice", num_closest_cases, threshold_value_for_similarity)  
-        num_closest_cases_nonzero = np.shape(filter(None, closest_cases[0]))[0]
+        num_closest_cases_nonzero = len([c for c in closest_cases[0] if c])
 
         closest_cases_tfms = [""]*num_closest_cases_nonzero
         for i in range(0,num_closest_cases_nonzero):
@@ -173,13 +173,14 @@ def compute_atlas_from_labelfiles(input_vol, testing_ct_filename, training_ct_fi
 
 
     #normalise weights so that they sum to 1
-    closest_similarity_values_float = np.array(map(float, \
-        closest_similarity_values))/np.sum(np.array(map(float, \
-        closest_similarity_values)))
+    closest_similarity_values_float = np.array(closest_similarity_values, \
+        dtype=float)
+    closest_similarity_values_float = closest_similarity_values_float/ \
+        np.sum(closest_similarity_values_float)
                 
     for class_index in pec_classes:
          prior_atlas[class_index] = construct_probabilistic_atlas(closest_label_maps[class_index], \
-            True, np.array(map(float, closest_similarity_values_float)), None)
+            True, closest_similarity_values_float, None)
 
     """
     return atlases

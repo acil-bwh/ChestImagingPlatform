@@ -97,7 +97,7 @@ def main():
     assert isfile(options.l3), 'L3 file does not exist'
     assert isfile(options.mask), 'Mask file does not exist'
 
-    print options.l1
+    print(options.l1)
     if (options.l1 is not None) and (options.l2 is not None) and (options.l3 is not None):
 
         #Read data

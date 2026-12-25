@@ -52,7 +52,7 @@ def remap_lm(lm, region_maps=None, type_maps=None, pair_maps=None):
 
     c = ChestConventions()
     if region_maps is not None:
-        for m in xrange(0, len(region_maps)):
+        for m in range(0, len(region_maps)):
             assert len(region_maps[m]) == 2, "Mapping not understood"
             mask = \
                 parser.get_mask(chest_region=\
@@ -61,7 +61,7 @@ def remap_lm(lm, region_maps=None, type_maps=None, pair_maps=None):
                 c.GetChestRegionValueFromName(region_maps[m][1])
 
     if type_maps is not None:
-        for m in xrange(0, len(type_maps)):
+        for m in range(0, len(type_maps)):
             assert len(type_maps[m]) == 2, "Mapping not understood"
             mask = \
                 parser.get_mask(chest_type=\
@@ -70,7 +70,7 @@ def remap_lm(lm, region_maps=None, type_maps=None, pair_maps=None):
                 c.GetChestTypeValueFromName(type_maps[m][1])
 
     if pair_maps is not None:
-        for m in xrange(0, len(pair_maps)):
+        for m in range(0, len(pair_maps)):
             assert len(pair_maps[m]) == 2, "Mapping not understood"
             assert len(pair_maps[m][0]) == 2, "Mapping not understood"
             assert len(pair_maps[m][1]) == 2, "Mapping not understood"            

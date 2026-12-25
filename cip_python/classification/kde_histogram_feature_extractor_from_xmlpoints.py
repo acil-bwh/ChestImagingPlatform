@@ -133,9 +133,9 @@ class kdeHistExtractorFromXML:
         inc = 1
         for the_point in my_geometry_data.points : 
             index = self.df_['patch_label'] == inc          
-            self.df_.ix[index, 'ChestRegion'] = regions[inc]
+            self.df_.loc[index, 'ChestRegion'] = regions[inc]
                 #mychestConvenstion.GetChestRegionName(the_point.chest_region)
-            self.df_.ix[index, 'ChestType'] = \
+            self.df_.loc[index, 'ChestType'] = \
                 mychestConvenstion.GetChestTypeName(the_point.chest_type)
             inc = inc+1
 
@@ -190,7 +190,7 @@ if __name__ == "__main__":
     else:
          lm = np.ones(np.shape(ct))   
 
-    with open(options.in_xml, 'r+b') as f:
+    with open(options.in_xml, 'rb') as f:
         xml_data = f.read()
     print ("Compute histogram features...")
     kde_feature_extractor = kdeHistExtractorFromXML(lower_limit=np.int16(options.lower_limit), \

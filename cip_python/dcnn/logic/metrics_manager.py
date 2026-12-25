@@ -26,7 +26,7 @@ class MetricsManager(object):
         if metric_name not in metrics:
             raise Exception("Metric '{}' not found".format(metric_name))
         metric = metrics[metric_name]
-        param_names = inspect.getargspec(metric).args
+        param_names = inspect.getfullargspec(metric).args
         try:
             if param_names != ['cls', 'y_true', 'y_pred']:
                 # Parametric metric. Return a call to the function with all the positional and named parameters

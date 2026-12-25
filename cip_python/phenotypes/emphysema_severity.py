@@ -1,5 +1,4 @@
 import numpy as np
-import pdb
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
@@ -155,7 +154,6 @@ class EmphysemaSeverityIndex:
         if model_ref is None:
             if np.mean(ldacc[cidxpca==0,0]) > \
               np.mean(ldacc[cidxpca==nClusters,0]):
-                pdb.set_trace()
                 ldacc[:,0]=-ldacc[:,0]
                 model['flip']=-1
             else:
@@ -492,22 +490,22 @@ class EmphysemaSeverityIndex:
                       node_in_level - 1
                     current_ST = current_node_number
                     ST_to_split = \
-                      int(np.floor((np.float(current_ST) + 1.0)/2.0)) - 1
+                      int(np.floor((float(current_ST) + 1.0)/2.0)) - 1
                     st_inclusion = np.ones(np.shape(ST[0])[0])
 
                     # not counting root node, root node is 0
                     for current_split_level in range(level_num, 0, -1):
                         # to the left -> I am an uppser split -> set lower
                         # split to 0
-                        if ((np.float(current_ST+1)/\
-                             np.float(ST_to_split+1)) == 2):
+                        if ((float(current_ST+1)/\
+                             float(ST_to_split+1)) == 2):
                             st_inclusion[ST[ST_to_split][:,1]<0] = 0
                         else:
                             st_inclusion[ST[ST_to_split][:,1]>0] = 0
 
                         current_ST = ST_to_split;
                         ST_to_split = \
-                          int(np.floor((np.float(current_ST)+1.0)/2.0)) - 1
+                          int(np.floor((float(current_ST)+1.0)/2.0)) - 1
                         
                     # Extract ST data based on the final inclusion values
                     ttfinal = st_inclusion>0 
@@ -530,18 +528,16 @@ class EmphysemaSeverityIndex:
             
 if __name__ == "__main__":  
     from argparse import ArgumentParser
-    import os
+    from cip_python.common import Paths
     desc = """Computes the emphysema severity index. Training data with
     features consisting on 6 emphysema subtype (N, LH_PS, LH_PL, LH_CL1,
     LH_CL2, LH_CL3) are used in order to define either 1 or multiple paths (4
     to be specific)."""
     
-    test_dataset = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-        '../../Resources/EmphysemaSeverity/\
-    Testing_emphysemaClassificationPhenotypes.csv')
-    training_dataset = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-        '../../Resources/EmphysemaSeverity/\
-    Training_emphysemaClassificationPhenotypes.csv')    
+    test_dataset = Paths.resources_file_path(
+        'EmphysemaSeverity/Testing_emphysemaClassificationPhenotypes.csv')
+    training_dataset = Paths.resources_file_path(
+        'EmphysemaSeverity/Training_emphysemaClassificationPhenotypes.csv')    
     
     parser = ArgumentParser(description=desc)
     parser.add_argument('-i', help='Input features file with the existing \

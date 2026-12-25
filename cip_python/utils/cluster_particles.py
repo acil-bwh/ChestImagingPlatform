@@ -10,16 +10,6 @@ from vtk.util.numpy_support import vtk_to_numpy
 from vtk.util.numpy_support import numpy_to_vtk
 from vtk.util.numpy_support import numpy_to_vtkIdTypeArray
 
-import matplotlib.pyplot as plt
-
-# NOTE: backward compatibility Python 2
-try:
-    # Python 2
-    xrange
-except NameError:
-    # Python 3
-    xrange = range
-
 
 class ClusterParticles:
 
@@ -73,13 +63,15 @@ class ClusterParticles:
             labels = sc.labels_
             core_samples = np.zeros(
                 [self._number_of_clusters, features.shape[1]])
-            for ii in self._number_of_clusters:
-                core_samples[ii, :] = np.means(features[labels, :], axis=0)
+            for ii in range(self._number_of_clusters):
+                core_samples[ii, :] = np.mean(features[labels == ii, :], axis=0)
 
         unique_labels = set(labels)
         self._labels = labels
         self._centroids = core_samples
         self._unique_labels = unique_labels
+
+        import matplotlib.pyplot as plt
 
         fig = plt.figure()
         ax = fig.add_subplot(111)
@@ -117,7 +109,7 @@ class ClusterParticles:
         s_p = points[ids, :]
         s_points.SetNumberOfPoints(s_p.shape[0])
         cell_arr.SetNumberOfCells(s_p.shape[0])
-        for kk in xrange(s_p.shape[0]):
+        for kk in range(s_p.shape[0]):
             s_points.SetPoint(kk, s_p[kk, 0], s_p[kk, 1], s_p[kk, 2])
             cell_arr.InsertNextCell(1)
             cell_arr.InsertCellPoint(kk)
@@ -130,7 +122,7 @@ class ClusterParticles:
             [self._in_vtk.GetPointData(),
              self._in_vtk.GetFieldData()],
             [data.GetPointData(), data.GetFieldData()]):
-            for k in xrange(pd.GetNumberOfArrays()):
+            for k in range(pd.GetNumberOfArrays()):
                 arr = vtk_to_numpy(pd.GetArray(pd.GetArrayName(k)))
                 if arr.shape[0] < len(ids):
                     # Transfer directly without masking with sids
@@ -267,7 +259,7 @@ class LobeParticleLabeling():
             n_p = self._out_vtk[tag].GetNumberOfPoints()
             chest_region_arr.SetNumberOfTuples(n_p)
             chest_type_arr.SetNumberOfTuples(n_p)
-            for ii in xrange(self._out_vtk[tag].GetNumberOfPoints()):
+            for ii in range(self._out_vtk[tag].GetNumberOfPoints()):
                 chest_region_arr.SetValue(ii, cr)
                 chest_type_arr.SetValue(ii, ct)
             self._out_vtk[tag].GetPointData().AddArray(chest_region_arr)
@@ -352,7 +344,7 @@ class LeftRightParticleLabeling():
             n_p = self._out_vtk[tag].GetNumberOfPoints()
             chest_region_arr.SetNumberOfTuples(n_p)
             chest_type_arr.SetNumberOfTuples(n_p)
-            for ii in xrange(self._out_vtk[tag].GetNumberOfPoints()):
+            for ii in range(self._out_vtk[tag].GetNumberOfPoints()):
                 chest_region_arr.SetValue(ii, cr)
                 chest_type_arr.SetValue(ii, ct)
             self._out_vtk[tag].GetPointData().AddArray(chest_region_arr)
@@ -449,7 +441,7 @@ if __name__ == "__main__":
         cluster = ClusterParticles(input, output_collection)
         cluster._method = 'DBSCAN'
         cluster.execute()
-        for k in xrange(output_collection.GetNumberOfItems()):
+        for k in range(output_collection.GetNumberOfItems()):
             writer = vtk.vtkPolyDataWriter()
             writer.SetInputData(output_collection.GetItemAsObject(k))
             writer.SetFileName(op.output_prefix + '_cluster%03d%s' %

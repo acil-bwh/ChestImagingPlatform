@@ -2,7 +2,7 @@ import tensorflow.keras.optimizers as optimizers
 from tensorflow.keras.models import Model, Sequential
 from tensorflow.keras.layers import Input, Dense
 
-import cip_python.dcnn.example.utils.custom_metrics as custom_metrics
+import cip_python.dcnn.example.dcnn_airway_flow.utils.custom_metrics as custom_metrics
 
 
 class AirwayFlowNeuralNetwork:

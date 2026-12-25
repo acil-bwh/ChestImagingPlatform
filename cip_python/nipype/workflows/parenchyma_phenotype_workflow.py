@@ -12,7 +12,6 @@ import nipype.interfaces.utility as util     # utility
 import nipype.interfaces.io as nio           # Data i/o
 from nipype import config, logging
 #from cip_workflow import CIPWorkflow
-import pdb
 import nipype.interfaces.utility as niu
 from optparse import OptionParser
                                

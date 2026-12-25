@@ -1,4 +1,3 @@
-import os
 from optparse import OptionParser
 
 import pandas as pd
@@ -26,15 +25,13 @@ class ReadGeometryTopologyPointWriteDataFrame:
         self.df_ = pd.DataFrame(columns=cols)
         
     def execute(self):
-        with open(self.in_file_name, 'r+b') as f:
+        with open(self.in_file_name, 'rb') as f:
             xml = f.read()
             
         # Validate schema with lxml
-        this_dir = os.path.dirname(os.path.realpath(__file__))
-        xsd_file = os.path.abspath(os.path.join(this_dir, "..", "..", \
-            "Resources", "Schemas", "GeometryTopologyData.xsd"))
+        xsd_file = common.Paths.resources_file_path("Schemas/GeometryTopologyData.xsd")
 
-        with open(xsd_file, 'r+b') as f:
+        with open(xsd_file, 'rb') as f:
             xsd = f.read()
         schema = etree.XMLSchema(etree.XML(xsd))
         xmlparser = etree.XMLParser(schema=schema)
@@ -43,6 +40,7 @@ class ReadGeometryTopologyPointWriteDataFrame:
         my_geometry_data = common.GeometryTopologyData.from_xml(xml)
 
         c = common.ChestConventions()
+        rows = []
         for the_point in my_geometry_data.points:
             tmp = dict()
             tmp['Region'] = c.GetChestRegionName(the_point.chest_region)
@@ -58,7 +56,10 @@ class ReadGeometryTopologyPointWriteDataFrame:
 
             #feature_type = c.GetImageFeatureName(the_point.feature_type)
             #print(feature_type)
-            self.df_ = self.df_.append(tmp, ignore_index=True)
+            rows.append(tmp)
+
+        if len(rows) > 0:
+            self.df_ = pd.DataFrame(rows, columns=self.df_.columns)
 
 if __name__ == "__main__":
     desc = """Generates a csv file with region and type points from 

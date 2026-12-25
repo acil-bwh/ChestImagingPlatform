@@ -55,7 +55,6 @@ class Patcher(object):
         bounds = [int(xmin),int(xmax),int(ymin),int(ymax),int(zmin),int(zmax)]
 
         #if (ymax<ymin):#( ((xmax-xmin)>31) or ((ymax-ymin)>31)  or ((zmax-zmin)>31) ):
-        #    pdb.set_trace()
         return bounds
 
     @staticmethod

@@ -3,7 +3,6 @@ import pandas as pd
 import nrrd
 from cip_python.segmentation.rind_core_partition import RindCorePartition
 import numpy as np
-import pdb
 from cip_python.input_output.image_reader_writer import ImageReaderWriter
 from cip_python.segmentation.chest_partition_manager import ChestPartitionManager
 from cip_python.segmentation.chest_partition_manager import ChestPartitionRegionConventions

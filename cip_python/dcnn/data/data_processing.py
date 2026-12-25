@@ -3,9 +3,8 @@ import vtk
 import numpy as np
 import SimpleITK as sitk
 from PIL import Image
-from scipy.ndimage.filters import gaussian_filter
-from scipy.ndimage.interpolation import map_coordinates
-import scipy.ndimage.interpolation as scipy_interpolation
+from scipy.ndimage import gaussian_filter, map_coordinates
+import scipy.ndimage as scipy_interpolation
 
 
 class DataProcessing(object):
@@ -520,7 +519,7 @@ class DataProcessing(object):
             matrix.append([p1[0], p1[1], 1, 0, 0, 0, -p2[0] * p1[0], -p2[0] * p1[1]])
             matrix.append([0, 0, 0, p1[0], p1[1], 1, -p2[1] * p1[0], -p2[1] * p1[1]])
 
-        A = np.matrix(matrix, dtype=np.float)
+        A = np.matrix(matrix, dtype=float)
         B = np.array(original_plane).reshape(8)
 
         perspective_skew_coefficients_matrix = np.dot(np.linalg.pinv(A), B)

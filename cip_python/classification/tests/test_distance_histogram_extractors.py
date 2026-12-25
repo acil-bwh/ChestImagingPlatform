@@ -36,37 +36,37 @@ def test_execute():
                                         x_extent=2, y_extent = 2, z_extent = 1)
     dist_extractor2.fit(dist_map, lm, patches)    
     
-    assert dist_extractor2.df_.ix[0, 'patch_label'] == 1, \
+    assert dist_extractor2.df_.loc[0, 'patch_label'] == 1, \
       "patch_label not as expected"
-    assert dist_extractor2.df_.ix[0, 'ChestRegion'] == 'UndefinedRegion', \
+    assert dist_extractor2.df_.loc[0, 'ChestRegion'] == 'UndefinedRegion', \
       "ChestRegion not as expected"
-    assert dist_extractor2.df_.ix[0, 'ChestType'] == 'UndefinedType', \
+    assert dist_extractor2.df_.loc[0, 'ChestType'] == 'UndefinedType', \
       "ChestType not as expected"
-    assert dist_extractor2.df_.ix[0, 'WholeLungDistance'] ==  2.5, \
+    assert dist_extractor2.df_.loc[0, 'WholeLungDistance'] ==  2.5, \
       "WholeLungDistance not as expected"
-    assert dist_extractor2.df_.ix[0, 'hu5'] == 0.23255479542667767, \
+    assert np.isclose(dist_extractor2.df_.loc[0, 'hu5'], 0.23255479542667767, rtol=1e-6), \
       "hu5 not as expected"
-    assert dist_extractor2.df_.ix[0, 'hu6'] == 0.25565358411460765, \
+    assert np.isclose(dist_extractor2.df_.loc[0, 'hu6'], 0.25565358411460765, rtol=1e-6), \
       "hu6 not as expected"
-    assert dist_extractor2.df_.ix[0, 'hu7'] == 0.25565358411460765, \
+    assert np.isclose(dist_extractor2.df_.loc[0, 'hu7'], 0.25565358411460765, rtol=1e-6), \
       "hu7 not as expected"
-    assert dist_extractor2.df_.ix[0, 'hu8'] == 0.23255479542667767, \
+    assert np.isclose(dist_extractor2.df_.loc[0, 'hu8'], 0.23255479542667767, rtol=1e-6), \
       "hu8 not as expected"
 
-    assert hist_extractor2.df_.ix[0, 'patch_label'] == 1, \
+    assert hist_extractor2.df_.loc[0, 'patch_label'] == 1, \
       "patch_label not as expected"
-    assert hist_extractor2.df_.ix[0, 'ChestRegion'] == 'UndefinedRegion', \
+    assert hist_extractor2.df_.loc[0, 'ChestRegion'] == 'UndefinedRegion', \
       "ChestRegion not as expected"
-    assert hist_extractor2.df_.ix[0, 'ChestType'] == 'UndefinedType', \
+    assert hist_extractor2.df_.loc[0, 'ChestType'] == 'UndefinedType', \
       "ChestType not as expected"
-    assert hist_extractor2.df_.ix[0, 'WholeLungDistance'] ==  2.5, \
+    assert hist_extractor2.df_.loc[0, 'WholeLungDistance'] ==  2.5, \
       "WholeLungDistance not as expected"
-    assert hist_extractor2.df_.ix[0, 'hu5'] == 0.23255479542667767, \
+    assert np.isclose(hist_extractor2.df_.loc[0, 'hu5'], 0.23255479542667767, rtol=1e-6), \
       "hu5 not as expected"
-    assert hist_extractor2.df_.ix[0, 'hu6'] == 0.25565358411460765, \
+    assert np.isclose(hist_extractor2.df_.loc[0, 'hu6'], 0.25565358411460765, rtol=1e-6), \
       "hu6 not as expected"
-    assert hist_extractor2.df_.ix[0, 'hu7'] == 0.25565358411460765, \
+    assert np.isclose(hist_extractor2.df_.loc[0, 'hu7'], 0.25565358411460765, rtol=1e-6), \
       "hu7 not as expected"
-    assert hist_extractor2.df_.ix[0, 'hu8'] == 0.23255479542667767, \
+    assert np.isclose(hist_extractor2.df_.loc[0, 'hu8'], 0.23255479542667767, rtol=1e-6), \
       "hu8 not as expected"      
 

@@ -25,7 +25,7 @@ class Extract2DPatchesFromParticles:
         res.SetAxisMagnificationFactor(2, factor[2])
         res.SetInputData(ct_image)
         res.Update()
-        print "resampling"
+        print("resampling")
         resampled_ct_image = res.GetOutput()
 
         patches_ = list()
@@ -120,11 +120,11 @@ class Extract2DPatchesFromParticles:
 
         sitktype = img.GetPixelID()
         vtktype  = pixelmap[sitktype]
-        print size
-        print origin
-        print spacing
+        print(size)
+        print(origin)
+        print(spacing)
         ncomp    = img.GetNumberOfComponentsPerPixel()
-        print ncomp
+        print(ncomp)
 
         # there doesn't seem to be a way to specify the image orientation in VTK
 
@@ -136,9 +136,9 @@ class Extract2DPatchesFromParticles:
         #import pylab
         #i2 = reshape(i2, size)
 
-        i2_string = i2.tostring()
+        i2_string = i2.tobytes()
 
-        print len(i2_string)
+        print(len(i2_string))
         # send the numpy array to VTK with a vtkImageImport object
         dataImporter = vtk.vtkImageImport()
         dataImporter.SetDataScalarType(vtktype)
@@ -167,9 +167,9 @@ class Extract2DPatchesFromParticles:
         #
 
 
-        print "Updating importer"
+        print("Updating importer")
         dataImporter.Update()
-        print "Done importer"
+        print("Done importer")
 
         vtk_image = dataImporter.GetOutput()
         return vtk_image

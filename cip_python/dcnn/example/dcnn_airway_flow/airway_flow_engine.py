@@ -8,19 +8,17 @@ import time
 from sklearn.model_selection import train_test_split
 
 import tensorflow.keras.backend as K
-from tensorflow.keras.models import load_model, Sequential
+from tensorflow.keras.models import load_model, Model, Sequential
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
-from tensorflow.keras.wrappers.scikit_learn import KerasRegressor
-from tensorflow.keras.models import Model, Sequential
 from tensorflow.keras.layers import Input, Dense
 import tensorflow.keras.optimizers as optimizers
 
 if K.backend() == "tensorflow":
     import tensorflow as tf
 
-from cip_python.dcnn.example.airway_flow_neural_network import AirwayFlowNeuralNetwork, NetworkParameters
-from cip_python.dcnn.example.airway_flow_generator import AirwayFlowDataGenerator
-import cip_python.dcnn.example.utils.custom_metrics as cm
+from cip_python.dcnn.example.dcnn_airway_flow.airway_flow_neural_network import AirwayFlowNeuralNetwork, NetworkParameters
+from cip_python.dcnn.example.dcnn_airway_flow.airway_flow_generator import AirwayFlowDataGenerator
+import cip_python.dcnn.example.dcnn_airway_flow.utils.custom_metrics as cm
 
 from sklearn.model_selection import GridSearchCV
 
@@ -247,6 +245,11 @@ class Engine(object):
         :param save_arch:
         :return:
         """
+        try:
+            from tensorflow.keras.wrappers.scikit_learn import KerasRegressor
+        except ImportError:
+            raise ImportError("The cross validation of this example needs TensorFlow 2.11 or older")
+
         print ('Cross validation...')
 
         all_input, all_outputs = self.load_dataset(train_dataset)
@@ -513,5 +516,5 @@ class Engine(object):
         return (2.0 * ss_xy) / (ss_x + ss_y + (x_mean - y_mean) ** 2)
 
     def corr_coefficient(self, data1, data2):
-        from scipy.stats.stats import pearsonr
+        from scipy.stats import pearsonr
         return pearsonr(data1, data2)

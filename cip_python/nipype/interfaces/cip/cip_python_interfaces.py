@@ -1,4 +1,4 @@
-import os, sys, nrrd, tempfile, shutil, vtk, nrrd, pdb
+import os, sys, nrrd, tempfile, shutil, vtk
 import nibabel as nb
 import numpy as np
 from nipype.interfaces.base import BaseInterface, \
@@ -118,7 +118,7 @@ class parenchyma_phenotypes(BaseInterface):
             tmp = pairs.split(',')
             assert len(tmp)%2 == 0, 'Specified pairs not understood'
             pairs = []
-            for i in xrange(0, len(tmp)/2):
+            for i in range(0, len(tmp)//2):
                 pairs.append([tmp[2*i], tmp[2*i+1]])
         pheno_names = None
         if self.inputs.pheno_names is not None:
@@ -334,7 +334,6 @@ class nhdr_handler(BaseInterface):
             
         outputs["out_nhdr"] = os.path.abspath(self.inputs.case_id+suffix+".nhdr")  
         outputs["out_rawgz"] = os.path.abspath(self.inputs.case_id+suffix+'.raw.gz')     
-        #pdb.set_trace()
         return outputs
 
 

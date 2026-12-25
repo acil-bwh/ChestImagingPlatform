@@ -319,7 +319,7 @@ class VesselParticlesPipeline:
                 
                 #Adjust default irad param to accomodate different scales. Those params were optimized for a nominal resolution of 0.625 mm
                 adjust_irad_factor=0.625/self._voxel_size
-                if adjust_irad_factor is not 1.0:
+                if adjust_irad_factor != 1.0:
                     phase_irads=particlesGenerator._phase_irads
                     new_phase_irads=list()
                     for val in phase_irads:

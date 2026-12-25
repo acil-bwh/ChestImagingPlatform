@@ -78,8 +78,8 @@ def compute_edge_mask(input_mask_name, output_mask_name):
 
     #make the number of iterations proportional to the size of the pecs
     
-    dilated_mask = np.array(ndimage.binary_dilation(mask_data, iterations = 10)).astype(np.int) 
-    erdoded_mask = np.array(ndimage.binary_erosion(mask_data, iterations = 5)).astype(np.int) 
+    dilated_mask = np.array(ndimage.binary_dilation(mask_data, iterations = 10)).astype(int) 
+    erdoded_mask = np.array(ndimage.binary_erosion(mask_data, iterations = 5)).astype(int) 
     
     final_array = np.zeros_like(mask_data)
     final_array = np.bitwise_and(dilated_mask, -erdoded_mask+1)
@@ -153,7 +153,7 @@ def compute_image_similarity(fixed_image, registered_moving_image, image_feature
     #mask_data2 = np.zeros_like(mask_data)       
     nrrd.write(mask_for_similarity, mask_data)
 
-    if image_feature is "intensity":
+    if image_feature == "intensity":
         print("Computing similarity based on intensities");
         moving_image_forsimilarity = registered_moving_image
         fixed_image_forsimilarity = fixed_image
@@ -164,13 +164,13 @@ def compute_image_similarity(fixed_image, registered_moving_image, image_feature
             blur_image(registered_moving_image, the_smoothing_param, moving_image_forsimilarity) 
         compute_simple_mask(mask_for_similarity, mask_for_similarity)
 
-    elif image_feature is "gradient":
+    elif image_feature == "gradient":
         print("Computing similarity based on gradient");
         fixed_image_forsimilarity = moving_id+"_fixed_image_gradient.nrrd"
         moving_image_forsimilarity = moving_id+"_moving_image_gradient.nrrd"
         compute_image_gradient(fixed_image, fixed_image_forsimilarity)
         compute_image_gradient(registered_moving_image, moving_image_forsimilarity)
-    elif image_feature is "intensity_around_edge":
+    elif image_feature == "intensity_around_edge":
         print("Computing similarity based on intensities around the edge of the pec");
         try:
             len(registered_mask)        
@@ -185,7 +185,7 @@ def compute_image_similarity(fixed_image, registered_moving_image, image_feature
             blur_image(registered_moving_image, the_smoothing_param, moving_image_forsimilarity) 
                
         compute_edge_mask(mask_for_similarity, mask_for_similarity)        
-    elif image_feature is "gradient_around_edge":
+    elif image_feature == "gradient_around_edge":
         print("Computing similarity based on gradient around the edge of the pec");
         try:
             len(registered_mask)        
@@ -199,7 +199,7 @@ def compute_image_similarity(fixed_image, registered_moving_image, image_feature
         
         
         compute_edge_mask(mask_for_similarity, mask_for_similarity)       
-    elif image_feature is "smoothed_gradient_around_edge":
+    elif image_feature == "smoothed_gradient_around_edge":
         print("Computing similarity based on blurred gradient around the edge of the pec");
         try:
             len(registered_mask)        

@@ -5,10 +5,9 @@ from cip_python.utils import RegionTypeParser
 import matplotlib.cm as cm
 from matplotlib.gridspec import GridSpec
 from cip_python.common import ChestConventions
-import scipy
+import scipy.ndimage
 import matplotlib.pyplot as plt
 from matplotlib import colors
-import pdb
 
 import matplotlib
 matplotlib.use('Agg')
@@ -270,8 +269,6 @@ class QcColorConventionsManager:
                     print(the_type)
                     print(region)
                 if((region,the_type) in QcColorConventionsManager.qc_region_type_color_mapping.keys()):
-                    #import pdb
-                    #pdb.set_trace()
                     the_colortemp= np.array(QcColorConventionsManager.qc_region_type_color_mapping[(region,the_type)])  
                 else:
                     the_colortemp= (np.array(QcColorConventionsManager.qc_color_mapping[region])+np.array(QcColorConventionsManager.qc_type_color_mapping[the_type]))/2
@@ -318,10 +315,10 @@ class ImageOverlay:
             rotated_image_temp = np.fliplr(\
                 image)
                 
-            rotated_image=scipy.ndimage.interpolation.rotate(\
+            rotated_image=scipy.ndimage.rotate(\
                 rotated_image_temp, 90.0)
         else:
-            rotated_image=scipy.ndimage.interpolation.rotate(\
+            rotated_image=scipy.ndimage.rotate(\
                 image, 90.0)
                                    
         return rotated_image
@@ -331,10 +328,10 @@ class ImageOverlay:
             rotated_image_temp=np.fliplr(\
                 image)
                 
-            rotated_image=scipy.ndimage.interpolation.rotate(\
+            rotated_image=scipy.ndimage.rotate(\
                 rotated_image_temp, 90.0, prefilter=False,  order=0)               
         else:
-            rotated_image=scipy.ndimage.interpolation.rotate(\
+            rotated_image=scipy.ndimage.rotate(\
                 image, 90.0, prefilter=False,  order=0)
                                    
         return rotated_image
@@ -449,8 +446,6 @@ class ImageOverlay:
         
         """ Exract the list of overlays """
         list_of_cts = []
-        import pdb
-        #pdb.set_trace()
         for i in range(0,num_overlays):
             ct_patch1 = np.squeeze(in_ct1[bounds_list[i][0]:bounds_list[i][1],bounds_list[i][2]:bounds_list[i][3],\
                 bounds_list[i][4]:bounds_list[i][5]]).astype(float)
@@ -527,7 +522,6 @@ class ImageOverlay:
     
         bounds_list = self.get_overlay_bounds_from_volume_bounds(bounds_ct, bounds_lm, num_overlays, axis)                                    
 
-        #pdb.set_trace()
         """ Exract the list of overlays """
         list_of_cts = []
         list_of_labelmaps = []
@@ -613,16 +607,12 @@ class Montage:
                         from PIL import Image
                         im1 = Image.new("RGB", [im_shape[1],im_shape[0]], "black")
                         im2 = Image.new("RGB", [im_shape[1],im_shape[0]], "black")
-                        import pdb
-                        #pdb.set_trace()
                         #im1 = Image.fromarray(np.uint8(cm.Blues_r(list_of_cts[i][j][1])*255))
                         #im2 = Image.fromarray(np.uint8(cm.YlOrBr_r(list_of_cts[i][j][1])*255))
 
                         im1_array = np.array(im1)
                         im2_array = np.array(im2) 
                         #im1_array[:,:,0] = (list_of_cts[i][j][0]*255)
-                        #import pdb
-                        #pdb.set_trace()
                         ct1_prop=(list_of_cts[i][j][0])/(list_of_cts[i][j][0]+list_of_cts[i][j][1])
                         ct2_prop=(list_of_cts[i][j][1])/(list_of_cts[i][j][0]+list_of_cts[i][j][1])
                         

@@ -185,7 +185,7 @@ class AirwayParticles(ChestParticles):
 
         print ("Saving to vtk...")
         self.save_vtk(out_particles % 3)
-        print ("finished saving\#####n")
+        print (r"finished saving\#####n")
 
         #Clean tmp Directory
 #        self.clean_tmp_dir()

@@ -2,38 +2,20 @@
 ##!/usr/bin/python
 from __future__ import division
 
-try:
-    import copy_reg
-except:
-    import copyreg as copy_reg
-import math
-import os
-import types
 from multiprocessing import Pool
-from cip_python.input_output import ImageReaderWriter
-#import nrrd
+from optparse import OptionParser
+import os
+
 import numpy as np
 import scipy.fftpack
-import scipy.io
 import scipy.io
 import scipy.optimize
 from numpy.lib.stride_tricks import as_strided as ast
 from scipy import interpolate
 from sklearn import neighbors
 
-import numpy as np
-import scipy as sci
-import scipy.fftpack
-import scipy.io
-import scipy.optimize
-
-def _pickle_method(m):
-    if m.im_self is None:
-        return getattr, (m.im_class, m.im_func.func_name)
-    else:
-        return getattr, (m.im_self, m.im_func.func_name)
-
-copy_reg.pickle(types.MethodType, _pickle_method)
+from cip_python.common import Paths
+from cip_python.input_output import ImageReaderWriter
 
 
 class LocalHistogramEmphysema():
@@ -161,10 +143,10 @@ class LocalHistogramEmphysema():
         # Collapse strided so that it has one more dimension than the window.  I.e.,
         # the new array is a flat list of slices.
         meat = len(ws) if ws.shape else 0
-        firstdim = (np.product(newshape[:-meat]),) if ws.shape else ()
+        firstdim = (np.prod(newshape[:-meat]),) if ws.shape else ()
         dim = firstdim + (newshape[-meat:])
         # remove any dimensions with size 1
-        dim = filter(lambda i : i != 1,dim)
+        dim = tuple(i for i in dim if i != 1)
         return strided.reshape(dim)
 
     def process_slice(self,k):
@@ -240,12 +222,12 @@ class LocalHistogramEmphysema():
 
     def execute(self):
       
-        lh.train()
+        self.train()
         #output_image=np.zeros((self.frames.shape[0],self.frames.shape[1],self.frames.shape[2]),dtype='uint16')
         
         if self.num_threads > 1:
-          p = Pool(int(self.num_threads))
-          pp=(p.map(self.process_slice, range(0,self.frames.shape[2],self.z)))
+          with Pool(int(self.num_threads)) as p:
+            pp=p.map(self.process_slice, range(0,self.frames.shape[2],self.z))
           pp = np.asarray(pp)
         else:
           pp = list()
@@ -283,7 +265,7 @@ class botev_bandwidth():
 
     def kde_b(self, data):
         # Parameters to set up the mesh on which to calculate
-        N = 2 ** 14 if self.N is None else int(2 ** sci.ceil(sci.log2(self.N)))
+        N = 2 ** 14 if self.N is None else int(2 ** np.ceil(np.log2(self.N)))
         if self.MIN is None or self.MAX is None:
             minimum = min(data)
             maximum = max(data)
@@ -294,10 +276,10 @@ class botev_bandwidth():
         R = self.MAX - self.MIN
         # Histogram the data to get a crude first approximation of the density
         M = len(data)
-        DataHist, bins = sci.histogram(data, bins=N, range=(self.MIN, self.MAX))
+        DataHist, bins = np.histogram(data, bins=N, range=(self.MIN, self.MAX))
         DataHist = DataHist / M
         DCTData = scipy.fftpack.dct(DataHist, norm=None)
-        I = [iN * iN for iN in xrange(1, N)]
+        I = [iN * iN for iN in range(1, N)]
         SqDCTData = (DCTData[1:] / 2) ** 2
         # The fixed point calculation finds the bandwidth = t_star
         guess = 0.1
@@ -308,30 +290,29 @@ class botev_bandwidth():
             print ('Oops!')
             return None
         # Smooth the DCTransformed data using t_star
-        SmDCTData = DCTData * sci.exp(-sci.arange(N) ** 2 * sci.pi ** 2 * t_star / 2)
+        SmDCTData = DCTData * np.exp(-np.arange(N) ** 2 * np.pi ** 2 * t_star / 2)
         # Inverse DCT to get density
         density = scipy.fftpack.idct(SmDCTData, norm=None) * N / R
-        mesh = [(bins[i] + bins[i + 1]) / 2 for i in xrange(N)]
-        bandwidth = sci.sqrt(t_star) * R
-        density = density / sci.trapz(density, mesh)
+        mesh = [(bins[i] + bins[i + 1]) / 2 for i in range(N)]
+        bandwidth = np.sqrt(t_star) * R
+        density = density / np.trapezoid(density, mesh)
         return bandwidth, mesh, density
 
     def fixed_point(self, t, M, I, a2):
         l = 7
-        I = sci.float128(I)
-        M = sci.float128(M)
-        a2 = sci.float128(a2)
-        f = 2 * sci.pi ** (2 * l) * sci.sum(I ** l * a2 * sci.exp(-I * sci.pi ** 2 * t))
+        I = np.longdouble(I)
+        M = np.longdouble(M)
+        a2 = np.longdouble(a2)
+        f = 2 * np.pi ** (2 * l) * np.sum(I ** l * a2 * np.exp(-I * np.pi ** 2 * t))
         for s in range(l, 1, -1):
-            K0 = sci.prod(xrange(1, 2 * s, 2)) / sci.sqrt(2 * sci.pi)
+            K0 = np.prod(np.arange(1, 2 * s, 2)) / np.sqrt(2 * np.pi)
             const = (1 + (1 / 2) ** (s + 1 / 2)) / 3
             time = (2 * const * K0 / M / f) ** (2 / (3 + 2 * s))
-            f = 2 * sci.pi ** (2 * s) * sci.sum(I ** s * a2 * sci.exp(-I * sci.pi ** 2 * time))
-        return t - (2 * M * sci.sqrt(sci.pi) * f) ** (-2 / 5)
+            f = 2 * np.pi ** (2 * s) * np.sum(I ** s * a2 * np.exp(-I * np.pi ** 2 * time))
+        return t - (2 * M * np.sqrt(np.pi) * f) ** (-2 / 5)
 
 
 
-from optparse import OptionParser
 if __name__ == "__main__":
   
     print ("In main")
@@ -353,7 +334,7 @@ if __name__ == "__main__":
                       dest='z',default=2)
     (options,args) =  parser.parse_args()
 
-    DB=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../Resources/EmphysemaPatches.mat')
+    DB=Paths.resources_file_path('EmphysemaPatches.mat')
     
     ##Check DB exists
     if os.path.isfile(DB) == False:
@@ -377,7 +358,7 @@ if __name__ == "__main__":
     mask, mask_header = image_io.read_in_numpy(options.mask_file)
 
     masks=[mask>=1, mask!=512]
-    mask=reduce(np.logical_and, masks)
+    mask=np.logical_and.reduce(masks)
 
     ws=(options.patch_size,options.patch_size)
     ss=(options.offset,options.offset)

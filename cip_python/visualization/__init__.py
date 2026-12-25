@@ -1,2 +1,2 @@
-from display_particles import *
-from display_particles_volume import *
+from .display_particles import DisplayParticles
+from .display_particles_volume import DisplayParticlesVolume

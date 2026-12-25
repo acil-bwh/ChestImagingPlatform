@@ -93,7 +93,7 @@ if __name__ == "__main__":
     (options, args) = parser.parse_args()
     
     image_io = ImageReaderWriter()
-    print "Reading CT..."
+    print("Reading CT...")
     ct_array_fixed, ct_header = image_io.read_in_numpy(options.in_ct_fixed) 
     ct_array_moving, ct_header = image_io.read_in_numpy(options.in_ct_moving) 
     partial_array=np.ones_like(ct_array_fixed)

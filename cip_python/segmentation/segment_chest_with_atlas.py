@@ -9,9 +9,9 @@ except ImportError:
 from ..utils import ExpWeightedFeatureMapDensity
 from ..utils import PolynomialFeatureMap
 #import pylab as plt
-import gaussian_rician as gc
+from . import gaussian_rician as gc
 import math
-import scipy.ndimage.morphology as scimorph
+import scipy.ndimage as scimorph
 import nrrd
 
 def segment_chest_with_atlas(likelihoods, priors, normalization_constants):
@@ -42,8 +42,8 @@ def segment_chest_with_atlas(likelihoods, priors, normalization_constants):
     # For all structures of interest, compute the posterior energy 
     print("computing posterior probabilities\n")
     num_classes = np.shape(priors)[0]
-    posterior_probabilities = np.zeros(np.squeeze(np.shape(priors)), dtype=np.float)
-    label_map=np.zeros(np.squeeze(np.shape(priors)), dtype=np.int)
+    posterior_probabilities = np.zeros(np.squeeze(np.shape(priors)), dtype=float)
+    label_map=np.zeros(np.squeeze(np.shape(priors)), dtype=int)
     
     posterior_probabilities = \
        compute_structure_posterior_probabilities(np.squeeze(likelihoods), np.squeeze(priors), \
@@ -68,7 +68,7 @@ def segment_chest_with_atlas(likelihoods, priors, normalization_constants):
         class_posterior_energies= (-np.log(np.maximum(posterior_probabilities[i],0.0000000000001))* \
           integer_precision).astype(np.int32)
           
-        not_class_posteriors = np.ones_like(posterior_probabilities[i]).astype(np.float)-\
+        not_class_posteriors = np.ones_like(posterior_probabilities[i]).astype(float)-\
             posterior_probabilities[i]
           
         not_class_posterior_energies = ( -np.log(np.maximum(not_class_posteriors,\
@@ -116,7 +116,7 @@ def segment_lung_with_atlas_gaussian(input_image, probabilistic_atlases, gauss_p
     width = np.shape(probabilistic_atlases[0])[1]
     
     #Define lung area to segment
-    lungPrior = probabilistic_atlases[0].astype(np.float) + probabilistic_atlases[1].astype(np.float)
+    lungPrior = probabilistic_atlases[0].astype(float) + probabilistic_atlases[1].astype(float)
     zero_indeces_thresholding = lungPrior < 0.35 
     lungPriorSlicedialated = lungPrior
     lungPriorSlicedialated[zero_indeces_thresholding] = 0.0
@@ -126,7 +126,7 @@ def segment_lung_with_atlas_gaussian(input_image, probabilistic_atlases, gauss_p
 
     lungPriorSlicedialated = scipy.ndimage.binary_dilation(lungPriorSlicedialated, \
       iterations=2)
-    scipy.ndimage.morphology.binary_fill_holes(lungPriorSlicedialated, \
+    scipy.ndimage.binary_fill_holes(lungPriorSlicedialated, \
       structure=None, output=lungPriorSlicedialated, origin=0)
     tozero_indeces_intensities = lungPriorSlicedialated < 1
     
@@ -139,12 +139,12 @@ def segment_lung_with_atlas_gaussian(input_image, probabilistic_atlases, gauss_p
     rightLungCovariance = np.matrix([[gauss_parameters[5] ]])
 
    
-    left_likelihood = stats.norm.pdf(input_image.astype(np.float), loc=leftLungMean, scale=leftLungCovariance)
-    notLungLikelihood = stats.norm.pdf(input_image.astype(np.float), loc=notLungMean, scale=notLungCovariance)
-    right_likelihood = stats.norm.pdf(input_image.astype(np.float), loc=leftLungMean, scale=leftLungCovariance)
+    left_likelihood = stats.norm.pdf(input_image.astype(float), loc=leftLungMean, scale=leftLungCovariance)
+    notLungLikelihood = stats.norm.pdf(input_image.astype(float), loc=notLungMean, scale=notLungCovariance)
+    right_likelihood = stats.norm.pdf(input_image.astype(float), loc=leftLungMean, scale=leftLungCovariance)
        
-    notLungPrior = np.ones((length, width,np.shape(probabilistic_atlases[0])[2])).astype(np.float)
-    notLungPrior = notLungPrior.astype(np.float) - (np.add(probabilistic_atlases[0].astype(np.float), probabilistic_atlases[1].astype(np.float)));
+    notLungPrior = np.ones((length, width,np.shape(probabilistic_atlases[0])[2])).astype(float)
+    notLungPrior = notLungPrior.astype(float) - (np.add(probabilistic_atlases[0].astype(float), probabilistic_atlases[1].astype(float)));
     
     cap_not_lung = (notLungPrior<0)
     notLungPrior[cap_not_lung]=0
@@ -152,15 +152,15 @@ def segment_lung_with_atlas_gaussian(input_image, probabilistic_atlases, gauss_p
     ones_indeces_notprior= notLungPrior > 100.0
     notLungPrior[ones_indeces_notprior]=100
        
-    p_I_dleft = np.add(np.multiply(left_likelihood.astype(np.float), \
+    p_I_dleft = np.add(np.multiply(left_likelihood.astype(float), \
          lungPrior.astype( \
-         np.float)),np.multiply(notLungLikelihood.astype(np.float), \
-         notLungPrior.astype(np.float)))  
+         float)),np.multiply(notLungLikelihood.astype(float), \
+         notLungPrior.astype(float)))  
          
-    p_I_dright = np.add(np.multiply(left_likelihood.astype(np.float), \
+    p_I_dright = np.add(np.multiply(left_likelihood.astype(float), \
          lungPrior.astype( \
-         np.float)),np.multiply(notLungLikelihood.astype(np.float), \
-         notLungPrior.astype(np.float)))  
+         float)),np.multiply(notLungLikelihood.astype(float), \
+         notLungPrior.astype(float)))  
          
     zero_indeces = (p_I_dleft == 0)
     p_I_dleft[zero_indeces] = 0.000000000000000000000001
@@ -172,14 +172,14 @@ def segment_lung_with_atlas_gaussian(input_image, probabilistic_atlases, gauss_p
     right_likelihood[tozero_indeces_intensities]=0
     
     #debugging purposes
-    leftLungPosterior = np.divide(np.multiply(probabilistic_atlases[0].astype(np.float),left_likelihood.astype(np.float)),p_I_dleft.astype(np.float))  
-    rightLungPosterior = np.divide(np.multiply(probabilistic_atlases[1].astype(np.float),right_likelihood.astype(np.float)),p_I_dleft.astype(np.float))  
-    notLungPosterior = np.multiply(notLungLikelihood.astype(np.float),notLungPrior.astype(np.float))   
+    leftLungPosterior = np.divide(np.multiply(probabilistic_atlases[0].astype(float),left_likelihood.astype(float)),p_I_dleft.astype(float))  
+    rightLungPosterior = np.divide(np.multiply(probabilistic_atlases[1].astype(float),right_likelihood.astype(float)),p_I_dleft.astype(float))  
+    notLungPosterior = np.multiply(notLungLikelihood.astype(float),notLungPrior.astype(float))   
     
     #segment given feature vectors
     segmented_labels= segment_chest_with_atlas([left_likelihood.astype( \
-       np.float), left_likelihood.astype(np.float)], probabilistic_atlases, \
-       [p_I_dleft.astype(np.float), p_I_dright.astype(np.float)])
+       float), left_likelihood.astype(float)], probabilistic_atlases, \
+       [p_I_dleft.astype(float), p_I_dright.astype(float)])
     
     return segmented_labels
     
@@ -223,7 +223,7 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
 
     lungPriorSlicedialated = scipy.ndimage.binary_dilation(lungPriorSlicedialated, \
       iterations=2)
-    scipy.ndimage.morphology.binary_fill_holes(lungPriorSlicedialated, \
+    scipy.ndimage.binary_fill_holes(lungPriorSlicedialated, \
       structure=None, output=lungPriorSlicedialated, origin=0)
     tozero_indeces_intensities = lungPriorSlicedialated < 1
     
@@ -328,7 +328,7 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
                     alpha_dleft_given_left[1]*alpha_dleft_given_left[1] ]
     left_lambda = 1.0
     left_weighted_density = ExpWeightedFeatureMapDensity([\
-       input_image.astype(np.float),left_lung_distance_map], left_weights, \
+       input_image.astype(float),left_lung_distance_map], left_weights, \
        left_polynomial_feature_map, left_lambda)
     left_likelihood = left_weighted_density.compute()
     
@@ -341,7 +341,7 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
                     2*alpha_dleft_given_right[0]*alpha_dleft_given_right[1], \
                     alpha_dleft_given_right[1]*alpha_dleft_given_right[1] ]
     left_given_right_weighted_density = ExpWeightedFeatureMapDensity([\
-       input_image.astype(np.float),left_lung_distance_map], 
+       input_image.astype(float),left_lung_distance_map], 
        left_weights_given_right, left_polynomial_feature_map, left_lambda)
     LdIgivenRlung = left_given_right_weighted_density.compute()
     
@@ -352,7 +352,7 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
                     2*alpha_dleft_given_non[0]*alpha_dleft_given_non[1], \
                     alpha_dleft_given_non[1]*alpha_dleft_given_non[1] ]
     left_given_nonlung_weighted_density = ExpWeightedFeatureMapDensity([ \
-      input_image.astype(np.float),left_lung_distance_map], \
+      input_image.astype(float),left_lung_distance_map], \
       left_weights_given_nonlung, left_polynomial_feature_map, left_lambda)
     LdIgivenNlung = left_given_nonlung_weighted_density.compute()
     
@@ -397,22 +397,22 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
 
     
     notLungPrior = np.ones((length, width,np.shape( \
-         probabilistic_atlases[0])[2])).astype(np.float)
+         probabilistic_atlases[0])[2])).astype(float)
     notLungPrior = notLungPrior - np.add(probabilistic_atlases[0], \
          probabilistic_atlases[1]);
     
-    p_I_dleft = np.add(np.multiply(left_likelihood.astype(np.float), \
-         probabilistic_atlases[0].astype(np.float)),np.multiply( \
-         LdIgivenRlung.astype(np.float),probabilistic_atlases[1].astype( \
-         np.float)),np.multiply(LdIgivenNlung.astype(np.float), \
-         notLungPrior.astype(np.float)))  
+    p_I_dleft = np.add(np.multiply(left_likelihood.astype(float), \
+         probabilistic_atlases[0].astype(float)),np.multiply( \
+         LdIgivenRlung.astype(float),probabilistic_atlases[1].astype( \
+         float)),np.multiply(LdIgivenNlung.astype(float), \
+         notLungPrior.astype(float)))  
          
          
-    p_I_dright = np.add(np.multiply(RdIgivenLlung.astype(np.float), \
-         probabilistic_atlases[0].astype(np.float)),np.multiply( \
-         right_likelihood.astype(np.float), \
-         probabilistic_atlases[1].astype(np.float)),np.multiply( \
-         RdIgivenNlung.astype(np.float),notLungPrior.astype(np.float)))  
+    p_I_dright = np.add(np.multiply(RdIgivenLlung.astype(float), \
+         probabilistic_atlases[0].astype(float)),np.multiply( \
+         right_likelihood.astype(float), \
+         probabilistic_atlases[1].astype(float)),np.multiply( \
+         RdIgivenNlung.astype(float),notLungPrior.astype(float)))  
     
     zero_indeces = (p_I_dleft == 0)
     p_I_dleft[zero_indeces] = 0.000000000000000000000001
@@ -426,8 +426,8 @@ def segment_lung_with_atlas(input_image, probabilistic_atlases, exponential_para
 
     #segment given feature vectors
     segmented_labels = segment_chest_with_atlas([left_likelihood.astype( \
-       np.float), right_likelihood.astype(np.float)], probabilistic_atlases, \
-       [p_I_dleft.astype(np.float), p_I_dright.astype(np.float)])
+       float), right_likelihood.astype(float)], probabilistic_atlases, \
+       [p_I_dleft.astype(float), p_I_dright.astype(float)])
     
     return segmented_labels
   
@@ -505,7 +505,7 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
     #Add up all distclass likelihoods for a given class
     likelihoods_sum = dict()
     for givenclass_index in AllClasses:
-        likelihoods_sum[givenclass_index]=np.zeros_like(likelihoods["leftmajor", givenclass_index]).astype(np.float)
+        likelihoods_sum[givenclass_index]=np.zeros_like(likelihoods["leftmajor", givenclass_index]).astype(float)
         for distclass_index in PecClasses:           
             likelihoods_sum[givenclass_index] = np.add(likelihoods_sum[givenclass_index],likelihoods[distclass_index, givenclass_index])
             likelihood_name =  "/Users/rolaharmouche/Documents/Data/likelihood_"+distclass_index+"_given"+givenclass_index+".nrrd"
@@ -531,16 +531,16 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
     #        print(likelihoods[distclass_index, givenclass_index].max())
     #        likelihoods[distclass_index, givenclass_index] = likelihoods[distclass_index, givenclass_index] * (max_all/(likelihoods[distclass_index, givenclass_index].max()) )
             
-    pec_prior = np.zeros((length, width,1)).astype(np.float)
+    pec_prior = np.zeros((length, width,1)).astype(float)
     for class_index in PecClasses:
-        pec_prior = np.add(pec_prior,probabilistic_atlases[class_index].astype(np.float))
+        pec_prior = np.add(pec_prior,probabilistic_atlases[class_index].astype(float))
 
     distance_map_prior = compute_distance_to_atlas(pec_prior)
 
     #threshold
 
-    probabilistic_atlases["nonpec"] = np.ones((length, width,1)).astype(np.float)
-    probabilistic_atlases["nonpec"] = probabilistic_atlases["nonpec"].astype(np.float) - pec_prior.astype(np.float);
+    probabilistic_atlases["nonpec"] = np.ones((length, width,1)).astype(float)
+    probabilistic_atlases["nonpec"] = probabilistic_atlases["nonpec"].astype(float) - pec_prior.astype(float);
 
     probabilistic_atlases["nonpec"][(probabilistic_atlases["nonpec"]<0)] = 0
     probabilistic_atlases["nonpec"][(probabilistic_atlases["nonpec"]>1)] = 1
@@ -548,7 +548,7 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
     #f_mar, axarr = plt.subplots(len(PecClasses)) 
     #i=0
 
-    marginal = np.zeros_like(likelihoods_sum["nonpec"]).astype(np.float)#((length, width,1)).astype(np.float)
+    marginal = np.zeros_like(likelihoods_sum["nonpec"]).astype(float)#((length, width,1)).astype(np.float)
     for givenclass_index in AllClasses:
         marginal = np.add(marginal,\
             np.multiply(likelihoods_sum[givenclass_index], \
@@ -558,7 +558,7 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
                
 #   # #p(I,d = distclass_index )
     for distclass_index in PecClasses:
-        marginals[distclass_index]= np.zeros_like(likelihoods[distclass_index, "nonpec"]).astype(np.float)#((length, width,1)).astype(np.float)
+        marginals[distclass_index]= np.zeros_like(likelihoods[distclass_index, "nonpec"]).astype(float)#((length, width,1)).astype(np.float)
         for givenclass_index in AllClasses:
             marginals[distclass_index] = np.add(marginals[distclass_index],\
                 np.multiply(likelihoods[distclass_index, givenclass_index], \
@@ -617,9 +617,9 @@ def segment_pec_with_atlas(input_image, probabilistic_atlases, alpha_p_distance_
         segmented_labels["rightminor"]], [posteriors["leftmajor"], posteriors["leftminor"],\
         posteriors["rightmajor"], posteriors["rightminor"]] = segment_chest_with_atlas(
         [likelihoods_sum["leftmajor"].astype( \
-       np.float), likelihoods_sum["leftminor"].astype(np.float),\
-       likelihoods_sum["rightmajor"].astype(np.float), \
-       likelihoods_sum["rightminor"].astype(np.float)], \
+       float), likelihoods_sum["leftminor"].astype(float),\
+       likelihoods_sum["rightmajor"].astype(float), \
+       likelihoods_sum["rightminor"].astype(float)], \
        [probabilistic_atlases["leftmajor"],probabilistic_atlases["leftminor"],\
        probabilistic_atlases["rightmajor"],probabilistic_atlases["rightminor"]     ], \
        [marginal,marginal,marginal,marginal])
@@ -667,7 +667,7 @@ def compute_structure_posterior_probabilities(likelihoods, priors, \
         zero_indeces = (normalization_constants[d] < 0.0000000000000000001) #0.0000000000000000001 pre namic
         normalization_constants[d][zero_indeces] = 0.0000000000000000001#*np.max(likelihoods[d])  
         threashold = 0.000000001*np.max(likelihoods[d])        
-        posteriors[d] = likelihoods[d].astype(np.float)*priors[d].astype(np.float)/((normalization_constants[d]).astype(np.float))
+        posteriors[d] = likelihoods[d].astype(float)*priors[d].astype(float)/((normalization_constants[d]).astype(float))
         #mask = (posteriors[d]<threashold)
         
         #mask2 =(posteriors[d] <0) 
@@ -803,8 +803,8 @@ def compute_gauss_intensities_exp_distance_likelihood(intensity_data, distance_d
     on distance
     """
     imshape = np.shape(intensity_data)
-    intensity_vec = np.ravel(intensity_data).astype(np.float)
-    distance_vec = np.ravel(distance_data).astype(np.float)
+    intensity_vec = np.ravel(intensity_data).astype(float)
+    distance_vec = np.ravel(distance_data).astype(float)
     
     #if (x[6]==-1):
     #    mask=distance_vec<-1
@@ -825,8 +825,8 @@ def compute_gauss_intensities_exp_distance_likelihood(intensity_data, distance_d
     
 def compute_non_pec_likelihood(intensity_data, distance_data, xclassifier):    
     imshape = np.shape(intensity_data)
-    intensity_vec = np.ravel(intensity_data).astype(np.float)
-    distance_vec = np.ravel(distance_data).astype(np.float)
+    intensity_vec = np.ravel(intensity_data).astype(float)
+    distance_vec = np.ravel(distance_data).astype(float)
     
     ivec = np.ones([np.shape(intensity_vec)[0], 2]).astype('double') 
     ivec[:,0] = intensity_vec
@@ -840,8 +840,8 @@ def compute_non_pec_likelihood(intensity_data, distance_data, xclassifier):
 def compute_variable_mean_gaussian(intensity_data, distance_data, x):
     
     imshape = np.shape(intensity_data)
-    intensity_vec = np.ravel(intensity_data).astype(np.float)
-    distance_vec = np.ravel(distance_data).astype(np.float)
+    intensity_vec = np.ravel(intensity_data).astype(float)
+    distance_vec = np.ravel(distance_data).astype(float)
     
     #if (x[6]==-1):
     #    mask=distance_vec<-1

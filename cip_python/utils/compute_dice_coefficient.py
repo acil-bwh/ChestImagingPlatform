@@ -2,7 +2,6 @@ import numpy as np
 from scipy.stats import mode, kurtosis, skew
 from optparse import OptionParser
 import nrrd
-import pdb
 
 def compute_dice_coefficient(lm1, lm2, radius):
     """
@@ -42,7 +41,7 @@ def compute_dice_coefficient(lm1, lm2, radius):
         return 1.0
 
     intersection = 0    
-    for n in xrange(0, lm1_x.shape[0]):
+    for n in range(0, lm1_x.shape[0]):
         val = lm1[lm1_x[n], lm1_y[n], lm1_z[n]]
         if val in \
                lm2[np.max([0, lm1_x[n]-radius]):np.min([lm1_x[n]+radius+1, X]),

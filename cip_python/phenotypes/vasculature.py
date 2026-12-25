@@ -4,13 +4,11 @@ import vtk, math
 import numpy as np
 from numpy import linalg as LA
 from vtk.util.numpy_support import vtk_to_numpy
-from scipy.stats import kde
-from scipy.integrate import quadrature
+from scipy.stats import gaussian_kde
 import os.path
 
-import matplotlib.pyplot as plt
-
 from cip_python.phenotypes import Phenotypes
+from cip_python.phenotypes.gaussian_quadrature import gaussian_quadrature
 
 
 class VasculaturePhenotypes(Phenotypes):
@@ -104,7 +102,7 @@ class VasculaturePhenotypes(Phenotypes):
       #Compute BVx and TBVx for each threshold using quadrature integration
       #Compute p(CSA) based on particle points
       n_points=len(array_v['scale'][region_mask])
-      p_csa=kde.gaussian_kde(np.pi*self.vessel_radius_from_sigma(array_v['scale'][region_mask])**2)
+      p_csa=gaussian_kde(np.pi*self.vessel_radius_from_sigma(array_v['scale'][region_mask])**2)
       if self.plot==True:
         profiles.append([region_name,type_name,p_csa,n_points])
 
@@ -123,6 +121,8 @@ class VasculaturePhenotypes(Phenotypes):
     self.save_to_csv(self.output_prefix+'_vasculaturePhenotypes.csv')
 
     if self.plot == True:
+      import matplotlib.pyplot as plt
+
       fig=plt.figure()
       n_plots=len(profiles)
       csa=np.arange(self.min_csa,self.max_csa,0.1)
@@ -140,7 +140,7 @@ class VasculaturePhenotypes(Phenotypes):
     
 
   def integrate_volume(self,kernel,min_x,max_x,N,dx):
-    intval=quadrature(self._csa_times_pcsa,min_x,max_x,args=[kernel],maxiter=200)
+    intval=gaussian_quadrature(lambda p: self._csa_times_pcsa(p,kernel),min_x,max_x,maxiter=200)
     return dx*N*intval[0]
         
   def _csa_times_pcsa(self,p,kernel):
@@ -154,7 +154,7 @@ class VasculaturePhenotypes(Phenotypes):
 
     na=self._vessel.GetNumberOfPoints()
 
-    random_ids=np.random.random_integers(0,na-1,self._number_test_points)
+    random_ids=np.random.randint(0,na,self._number_test_points)
     distance = np.zeros(self._number_test_points)
     idList=vtk.vtkIdList()
     #Find random closest point and take mean

@@ -10,6 +10,7 @@ import csv
 import itertools
 import SimpleITK as sitk
 import xml.etree.ElementTree as ET
+from functools import reduce
 from optparse import OptionParser
 from cip_python.segmentation import NoduleSegmenter
 from cip_python.common import ChestConventions
@@ -90,7 +91,7 @@ class FirstOrderStatistics:
         # Keep just the points that are in the range (-1000, 0]
         arr = parameterArray[((parameterArray > -1000) & (parameterArray <= 0))]
         # Convert to float to apply the formula
-        arr = arr.astype(np.float)
+        arr = arr.astype(float)
         # Apply formula
         arr = -arr / (arr + 1000)
         arr **= (1/3.0)
@@ -368,7 +369,7 @@ class MorphologyStatistics:
         maxBounds = np.array(
             [np.max(matrixSACoordinates[0]), np.max(matrixSACoordinates[1]), np.max(matrixSACoordinates[2])])
 
-        a = np.array(zip(*matrixSACoordinates))
+        a = np.array(list(zip(*matrixSACoordinates)))
         edgeVoxelsMinCoords = np.vstack(
             [a[a[:, 0] == minBounds[0]], a[a[:, 1] == minBounds[1]], a[a[:, 2] == minBounds[2]]]) * [z, y, x]
         edgeVoxelsMaxCoords = np.vstack(
@@ -412,7 +413,7 @@ class MorphologyStatistics:
 
             if printTiming:
                 for key in self.keys:
-                    if isinstance(self.morphologyStatistics[key], basestring):
+                    if isinstance(self.morphologyStatistics[key], str):
                         t1 = time.time()
                         self.morphologyStatistics[key] = eval(self.morphologyStatistics[key])
                         self.morphologyStatisticsTiming[key] = time.time() - t1
@@ -421,7 +422,7 @@ class MorphologyStatistics:
                 return self.morphologyStatistics, self.morphologyStatisticsTiming
             else:
                 for key in self.keys:
-                    if isinstance(self.morphologyStatistics[key], basestring):
+                    if isinstance(self.morphologyStatistics[key], str):
                         self.morphologyStatistics[key] = eval(self.morphologyStatistics[key])
                         if checkStopProcessFunction is not None:
                             checkStopProcessFunction()
@@ -946,7 +947,7 @@ class TextureGLCM:
                               (1, -1, -1),
                               (-1, -1, -1)])
 
-        indices = zip(*matrixCoordinates)
+        indices = list(zip(*matrixCoordinates))
 
 
         for iteration in range(len(indices)):
@@ -1294,7 +1295,7 @@ class TextureGLRL:
                        rle]  # rle = map(lambda (x,y): [voxelToIndexDict[x],y-1], rle)
 
                 # Increment GLRL matrix counter at coordinates defined by the run-length encoding
-                P[zip(*rle)] += 1
+                P[tuple(zip(*rle))] += 1
 
         return (P_out)
 
@@ -1481,7 +1482,7 @@ class NodulePhenotypes:
             results_storage.update(results)
 
         # Parenchymal Volume
-        if "Parenchymal Volume" in feature_categories_keys and subtypes_lm is not None:
+        if "Parenchymal Volume" in feature_categories_keys and subtype_lm is not None:
             parenchyma_lm_array = sitk.GetArrayFromImage(subtype_lm)
             parenchymalVolume = ParenchymalVolume(parenchyma_lm_array, n_lm_array,
                                                                   self._input_ct.GetSpacing(), feature_keys)
@@ -1553,7 +1554,7 @@ class NodulePhenotypes:
         # np version 1.7 has np.pad function
 
         # center coordinates onto padded matrix    # consider padding with NaN or eps = np.spacing(1)
-        pad = tuple(map(operator.div, tuple(map(operator.sub, dims, a.shape)), ([2, 2, 2])))
+        pad = tuple(map(operator.floordiv, tuple(map(operator.sub, dims, a.shape)), ([2, 2, 2])))
         matrixCoordinatesPadded = tuple(map(operator.add, matrixCoordinates, pad))
         matrix2 = np.zeros(dims)
         matrix2[matrixCoordinatesPadded] = voxelArray
@@ -1583,7 +1584,7 @@ class NodulePhenotypes:
         :return: np array with the coordinates (int format)
         """
         mean = np.mean(np.where(np_array == labelId), axis=1)
-        return np.asarray(np.round(mean, 0), np.int)
+        return np.asarray(np.round(mean, 0), int)
 
     def vtk_np_coordinate(self, vtk_coordinate):
         """ Adapt a coordinate in VTK to a np array format handled by VTK (ie in a reversed order)
@@ -1733,18 +1734,18 @@ class NodulePhenotypes:
         # Check that we have all the "columns"
         storedColumnNames = ["Case ID", "Sphere Radius", "Sphere Reference", "Nodule Number", "Date", "Lesion Type", "Seeds (LPS)", "Threshold"]
         # Create a single features list with all the "child" features
-        storedColumnNames.extend(itertools.chain.from_iterable(self._all_features.itervalues()))
+        storedColumnNames.extend(itertools.chain.from_iterable(self._all_features.values()))
 
         orderedColumns = []
         # Always add a timestamp as the first value
         # orderedColumns.append(time.strftime("%Y/%m/%d %H:%M:%S"))
         for column in storedColumnNames:
-            if analysis_results.has_key(column):
+            if column in analysis_results:
                 orderedColumns.append(analysis_results[column])
             else:
                 orderedColumns.append('')
 
-        with open(self._csv_file_path, 'a+b') as csvfile:
+        with open(self._csv_file_path, 'a', newline='') as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(orderedColumns)
 
@@ -1774,8 +1775,8 @@ def run_lung_segmentation(i_ct_filename, o_lm):
 
 def write_csv_first_row(csv_file_path, feature_classes):
     column_names = ["Case ID", "Sphere Radius", "Sphere Reference", "Nodule Number", "Date", "Lesion Type", "Seeds (LPS)", "Threshold"]
-    column_names.extend(itertools.chain.from_iterable(feature_classes.itervalues()))
-    with open(csv_file_path, 'w+b') as csvfile:
+    column_names.extend(itertools.chain.from_iterable(feature_classes.values()))
+    with open(csv_file_path, 'w', newline='') as csvfile:
         writer = csv.writer(csvfile)
         writer.writerow(column_names)
 

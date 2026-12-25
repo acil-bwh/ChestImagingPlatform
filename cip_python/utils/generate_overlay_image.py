@@ -41,18 +41,18 @@ def generate_overlay_image(ct_slice, labelmap_slice, window_width= None,
     ct_image = np.squeeze(ndimage.rotate(ct_slice, -90))
     
     #shift all values to positive
-    min_ct = np.float(np.min(ct_image))
+    min_ct = float(np.min(ct_image))
     ct_image = ct_image - min_ct
     
     if (window_width == None):
-        max_ct = np.float(np.max(ct_image))
+        max_ct = float(np.max(ct_image))
         window_width = max_ct 
         window_level = max_ct/2
     else: 
         window_level = window_level - min_ct
     
     rgbArray = np.zeros((length,width,3), 'uint8')
-    grey_val = ((ct_image.astype(np.float))*256.0/\
+    grey_val = ((ct_image.astype(float))*256.0/\
         (window_width+window_level)).astype(np.uint8)
     rgbArray[..., 0] =  rgbArray[..., 1] = rgbArray[..., 2] = grey_val
     color_val = overlayed_image>0

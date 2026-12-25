@@ -50,7 +50,7 @@ class PhenotypesProgression:
         matrix_out = np.zeros([2,2], 'float')
 
         if t_max is not None:
-            mask_tmax = x_max < t_max
+            mask_tmax = x_mask < t_max
         else:
             mask_tmax = 1.0
 
@@ -150,7 +150,7 @@ class PhenotypesProgression:
 
         list_labels = ['DeltaPairedHUMean', 'DeltaPairedHUStd', 'DeltaPairedHUKurtosis', 'DeltaPairedHUSkewness',
                        'DeltaPairedHUMode', 'DeltaPairedHUMedian', 'DeltaPairedHUMin', 'DeltaPairedHUMax']
-        list_functions = [np.mean, np.std, scp.stats.kurtosis, scp.stats.skew, scp.stats.mode, np.median,
+        list_functions = [np.mean, np.std, scp.kurtosis, scp.skew, scp.mode, np.median,
                           np.min, np.max]
 
         list_suffix = ['','Positive','Negative']
@@ -199,7 +199,7 @@ class PhenotypesProgression:
         list_labels = ['RatioPairedHUMean', 'RatioPairedHUStd', 'RatioPairedHUKurtosis', 'RatioPairedHUSkewness',
                        'RatioPairedHUMode', 'RatioPairedHUMedian', 'RatioPairedHUMin', 'RatioPairedHUMax']
 
-        list_functions = [np.mean, np.std, scp.stats.kurtosis, scp.stats.skew, scp.stats.mode, np.median,
+        list_functions = [np.mean, np.std, scp.kurtosis, scp.skew, scp.mode, np.median,
                           np.min, np.max]
 
         list_suffix = ['','Above1','Below1']
@@ -237,8 +237,8 @@ class PhenotypesProgression:
         list_prefix = ['DeltaPairedHUMean', 'DeltaPairedHUStd', 'DeltaPairedHUKurtosis', 'DeltaPairedHUSkewness',
                        'DeltaPairedHUMode', 'DeltaPairedHUMedian', 'DeltaPairedHUMin', 'DeltaPairedHUMax']
 
-        list_functions = [np.mean, np.std, scp.stats.kurtosis, scp.stats.skew,
-                          scp.stats.mode, np.median, np.min, np.max]
+        list_functions = [np.mean, np.std, scp.kurtosis, scp.skew,
+                          scp.mode, np.median, np.min, np.max]
 
         x_mask = x[mask1]
         y_mask = y[mask2]
@@ -280,55 +280,13 @@ class PhenotypesProgression:
                 suffix = str(-t) + 'To' + str(-t_max)
 
             if len(delta_conditionedPositive) == 0:
-                dic_paired_delta['VolumeDeltaPairedPositive' + suffix] = 0
+                dic_conditioned_stats['VolumeDeltaPairedPositive' + suffix] = 0
             else:
-                dic_paired_delta['VolumeDeltaPairedPositive'+ suffix] = np.prod(self._spacing) * len(delta_conditionedPositive) / 1e6
+                dic_conditioned_stats['VolumeDeltaPairedPositive'+ suffix] = np.prod(self._spacing) * len(delta_conditionedPositive) / 1e6
 
             if len(delta_conditionedPositive) == 0:
-                dic_paired_delta['VolumeDeltaPairedNegative' + suffix] = 0
+                dic_conditioned_stats['VolumeDeltaPairedNegative' + suffix] = 0
             else:
-                dic_paired_delta['VolumeDeltaPairedNegative'+ suffix] = np.prod(self._spacing) * len(delta_conditionedNegative) / 1e6
+                dic_conditioned_stats['VolumeDeltaPairedNegative'+ suffix] = np.prod(self._spacing) * len(delta_conditionedNegative) / 1e6
 
         return dic_conditioned_stats
-
-
-########################################
-# Debugging
-
-# print("################")
-# print("DEBUGGING MODE!")
-# print("################")
-#
-# scans_dir = '/Users/gvegas/data/temp'
-# cid1 = '19020F_INSP_STD_UIA_COPD'
-# cid2 = '19020F_INSP_STD_UIA_COPD'
-# ct1_path = scans_dir + '/' + cid1 + '.nrrd'
-# lm1_path = scans_dir + '/' + cid1 + '_partialLungLabelMap.nrrd'
-# ct2_path = scans_dir + '/' + cid2 + '.nrrd'
-# lm2_path = scans_dir + '/' + cid2 + '_partialLungLabelMap.nrrd'
-# ct1_sitk = sitk.ReadImage(ct1_path)
-# ct1 = sitk.GetArrayFromImage(ct1_sitk)
-# ct2_sitk = sitk.ReadImage(ct2_path)
-# ct2 = sitk.GetArrayFromImage(ct2_sitk)
-# lm1_sitk = sitk.ReadImage(lm1_path)
-# lm1 = sitk.GetArrayFromImage(lm1_sitk).astype('bool')
-# lm2_sitk = sitk.ReadImage(lm2_path)
-# lm2 = sitk.GetArrayFromImage(lm2_sitk).astype('bool')
-#
-# regions = "WholeLung,LeftLung,RightLung,UpperThird,MiddleThird,LowerThird,LeftUpperThird,LeftMiddleThird,LeftLowerThird,RightUpperThird,RightMiddleThird,RightLowerThird"
-# regions = regions.split(',')
-# types = None
-# pairs = None
-#
-# chest_regions = regions
-#
-# paren_pheno = PhenotypesProgression()
-# paren_pheno._spacing = ct1_sitk.GetSpacing()
-# self = paren_pheno
-#
-# x, y, mask1, mask2, mask_types1, mask_types2 = ct1, ct2, lm1, lm2, None, None
-#
-#
-# paren_pheno.get_Paired_Delta(x, y, mask1, mask2, mask_types1, mask_types2)
-# paren_pheno.get_Paired_Ratio(x, y, mask1, mask2, mask_types1, mask_types2)
-# paren_pheno.get_Conditioned_Statistics(x, y, mask1, mask2, mask_types1, mask_types2)

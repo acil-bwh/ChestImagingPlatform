@@ -11,7 +11,7 @@ def anonymize_dicom(ds):
     Parameters
     ----------
     ds : dicom dataset
-        Dataset as returned from a dicom.read_file command
+        Dataset as returned from a pydicom.dcmread call
 
     References
     ----------
@@ -105,18 +105,18 @@ if __name__ == "__main__":
 
     if options.in_im is not None:
         assert isfile(options.in_im), 'File does not exist'
-        ds = dicom.read_file(options.in_im)
+        ds = dicom.dcmread(options.in_im)
         anonymize_dicom(ds)
         if options.out_im is not None:
-            dicom.write_file(options.out_im, ds)
+            dicom.dcmwrite(options.out_im, ds)
 
     if options.in_dir is not None:
         assert isdir(options.in_dir), 'Directory does not exist'
         files = [f for f in listdir(options.in_dir) if \
                  isfile(join(options.in_dir, f))]
         for f in files:
-            ds = dicom.read_file(join(options.in_dir, f))
+            ds = dicom.dcmread(join(options.in_dir, f))
             anonymize_dicom(ds)
             if options.out_dir is not None:
                 assert isdir(options.out_dir), 'Directory does not exist'
-                dicom.write_file(join(options.out_dir, f), ds)
+                dicom.dcmwrite(join(options.out_dir, f), ds)

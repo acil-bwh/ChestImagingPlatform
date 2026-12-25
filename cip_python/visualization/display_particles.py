@@ -1,6 +1,7 @@
 import vtk
 import math
 import numpy as np
+import pandas as pd
 from argparse import ArgumentParser
 from vtk.util.numpy_support import vtk_to_numpy
 
@@ -260,7 +261,7 @@ class DisplayParticles:
 
     def create_lut (self, lut_arr):
         lut = vtk.vtkLookupTable()
-        lut.SetNumberOfColors(num_colors)
+        lut.SetNumberOfColors(len(lut_arr))
         lut.SetHueRange(0,1)
         lut.SetSaturationRange(0,1)
         lut.SetValueRange(0,1)
@@ -602,7 +603,7 @@ if __name__ == "__main__":
         lut_list=[]
         for lut_file in str.split(options.lut_list,','):
           _df=pd.read_csv(lut_file)
-          lut_list.append(_df.values())
+          lut_list.append(_df.values)
 
     if options.radius_array_name == "" or options.radius_array_name is None:
         radius_array_name_list=None

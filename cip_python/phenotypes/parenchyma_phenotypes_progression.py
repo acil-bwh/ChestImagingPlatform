@@ -274,7 +274,7 @@ class ParenchymaPhenotypesProgression(Phenotypes):
                     else:
                         mask_region = None
 
-                    self.add_pheno_group(ct1, ct2, mask1, mask2, mask_region,
+                    self.add_pheno_group(ct1, ct2, mask, mask, mask_region,
                                          None, c.GetChestRegionName(int(ps[i, 0])),
                                          c.GetChestTypeName(int(ps[i, 1])), phenos_to_compute)
 
@@ -316,9 +316,9 @@ class ParenchymaPhenotypesProgression(Phenotypes):
         parameters needed for Monte Carlo simulations of clinical dose
         distributions'
         """
-        mask_sum = np.sum(mask)
+        mask_sum = np.sum(mask1)
         print ("Computing phenos for region %s and type %s" % (chest_region, chest_type))
-        if ct is not None:
+        if ct1 is not None and ct2 is not None:
             ct_mask1 = ct1[mask1]
             ct_mask2 = ct2[mask2]
 
@@ -335,11 +335,11 @@ class ParenchymaPhenotypesProgression(Phenotypes):
                     self.add_pheno([chest_region, chest_type],
                                    pheno_name, pheno_val)
 
-        if 'TypeFrac' in phenos_to_compute and mask is not None and \
+        if 'TypeFrac' in phenos_to_compute and mask1 is not None and \
                         mask_region is not None:
             denom = np.sum(mask_region)
             if denom > 0:
-                pheno_val = float(np.sum(mask)) / float(denom)
+                pheno_val = float(np.sum(mask1)) / float(denom)
                 self.add_pheno([chest_region, chest_type],
                                'TypeFrac', pheno_val)
 
@@ -411,47 +411,18 @@ if __name__ == "__main__":
     ct1, ct_header1 = image_io.read_in_numpy(args.in_ct1)
     ct2, ct_header2 = image_io.read_in_numpy(args.in_ct2)
 
-    spacing = lm1_header['spacing']
+    spacing = lm_header1['spacing']
 
     pairs = None
     if args.pairs is not None:
         tmp = args.pairs.split(',')
         assert len(tmp) % 2 == 0, 'Specified pairs not understood'
         pairs = []
-        for i in range(0, len(tmp) / 2):
+        for i in range(0, len(tmp)//2):
             pairs.append([tmp[2 * i], tmp[2 * i + 1]])
 
     paren_pheno = ParenchymaPhenotypesProgression(chest_regions=regions, chest_types=types, pairs=pairs)
 
-    ########################################
-    # Debugging
-    if options.in_file_path is None:
-        print("################")
-        print("DEBUGGING MODE!")
-        print("################")
-
-        scans_dir = '/Users/gvegas/data/temp'
-        cid1 = '19020F_INSP_STD_UIA_COPD'
-        cid2 = '19020F_INSP_STD_UIA_COPD'
-        ct1 = scans_dir + '/' + cid1 + '.nrrd'
-        lm1 = scans_dir + '/' + cid1 + '_partialLungLabelMap.nrrd'
-        ct1 = scans_dir + '/' + cid2 + '.nrrd'
-        lm2 = scans_dir + '/' + cid2 + '_partialLungLabelMap.nrrd'
-        regions = "WholeLung,LeftLung,RightLung,UpperThird,MiddleThird,LowerThird,LeftUpperThird,LeftMiddleThird,LeftLowerThird,RightUpperThird,RightMiddleThird,RightLowerThird"
-        regions = regions.split(',')
-        types = None
-        pairs = None
-
-        chest_regions = regions
-
-        paren_pheno = ParenchymaPhenotypesProgression(chest_regions=regions, chest_types=types, pairs=pairs)
-        self = paren_pheno
-
-        lm, cid, spacing, ct = None, chest_regions = None, chest_types = None, pairs = None, pheno_names = None
-
     df = paren_pheno.execute(lm1, lm2, args.cid, spacing, ct1=ct1, ct2=ct2)
-
-
-    df = paren_pheno.execute(lm, args.cid, spacing, ct=ct)
 
     df.to_csv(args.out_csv, index=False)

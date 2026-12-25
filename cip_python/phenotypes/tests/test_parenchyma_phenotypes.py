@@ -23,12 +23,14 @@ def test_execute():
     paren_pheno = ParenchymaPhenotypes()    
     df = paren_pheno.execute(lm, 'simple', np.array([1., 1., 1.]), ct=ct)
 
-    for i in xrange(0, 14):
+    for i in range(0, 14):
         r = df['Region'].iloc[i]
         t = df['Type'].iloc[i]
         val_950 = df['LAA950'].iloc[i]
         val_910 = df['LAA910'].iloc[i]
         val_856 = df['LAA856'].iloc[i]
+        val_perc10 = df['Perc10'].iloc[i]
+        val_perc15 = df['Perc15'].iloc[i]
         if (r == 'UndefinedRegion' and t == wc) or \
             (r == wc and t == 'UndefinedRegion') or \
             (r == 'UndefinedRegion' and t == 'UndefinedType'):

@@ -1,6 +1,6 @@
 import os
 
-from tensorflow.python.keras import backend as K
+from tensorflow.keras import backend as K
 
 class Network(object):
     def __init__(self, xs_sizes, ys_sizes):
