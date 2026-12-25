@@ -192,3 +192,20 @@ SET_TARGET_PROPERTIES ( cipLobeSurfaceModelTEST
 )
 
 ADD_TEST( cipLobeSurfaceModelTEST cipLobeSurfaceModelTEST ${CMAKE_SOURCE_DIR}/Testing/Data/Input/Case000_rightLungLobesShapeModel.csv )
+
+#-----------------------------------
+# cipGraphAlgorithmsTEST
+#-----------------------------------
+PROJECT ( cipGraphAlgorithmsTEST )
+
+INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
+
+ADD_EXECUTABLE( cipGraphAlgorithmsTEST cipGraphAlgorithmsTEST.cxx)
+TARGET_LINK_LIBRARIES( cipGraphAlgorithmsTEST CIPCommon )
+
+SET_TARGET_PROPERTIES ( cipGraphAlgorithmsTEST 
+    PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
+)
+
+ADD_TEST( cipGraphAlgorithmsTEST cipGraphAlgorithmsTEST )

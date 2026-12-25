@@ -81,18 +81,10 @@ set(CLIS_DIRS
   ComputeAirwayWallFromImages
   FitBSplineToDeformationField
   CreateVolumeFromSlices
+  ReadParticlesWriteConnectedParticles
+  LabelAirwayParticlesByGeneration
+  GenerateStatisticsForAirwayGenerationLabeling
 )
-
-#Append CLIS that depends on BOOST
-if ( CIP_USE_BOOST )
-  message ( "Appending new list" )
-  list (APPEND CLIS_DIRS
-    ReadParticlesWriteConnectedParticles
-    LabelAirwayParticlesByGeneration
-    GenerateStatisticsForAirwayGenerationLabeling
-  )
-
-endif( )
 
 foreach ( CLI ${CLIS_DIRS} )
   set(BUILD_${CLI} ON CACHE BOOL "BUILD_${CLI}" )

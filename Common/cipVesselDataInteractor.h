@@ -17,7 +17,6 @@
 #define __cipVesselDataInteractor_h
 
 #include "vtkSmartPointer.h"
-#include "vtkBoostKruskalMinimumSpanningTree.h"
 #include "cipChestDataViewer.h"
 #include "vtkMutableUndirectedGraph.h"
 

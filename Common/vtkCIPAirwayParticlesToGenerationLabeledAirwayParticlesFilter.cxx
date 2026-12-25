@@ -11,6 +11,7 @@
 #include "cipChestConventions.h"
 #include "vtkMath.h"
 #include "vtkIdTypeArray.h"
+#include "vtkSelection.h"
 #include "vtkSelectionNode.h"
 #include "vtkIndent.h"
 #include "vtkExtractSelectedGraph.h"
@@ -22,10 +23,10 @@
 #include "vtkPoints.h"
 #include "vtkFloatArray.h"
 #include "vtkPointData.h"
-#include "vtkBoostKruskalMinimumSpanningTree.h"
+#include "cipGraphAlgorithms.h"
 #include "vtkVertexListIterator.h"
 #include "vtkMutableUndirectedGraph.h"
-#include "vtkBoostConnectedComponents.h"
+#include "vtkIntArray.h"
 #include "vtkUnsignedIntArray.h"
 #include "vtkOutEdgeIterator.h"
 #include "vtkEdgeListIterator.h"
@@ -591,12 +592,7 @@ void vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter::InitializeEm
 void vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter::InitializeSubGraphs( vtkSmartPointer< vtkMutableUndirectedGraph > spanningTree,
 											 vtkSmartPointer< vtkPolyData > particles )
 {
-  vtkSmartPointer< vtkBoostConnectedComponents > connectedComponents = vtkSmartPointer< vtkBoostConnectedComponents >::New();
-    connectedComponents->SetInputData( spanningTree );
-    connectedComponents->Update();
-  
-  vtkSmartPointer< vtkIntArray > components = 
-    vtkIntArray::SafeDownCast( connectedComponents->GetOutput()->GetVertexData()->GetArray("component") );
+  vtkSmartPointer< vtkIntArray > components = cip::ComputeConnectedComponents( spanningTree );
       
   // Get a unique list of the component numbers
   std::list< unsigned int > componentNumberList;
@@ -717,18 +713,7 @@ void vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter::InitializeMi
   weightedGraph->GetEdgeData()->AddArray( edgeWeights );
   weightedGraph->SetPoints( particles->GetPoints() );
 
-  vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree > minimumSpanningTreeFilter = 
-    vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree >::New();
-    minimumSpanningTreeFilter->SetInputData( weightedGraph );
-    minimumSpanningTreeFilter->SetEdgeWeightArrayName( "Weights" );
-    minimumSpanningTreeFilter->Update();
-
-  vtkSmartPointer< vtkExtractSelectedGraph > extractSelection = vtkSmartPointer< vtkExtractSelectedGraph >::New();
-    extractSelection->SetInputData( 0, weightedGraph );
-    extractSelection->SetInputData( 1, minimumSpanningTreeFilter->GetOutput()) ;
-    extractSelection->Update();
-
-  this->MinimumSpanningTree = vtkMutableUndirectedGraph::SafeDownCast( extractSelection->GetOutput() );
+  this->MinimumSpanningTree = cip::ComputeMinimumSpanningTree( weightedGraph, "Weights" );
 }
 
 

@@ -15,9 +15,9 @@
 #include "vtkDataSetMapper.h"
 #include "vtkPointData.h"
 #include "vtkProperty.h"
-#include "vtkExtractSelectedGraph.h"
 #include "vtkDoubleArray.h"
 #include "cipHelper.h"
+#include "cipGraphAlgorithms.h"
 #include "vtkFloatArray.h"
 #include "vtkDijkstraGraphGeodesicPath.h"
 #include "vtkGraphToPolyData.h"
@@ -431,17 +431,7 @@ void cipVesselDataInteractor::InitializeMinimumSpanningTree( vtkSmartPointer< vt
   weightedGraph->GetEdgeData()->AddArray( edgeWeights );
   weightedGraph->SetPoints( particles->GetPoints() );
 
-  vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree > minimumSpanningTreeFilter = vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree >::New();
-    minimumSpanningTreeFilter->SetInputData( weightedGraph );
-    minimumSpanningTreeFilter->SetEdgeWeightArrayName( "Weights" );
-    minimumSpanningTreeFilter->Update();
-
-  vtkSmartPointer< vtkExtractSelectedGraph > extractSelection = vtkSmartPointer< vtkExtractSelectedGraph >::New();
-    extractSelection->SetInputData( 0, weightedGraph );
-    extractSelection->SetInputData( 1, minimumSpanningTreeFilter->GetOutput()) ;
-    extractSelection->Update();
-
-  this->MinimumSpanningTree = vtkMutableUndirectedGraph::SafeDownCast( extractSelection->GetOutput() );
+  this->MinimumSpanningTree = cip::ComputeMinimumSpanningTree( weightedGraph, "Weights" );
 
   //cip::ViewGraphAsPolyData( this->MinimumSpanningTree );
 }

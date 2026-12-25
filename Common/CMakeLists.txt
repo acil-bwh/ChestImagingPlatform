@@ -79,20 +79,13 @@ SET ( CIPCommon_SRCS
   vtkImageKernelSource.cxx                  
   vtkTubularScaleSelection.cxx
   vtkImageReformatAlongRay.cxx
-
+  cipGraphAlgorithms.cxx
+  vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter.cxx
+  vtkCIPAirwayParticlesToConnectedAirwayParticlesFilter.cxx
+  cipAirwayDataInteractor.cxx
+  cipVesselDataInteractor.cxx
+  cipFissureDataInteractor.cxx
   )
-
-IF(CIP_USE_BOOST)
-  INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIRS})
-  SET ( CIPCommon_SRCS 
-        ${CIPCommon_SRCS}
-        vtkCIPAirwayParticlesToGenerationLabeledAirwayParticlesFilter.cxx
-        vtkCIPAirwayParticlesToConnectedAirwayParticlesFilter.cxx
-        cipAirwayDataInteractor.cxx
-        cipVesselDataInteractor.cxx
-        cipFissureDataInteractor.cxx
-       )
-ENDIF (CIP_USE_BOOST)
        
 # --------------------------------------------------------------------------
 # Build library

@@ -23,7 +23,7 @@
 //#include "vtkGraphLayoutView.h"
 #include "vtkRenderWindow.h"
 #include "vtkRenderWindowInteractor.h"
-#include "vtkBoostKruskalMinimumSpanningTree.h"
+#include "cipGraphAlgorithms.h"
 #include "vtkRenderer.h"
 #include "vtkPolyDataMapper.h"
 #include "vtkEdgeListIterator.h"
@@ -33,6 +33,7 @@
 #include "vtkGlyph3D.h"
 #include "vtkMutableUndirectedGraph.h"
 #include <cfloat>
+#include <iostream>
 #include <math.h>
 
 
@@ -123,11 +124,7 @@ int vtkCIPAirwayParticlesToConnectedAirwayParticlesFilter::RequestData(vtkInform
   weightedGraph->GetEdgeData()->AddArray( edgeWeights );
 
   std::cout << "Computing minimum spanning tree..." << std::endl;
-  vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree > minimumSpanningTreeFilter = 
-    vtkSmartPointer< vtkBoostKruskalMinimumSpanningTree >::New();
-    minimumSpanningTreeFilter->SetInputData( weightedGraph );
-    minimumSpanningTreeFilter->SetEdgeWeightArrayName( "Weights" );
-    minimumSpanningTreeFilter->Update();
+  vtkSmartPointer< vtkMutableUndirectedGraph > minimumSpanningTree = cip::ComputeMinimumSpanningTree( weightedGraph, "Weights" );
 
   //------------------------------------
   // std::cout << "Querying..." << std::endl;

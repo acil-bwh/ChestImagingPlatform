@@ -53,8 +53,7 @@
 #include "vtkFloatArray.h"
 #include "vtkMutableUndirectedGraph.h"
 #include "vtkDoubleArray.h"
-#include "vtkBoostKruskalMinimumSpanningTree.h"
-#include "vtkExtractSelectedGraph.h"
+#include "cipGraphAlgorithms.h"
 #include "vtkMutableUndirectedGraph.h"
 #include "vtkDataSetAttributes.h"
 #include "vtkEdgeListIterator.h"
@@ -188,18 +187,7 @@
 //     weightedGraph->GetEdgeData()->AddArray(edgeWeights);
 //     weightedGraph->SetPoints(particles->GetPoints());
         
-//     vtkSmartPointer<vtkBoostKruskalMinimumSpanningTree> minimumSpanningTreeFilter =
-//       vtkSmartPointer<vtkBoostKruskalMinimumSpanningTree>::New();
-//     minimumSpanningTreeFilter->SetInput(weightedGraph);
-//     minimumSpanningTreeFilter->SetEdgeWeightArrayName("Weights");
-//     minimumSpanningTreeFilter->Update();
-        
-//     vtkSmartPointer<vtkExtractSelectedGraph> extractSelection = vtkSmartPointer<vtkExtractSelectedGraph>::New();
-//     extractSelection->SetInput(0, weightedGraph);
-//     extractSelection->SetInput(1, minimumSpanningTreeFilter->GetOutput()) ;
-//     extractSelection->Update();
-        
-//     return vtkMutableUndirectedGraph::SafeDownCast(extractSelection->GetOutput());
+//     return cip::ComputeMinimumSpanningTree(weightedGraph, "Weights");
 //   }
 
 //   void UpdateEmissionProbabilityData(vtkSmartPointer<vtkPolyData> refParticles, vtkSmartPointer<vtkPolyData> particles,

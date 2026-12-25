@@ -17,8 +17,7 @@
 #include "vtkPolyDataReader.h"
 #include "vtkPolyDataWriter.h"
 #include "vtkGraphToPolyData.h"
-#include "vtkExtractSelectedGraph.h"
-#include "vtkBoostKruskalMinimumSpanningTree.h"
+#include "cipGraphAlgorithms.h"
 #include "vtkMutableUndirectedGraph.h"
 #include "vtkDataSetAttributes.h"
 #include "vtkDoubleArray.h"
@@ -131,18 +130,7 @@ vtkSmartPointer<vtkMutableUndirectedGraph> GetMinimumSpanningTree(vtkSmartPointe
   weightedGraph->GetEdgeData()->AddArray(edgeWeights);
   weightedGraph->SetPoints(particles->GetPoints());
 
-  vtkSmartPointer<vtkBoostKruskalMinimumSpanningTree> minimumSpanningTreeFilter = 
-    vtkSmartPointer<vtkBoostKruskalMinimumSpanningTree>::New();
-    minimumSpanningTreeFilter->SetInputData(weightedGraph);
-    minimumSpanningTreeFilter->SetEdgeWeightArrayName("Weights");
-    minimumSpanningTreeFilter->Update();
-
-  vtkSmartPointer<vtkExtractSelectedGraph> extractSelection = vtkSmartPointer<vtkExtractSelectedGraph>::New();
-    extractSelection->SetInputData(0, weightedGraph);
-    extractSelection->SetInputData(1, minimumSpanningTreeFilter->GetOutput()) ;
-    extractSelection->Update();
-
-  return vtkMutableUndirectedGraph::SafeDownCast(extractSelection->GetOutput());
+  return cip::ComputeMinimumSpanningTree(weightedGraph, "Weights");
 }
 
 bool GetEdgeWeight(unsigned int particleID1, unsigned int particleID2, vtkSmartPointer<vtkPolyData> particles, double* weight, 

@@ -55,18 +55,6 @@ if ( NOT PYTHON_EXECUTABLE )
   set( PYTHON_EXECUTABLE ${Python3_EXECUTABLE} CACHE FILEPATH "Python executable used for building and testing" )
 endif()
 
-#Check Boost status
-if(TARGET VTK::InfovisBoostGraphAlgorithms OR TARGET vtkInfovisBoostGraphAlgorithms)   # Make sure we have the needed module
-  message(STATUS "Using Infovis Boost")
-  SET(CIP_USE_BOOST ON)
-else()
-  message(STATUS "vtkInfovisBoostGraphAlgorithms not found! CIP will NOT use Boost")
-  SET(CIP_USE_BOOST OFF)
-endif()
-
-
-
-
 #---------------------------------------------------------------------
 # Round every multiplication and addition separately. On ARM (Apple Silicon) the
 # compilers otherwise join them, and the results differ from the ones on x86-64
