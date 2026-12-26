@@ -69,31 +69,7 @@ class BodyCompositionPhenotypes(Phenotypes):
     """
     def __init__(self, chest_regions=None, chest_types=None, pairs=None,
                  pheno_names=None):
-        if chest_regions is not None:
-            if len(np.shape(chest_regions)) != 1:
-                raise ValueError(\
-                'chest_regions must be a 1D array with elements in [0, 255]')
-            if np.max(chest_regions) > 255 or np.min(chest_regions) < 0:
-                raise ValueError(\
-                'chest_regions must be a 1D array with elements in [0, 255]')
-        if chest_types is not None:
-            if len(np.shape(chest_types)) != 1:
-                raise ValueError(\
-                'chest_types must be a 1D array with elements in [0, 255]')
-            if np.max(chest_types) > 255 or np.min(chest_types) < 0:
-                raise ValueError(\
-                'chest_types must be a 1D array with elements in [0, 255]')
-        if pairs is not None:
-            if len(np.shape(pairs)) != 2:
-                raise ValueError(\
-                'cpairs must be a 1D array with elements in [0, 255]')
-            if np.max(pairs) > 255 or np.min(pairs) < 0:
-                raise ValueError(\
-                'chest_types must be a 1D array with elements in [0, 255]')
-                
-        self.chest_regions_ = chest_regions
-        self.chest_types_ = chest_types
-        self.pairs_ = pairs
+        self._set_structures(chest_regions, chest_types, pairs)
         self.requested_pheno_names = pheno_names
 
         Phenotypes.__init__(self)    

@@ -1,11 +1,14 @@
 from cip_python._lazy import attach
 
 attach(__name__, {
+    ".airway_phenotypes": ["AirwayPhenotypes"],
     ".biomechanical_phenotypes": ["BiomechanicalPhenotypes"],
     ".body_composition_phenotypes": ["BodyCompositionPhenotypes"],
     ".bronchiectasis": ["Bronchiectasis"],
     ".diaphragm_thickness": ["DiaphragmThickness"],
     ".emphysema_severity": ["EmphysemaSeverityIndex"],
+    ".fissure_phenotypes": ["FissurePhenotypes"],
+    ".fractal_dimension_phenotypes": ["FractalDimensionPhenotypes"],
     ".nodule_phenotypes": [
         "FirstOrderStatistics",
         "GeometricalMeasures",
@@ -23,6 +26,7 @@ attach(__name__, {
     ],
     ".parenchyma_phenotypes": ["ParenchymaPhenotypes"],
     ".phenotypes": ["Phenotypes"],
+    ".totalsegmentator_phenotypes": ["TotalSegmentatorPhenotypes"],
     ".vasculature_phenotypes": ["VasculaturePhenotypes"],
     # Names of other packages that were also available here
     "cip_python.common.chest_conventions": ["ChestConventions"],

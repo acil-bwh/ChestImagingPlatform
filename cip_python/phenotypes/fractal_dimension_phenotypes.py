@@ -7,7 +7,6 @@ from cip_python.phenotypes import Phenotypes
 from cip_python.common import ChestConventions
 from cip_python.input_output import ImageReaderWriter
 from cip_python.utils import RegionTypeParser
-import SimpleITK as sitk
 
 
 class FractalDimensionPhenotypes(Phenotypes):
@@ -42,34 +41,7 @@ class FractalDimensionPhenotypes(Phenotypes):
 
     def __init__(self, chest_regions=None, chest_types=None, pairs=None,
                  pheno_names=None,method='Method2'):
-        c = ChestConventions()
-
-        self.chest_regions_ = None
-        if chest_regions is not None:
-            tmp = []
-            for m in range(0, len(chest_regions)):
-                tmp.append(c.GetChestRegionValueFromName(chest_regions[m]))
-            self.chest_regions_ = np.array(tmp)
-
-        self.chest_types_ = None
-        if chest_types is not None:
-            tmp = []
-            for m in range(0, len(chest_types)):
-                tmp.append(c.GetChestTypeValueFromName(chest_types[m]))
-            self.chest_types_ = np.array(tmp)
-
-        self.pairs_ = None
-        if pairs is not None:
-            self.pairs_ = np.zeros([len(pairs), 2])
-            inc = 0
-            for p in pairs:
-                assert len(p) % 2 == 0, \
-                    "Specified region-type pairs not understood"
-                r = c.GetChestRegionValueFromName(p[0])
-                t = c.GetChestTypeValueFromName(p[1])
-                self.pairs_[inc, 0] = r
-                self.pairs_[inc, 1] = t
-                inc += 1
+        self._set_structures(chest_regions, chest_types, pairs)
 
         self.requested_pheno_names = pheno_names
 
@@ -232,9 +204,6 @@ class FractalDimensionPhenotypes(Phenotypes):
                     mask = parser.get_mask(chest_region=int(ps[i, 0]),
                                            chest_type=int(ps[i, 1]))
                     mask_region = parser.get_mask(chest_region=int(ps[i, 0]))
-                    sitk.WriteImage(sitk.GetImageFromArray(mask.astype('uint16')),'Mask.nrrd')
-                    sitk.WriteImage(sitk.GetImageFromArray(mask_region.astype('uint16')),'MaskRegion.nrrd')
-
                     self.add_pheno_group(mask, num_offsets, c.GetChestRegionName(int(ps[i, 0])),
                                          c.GetChestTypeName(int(ps[i, 1])), phenos_to_compute,mask_region=mask_region)
 

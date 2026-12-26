@@ -40,34 +40,7 @@ class ParenchymaPhenotypesProgression(Phenotypes):
     """
 
     def __init__(self, chest_regions=None, chest_types=None, pairs=None, pheno_names=None):
-        c = ChestConventions()
-
-        self.chest_regions_ = None
-        if chest_regions is not None:
-            tmp = []
-            for m in range(0, len(chest_regions)):
-                tmp.append(c.GetChestRegionValueFromName(chest_regions[m]))
-            self.chest_regions_ = np.array(tmp)
-
-        self.chest_types_ = None
-        if chest_types is not None:
-            tmp = []
-            for m in range(0, len(chest_types)):
-                tmp.append(c.GetChestTypeValueFromName(chest_types[m]))
-            self.chest_types_ = np.array(tmp)
-
-        self.pairs_ = None
-        if pairs is not None:
-            self.pairs_ = np.zeros([len(pairs), 2])
-            inc = 0
-            for p in pairs:
-                assert len(p) % 2 == 0, \
-                    "Specified region-type pairs not understood"
-                r = c.GetChestRegionValueFromName(p[0])
-                t = c.GetChestTypeValueFromName(p[1])
-                self.pairs_[inc, 0] = r
-                self.pairs_[inc, 1] = t
-                inc += 1
+        self._set_structures(chest_regions, chest_types, pairs)
 
         self.requested_pheno_names = pheno_names
 

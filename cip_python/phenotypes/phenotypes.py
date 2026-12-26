@@ -247,6 +247,48 @@ class Phenotypes:
     def execute(self):
         pass
 
+    def _set_structures(self, chest_regions, chest_types, pairs):
+        """Store the structures given to the constructor of a class.
+
+        Parameters
+        ----------
+        chest_regions : list, optional
+            Names or values of the chest regions
+
+        chest_types : list, optional
+            Names or values of the chest types
+
+        pairs : list, optional
+            Pairs with the name or the value of a chest region and those of a
+            chest type
+        """
+        c = ChestConventions()
+
+        def region_value(region):
+            return c.GetChestRegionValueFromName(region) \
+                if isinstance(region, str) else int(region)
+
+        def type_value(chest_type):
+            return c.GetChestTypeValueFromName(chest_type) \
+                if isinstance(chest_type, str) else int(chest_type)
+
+        self.chest_regions_ = None
+        if chest_regions is not None:
+            self.chest_regions_ = np.array(
+                [region_value(r) for r in chest_regions], dtype=int)
+
+        self.chest_types_ = None
+        if chest_types is not None:
+            self.chest_types_ = np.array(
+                [type_value(t) for t in chest_types], dtype=int)
+
+        self.pairs_ = None
+        if pairs is not None:
+            for p in pairs:
+                assert len(p) == 2, "Specified region-type pairs not understood"
+            self.pairs_ = np.array([[region_value(r), type_value(t)]
+                                    for r, t in pairs], dtype=int).reshape(-1, 2)
+
     #Helper classes
     def _chest_region_type_assert(self,chest_regions=None,chest_types=None,pairs=None):
         if chest_regions is not None:

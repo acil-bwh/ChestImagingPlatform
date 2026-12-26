@@ -72,34 +72,7 @@ class BiomechanicalPhenotypes(Phenotypes):
     """
     def __init__(self, chest_regions=None, chest_types=None, pairs=None,
                  pheno_names=None):
-        c = ChestConventions()
-
-        self.chest_regions_ = None
-        if chest_regions is not None:
-            tmp = []
-            for m in range(0, len(chest_regions)):
-                tmp.append(c.GetChestRegionValueFromName(chest_regions[m]))
-            self.chest_regions_ = np.array(tmp)
-
-        self.chest_types_ = None
-        if chest_types is not None:
-            tmp = []
-            for m in range(0, len(chest_types)):
-                tmp.append(c.GetChestTypeValueFromName(chest_types[m]))
-            self.chest_types_ = np.array(tmp)
-                
-        self.pairs_ = None
-        if pairs is not None:
-            self.pairs_ = np.zeros([len(pairs), 2])
-            inc = 0
-            for p in pairs:
-                assert len(p)%2 == 0, \
-                    "Specified region-type pairs not understood"                
-                r = c.GetChestRegionValueFromName(p[0])
-                t = c.GetChestTypeValueFromName(p[1])
-                self.pairs_[inc, 0] = r
-                self.pairs_[inc, 1] = t                
-                inc += 1    
+        self._set_structures(chest_regions, chest_types, pairs)
                 
         self.requested_pheno_names = pheno_names
         
@@ -350,6 +323,15 @@ class BiomechanicalPhenotypes(Phenotypes):
 
         return self._df
 
+    def _mode(self, values):
+        """Get the most frequent value, which only has a meaning for images
+        with whole numbers. For the rest, the phenotype is not computed."""
+        if not np.issubdtype(values.dtype, np.integer):
+            return None
+        min_val = np.min(values)
+        return np.argmax(np.bincount(values + np.abs(min_val))) - \
+            np.abs(min_val)
+
     def add_pheno_group(self, J, ADI, SRI, mask, mask_region, mask_type, chest_region, 
                         chest_type, phenos_to_compute):
         """This function computes phenotypes and adds them to the dataframe with
@@ -393,19 +375,26 @@ class BiomechanicalPhenotypes(Phenotypes):
         """
         mask_sum = np.sum(mask)
         print ("Computing phenos for region %s and type %s"%(chest_region,chest_type))
-        if J is not None:
-            J_mask=J[mask]
-            hus=dict()
-            hus['below_1'] = J[np.logical_and(mask, J < 1)]
-            hus['above_1'] = J[np.logical_and(mask, J > 1)]
-	    
-            ADI_mask=ADI[mask]
-            SRI_mask=SRI[mask]
-	
+        images = {'J': J, 'ADI': ADI, 'SRI': SRI}
+        if any(image is not None for image in images.values()):
+            if J is not None:
+                J_mask=J[mask]
+                hus=dict()
+                hus['below_1'] = J[np.logical_and(mask, J < 1)]
+                hus['above_1'] = J[np.logical_and(mask, J > 1)]
+            if ADI is not None:
+                ADI_mask=ADI[mask]
+            if SRI is not None:
+                SRI_mask=SRI[mask]
+
             for pheno_name in phenos_to_compute:
                 assert pheno_name in self.pheno_names_, \
                   "Invalid phenotype name " + pheno_name
                 pheno_val = None
+                # The names start with the image from which they are computed
+                if any(pheno_name.startswith(name) and image is None
+                       for name, image in images.items()):
+                    continue
                 if pheno_name == 'JMean' and mask_sum > 0:
                     pheno_val = np.mean(J_mask)
                 elif pheno_name == 'JStd' and mask_sum > 0:
@@ -415,9 +404,7 @@ class BiomechanicalPhenotypes(Phenotypes):
                 elif pheno_name == 'JSkewness' and mask_sum > 0:
                     pheno_val = skew(J_mask, bias=False)
                 elif pheno_name == 'JMode' and mask_sum > 0:
-                    min_val = np.min(J_mask)
-                    pheno_val = np.argmax(np.bincount(J_mask + \
-                        np.abs(min_val))) - np.abs(min_val)
+                    pheno_val = self._mode(J_mask)
                 elif pheno_name == 'JMedian' and mask_sum > 0:
                     pheno_val = np.median(J_mask)
                 elif pheno_name == 'JMin' and mask_sum > 0:
@@ -439,9 +426,7 @@ class BiomechanicalPhenotypes(Phenotypes):
                 elif pheno_name == 'ADISkewness' and mask_sum > 0:
                     pheno_val = skew(ADI_mask, bias=False)
                 elif pheno_name == 'ADIMode' and mask_sum > 0:
-                    min_val = np.min(ADI_mask)
-                    pheno_val = np.argmax(np.bincount(ADI_mask + \
-                        np.abs(min_val))) - np.abs(min_val)
+                    pheno_val = self._mode(ADI_mask)
                 elif pheno_name == 'ADIMedian' and mask_sum > 0:
                     pheno_val = np.median(ADI_mask)
                 elif pheno_name == 'ADIMin' and mask_sum > 0:
@@ -457,9 +442,7 @@ class BiomechanicalPhenotypes(Phenotypes):
                 elif pheno_name == 'SRISkewness' and mask_sum > 0:
                     pheno_val = skew(SRI_mask, bias=False)
                 elif pheno_name == 'SRIMode' and mask_sum > 0:
-                    min_val = np.min(SRI_mask)
-                    pheno_val = np.argmax(np.bincount(SRI_mask + \
-                        np.abs(min_val))) - np.abs(min_val)
+                    pheno_val = self._mode(SRI_mask)
                 elif pheno_name == 'SRIMedian' and mask_sum > 0:
                     pheno_val = np.median(SRI_mask)
                 elif pheno_name == 'SRIMin' and mask_sum > 0:

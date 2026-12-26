@@ -89,9 +89,31 @@ The modules that run command line tools look for them in the folders in these en
 | `ITKTOOLS_PATH` | ITKTools | |
 | `ANTS_PATH` | ANTs | |
 
+### Python interface
+
+`cip_python.api` has typed functions for the most common steps. They accept file names, SimpleITK images or `Volume`
+objects, whose arrays are indexed as `array[x, y, z]`:
+
+    from cip_python import api
+
+    label_map = api.generate_partial_lung_label_map("ct.nrrd")
+    cropped = api.crop_lung("ct.nrrd", label_map, ["LeftLung"], padding=(5, 5, 5))
+    cropped.ct.write("left_lung.nrrd")
+    table = api.compute_parenchyma_phenotypes("ct.nrrd", label_map, "case1", ["WholeLung"], names=["LAA950"])
+
+| Functions | Need the C++ tools |
+| --- | --- |
+| `crop_lung`, `extract_chest_label_map`, `merge_chest_label_maps`, `remap_label_map`, `split_left_lung_right_lung` | No |
+| `resample_ct`, `resample_label_map`, `compute_distance_map`, `compute_intensity_statistics` | No |
+| `compute_..._phenotypes`: `parenchyma`, `body_composition`, `biomechanical`, `fractal_dimension`, `fissure`, `vasculature`, `airway`, `total_segmentator` | No |
+| `generate_partial_lung_label_map`, `segment_lung_airways`, `segment_lung_lobes`, `fit_lobe_surface_models_to_particle_data`, `compute_airway_wall_from_images`, `compute_airway_wall_from_particles`, `register_ct` | Yes |
+
+The regions include their parts: `LeftLung` selects the left lobes too, as in the C++ tools. The tests in `tests/parity`
+compare these functions with the tools. `python -m cip_python.api.crop_lung` has the same options as `CropLung`.
+
 To check the code and run the tests:
 
-    ruff check cip_python Scripts
+    ruff check cip_python Scripts tests
     pytest
 
 The tests that need a tool or an extra that is not installed are skipped.

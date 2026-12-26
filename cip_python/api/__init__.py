@@ -32,6 +32,16 @@ attach(__name__, {
         "merge_chest_label_maps",
         "remap_label_map",
     ],
+    ".phenotypes": [
+        "compute_airway_phenotypes",
+        "compute_biomechanical_phenotypes",
+        "compute_body_composition_phenotypes",
+        "compute_fissure_phenotypes",
+        "compute_fractal_dimension_phenotypes",
+        "compute_parenchyma_phenotypes",
+        "compute_total_segmentator_phenotypes",
+        "compute_vasculature_phenotypes",
+    ],
     ".regions": [
         "label_from",
         "parse_region",

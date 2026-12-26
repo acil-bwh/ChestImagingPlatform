@@ -97,34 +97,7 @@ class ParenchymaPhenotypes(Phenotypes):
     """
     def __init__(self, chest_regions=None, chest_types=None, pairs=None,
                  pheno_names=None):
-        c = ChestConventions()
-
-        self.chest_regions_ = None
-        if chest_regions is not None:
-            tmp = []
-            for m in range(0, len(chest_regions)):
-                tmp.append(c.GetChestRegionValueFromName(chest_regions[m]))
-            self.chest_regions_ = np.array(tmp)
-
-        self.chest_types_ = None
-        if chest_types is not None:
-            tmp = []
-            for m in range(0, len(chest_types)):
-                tmp.append(c.GetChestTypeValueFromName(chest_types[m]))
-            self.chest_types_ = np.array(tmp)
-                
-        self.pairs_ = None
-        if pairs is not None:
-            self.pairs_ = np.zeros([len(pairs), 2])
-            inc = 0
-            for p in pairs:
-                assert len(p)%2 == 0, \
-                    "Specified region-type pairs not understood"                
-                r = c.GetChestRegionValueFromName(p[0])
-                t = c.GetChestTypeValueFromName(p[1])
-                self.pairs_[inc, 0] = r
-                self.pairs_[inc, 1] = t                
-                inc += 1    
+        self._set_structures(chest_regions, chest_types, pairs)
                 
         self.requested_pheno_names = pheno_names
         
@@ -282,46 +255,8 @@ class ParenchymaPhenotypes(Phenotypes):
             chest type phenotype quantities.         
         """
         c = ChestConventions()
-        if ct is not None:
-            assert len(ct.shape) == len(lm.shape), \
-              "CT and label map are not the same dimension"    
+        phenos_to_compute = self._prepare(lm, cid, spacing, ct, pheno_names)
 
-        dim = len(lm.shape)
-        if ct is not None:
-            for i in range(0, dim):
-                assert ct.shape[0] == lm.shape[0], \
-                  "Disagreement in CT and label map dimension"
-
-        assert type(cid) == str, "cid must be a string"
-        self.cid_ = cid
-        self._spacing = spacing
-
-
-        #Derive phenos to compute from list provided
-        # As default use the list that is provided in the constructor of phenotypes
-        phenos_to_compute = self.pheno_names_
-        
-        if pheno_names is not None:
-            phenos_to_compute = pheno_names
-        elif self.requested_pheno_names is not None:
-            phenos_to_compute = self.requested_pheno_names
-
-        #Deal with wildcard: defaul to main pheno list if wildcard is provided
-        if c.GetChestWildCardName() in phenos_to_compute:
-            phenos_to_compute = self.pheno_names_
-
-
-        #Check validity of phenotypes
-        for pheno_name in phenos_to_compute:
-            assert pheno_name in self.pheno_names_, \
-                  "Invalid phenotype name " + pheno_name
-
-        #Warn for phenotpyes that have been deprecated
-        for p in phenos_to_compute:
-            if p in self.deprecated_phenos_:
-                warnings.warn('{} is deprecated. Use TypeFrac instead.'.\
-                              format(p), DeprecationWarning)
-            
         rs = np.array([])
         ts = np.array([])
         ps = np.array([])
@@ -374,6 +309,46 @@ class ParenchymaPhenotypes(Phenotypes):
                         c.GetChestTypeName(int(ps[i, 1])), phenos_to_compute)
 
         return self._df
+
+    def _prepare(self, lm, cid, spacing, ct, pheno_names):
+        """Check the input of 'execute' and get the names of the phenotypes to
+        compute."""
+        c = ChestConventions()
+        if ct is not None:
+            assert ct.shape == lm.shape, \
+              "Disagreement in CT and label map dimension"
+
+        assert type(cid) == str, "cid must be a string"
+        self.cid_ = cid
+        self._spacing = spacing
+
+
+        #Derive phenos to compute from list provided
+        # As default use the list that is provided in the constructor of phenotypes
+        phenos_to_compute = self.pheno_names_
+        
+        if pheno_names is not None:
+            phenos_to_compute = pheno_names
+        elif self.requested_pheno_names is not None:
+            phenos_to_compute = self.requested_pheno_names
+
+        #Deal with wildcard: defaul to main pheno list if wildcard is provided
+        if c.GetChestWildCardName() in phenos_to_compute:
+            phenos_to_compute = self.pheno_names_
+
+
+        #Check validity of phenotypes
+        for pheno_name in phenos_to_compute:
+            assert pheno_name in self.pheno_names_, \
+                  "Invalid phenotype name " + pheno_name
+
+        #Warn for phenotpyes that have been deprecated
+        for p in phenos_to_compute:
+            if p in self.deprecated_phenos_:
+                warnings.warn('{} is deprecated. Use TypeFrac instead.'.\
+                              format(p), DeprecationWarning)
+
+        return phenos_to_compute
 
     def add_pheno_group(self, ct, mask, mask_region, mask_type, chest_region, 
                         chest_type, phenos_to_compute):
