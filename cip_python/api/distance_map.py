@@ -17,9 +17,7 @@ def compute_distance_map(label_map: ImageLike,
 
     Counterpart of the tool ComputeDistanceMap. All the values of the label
     map other than 0 are considered the same object. The distances are
-    negative at one side of the border and positive at the other one. In the
-    C++ tool this is also true, except for the method Maurer without the
-    option --positive, which gives negative distances at both sides.
+    negative inside the object and positive outside.
 
     Parameters
     ----------

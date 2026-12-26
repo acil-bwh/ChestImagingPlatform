@@ -195,21 +195,50 @@ def test_split_left_lung_right_lung(seed, first_slice, options, tmp_path):
     assert_same(result, tmp_path / "o.nrrd")
 
 
-@pytest.mark.requires_tools("ComputeDistanceMap")
-@pytest.mark.parametrize("method, flags, options, tolerance", [
-    # In mm and in mm^2
-    ("Maurer", [], {}, 1e-4),
-    ("Maurer", ["--squaredDistance"], {"squared_distance": True}, 1e-2),
-    ("Maurer", ["-s", 2], {"downsample_factor": 2}, 1e-4),
-    ("Danielsson", [], {}, 1e-4),
-])
-def test_compute_distance_map(method, flags, options, tolerance, tmp_path):
+def distance_maps(method, flags, options, positive, tmp_path):
     label_map = DATA / "wholeLung-64.nrrd"
     tool("ComputeDistanceMap", "-l", label_map, "-d", tmp_path / "o.nrrd",
-         "-m", method, "-p", *flags)
-    assert_same(api.compute_distance_map(label_map, method,
-                                         interior_is_positive=True, **options),
+         "-m", method, *["-p"] * positive, *flags)
+    return api.compute_distance_map(label_map, method,
+                                    interior_is_positive=positive, **options)
+
+
+@pytest.mark.requires_tools("ComputeDistanceMap")
+@pytest.mark.parametrize("positive", [False, True])
+@pytest.mark.parametrize("flags, options, tolerance", [
+    # In mm and in mm^2
+    ([], {}, 1e-4),
+    (["--squaredDistance"], {"squared_distance": True}, 1e-2),
+    (["-s", 2], {"downsample_factor": 2}, 1e-4),
+])
+def test_compute_distance_map(flags, options, tolerance, positive, tmp_path):
+    assert_same(distance_maps("Maurer", flags, options, positive, tmp_path),
                 tmp_path / "o.nrrd", tolerance)
+
+
+@pytest.mark.requires_tools("ComputeDistanceMap")
+@pytest.mark.parametrize("positive", [False, True])
+def test_compute_approximate_distance_map(positive, tmp_path):
+    result = distance_maps("Danielsson", [], {}, positive, tmp_path)
+    difference = np.abs(result.array -
+                        api.Volume.read(tmp_path / "o.nrrd").array)
+    # This method doesn't always find the nearest voxel of the border, and the
+    # one that it finds in case of doubt depends on the processor
+    assert np.mean(difference > 1e-4) < 0.01
+    assert difference.max() < min(result.spacing)
+
+
+@pytest.mark.requires_tools("ComputeDistanceMap")
+@pytest.mark.parametrize("method", ["Maurer", "Danielsson"])
+@pytest.mark.parametrize("positive", [False, True])
+def test_signs_of_the_distance_map_tool(method, positive, tmp_path):
+    distance_maps(method, [], {}, positive, tmp_path)
+    distances = api.Volume.read(tmp_path / "o.nrrd").array
+    inside = api.Volume.read(DATA / "wholeLung-64.nrrd").array != 0
+    if not positive:
+        distances = -distances
+    assert (distances[inside] >= 0).all()
+    assert (distances[~inside] < 0).all()
 
 
 @pytest.fixture

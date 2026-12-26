@@ -137,7 +137,7 @@ SignedMaurerDistanceMapImageFilter<TInputImage, TOutputImage>
 
     for (It.GoToBegin(); !It.IsAtEnd(); ++It)
     {
-      (m_BinaryImage->GetPixel(It.GetIndex()) && m_InsideIsPositive) 
+      ((m_BinaryImage->GetPixel(It.GetIndex()) != 0) == m_InsideIsPositive) 
         ? It.Set( static_cast<OutputPixelType>(sqrt(double(std::fabs(It.Get())))))
         : It.Set(-static_cast<OutputPixelType>(sqrt(double(std::fabs(It.Get())))));
     }
@@ -205,7 +205,7 @@ SignedMaurerDistanceMapImageFilter<TInputImage, TOutputImage>
       d2 = std::fabs(g(l+1)) + (h(l+1)-iw)*(h(l+1)-iw);      
     }      
     idx[d] = i;
-    (m_BinaryImage->GetPixel(idx) && m_InsideIsPositive) 
+    ((m_BinaryImage->GetPixel(idx) != 0) == m_InsideIsPositive) 
             ? output->SetPixel(idx,  d1) 
             : output->SetPixel(idx, -d1);
   }  
