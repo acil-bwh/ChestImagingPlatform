@@ -2,6 +2,7 @@ import os.path
 import numpy as np
 import unittest
 
+from cip_python.common import ChestConventions
 from cip_python.utils import RegionTypeParser
 from cip_python.input_output import ImageReaderWriter
 
@@ -113,3 +114,31 @@ class ArrayTest(BaseTestMethods):
         self.gt_all_pairs = np.array([[0, 0], [1, 0], [3, 0], [9, 0], [20,0], [10, 0],
                                [21,0], [11, 0], [22,0], [2, 0],
                               [12, 0], [13, 0], [14, 0]])
+
+
+def test_masks():
+    """The masks must be the same as those computed voxel by voxel."""
+    conventions = ChestConventions()
+    random = np.random.default_rng(0)
+    labels = np.array([0, 1, 3, 9, 14, 512, 512 + 9, 768 + 3, 768 + 14])
+    data = random.choice(labels, (7, 8, 9)).astype(np.uint16)
+    regions = [conventions.GetChestRegionFromValue(v) for v in data.flat]
+    types = [conventions.GetChestTypeFromValue(v) for v in data.flat]
+    # Vectors of other types are used with the points of the particles
+    for values in (data, np.asfortranarray(data), data[::2],
+                   data.astype(np.int64), data.astype(np.float32).ravel()):
+        parser = RegionTypeParser(values)
+        np.testing.assert_array_equal(parser.labels_, np.unique(values))
+    parser = RegionTypeParser(data)
+    for r in (None, 1, 2, 3, 9, 20, 58):
+        for t in (None, 0, 2, 3, 4):
+            if r is None and t is None:
+                continue
+            expected = [(r is None or conventions
+                         .CheckSubordinateSuperiorChestRegionRelationship(
+                             region, r)) and (t is None or t == type_)
+                        for region, type_ in zip(regions, types)]
+            mask = parser.get_mask(chest_region=r, chest_type=t)
+            assert mask.dtype == bool
+            np.testing.assert_array_equal(
+                mask, np.reshape(expected, data.shape))

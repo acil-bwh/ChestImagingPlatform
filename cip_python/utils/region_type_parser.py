@@ -1,5 +1,6 @@
 import numpy as np
 from cip_python.common import ChestConventions
+from cip_python.utils.intensity_histogram import chunks
 
 
 class RegionTypeParser():
@@ -13,40 +14,32 @@ class RegionTypeParser():
         data type, where the least significant 8 bits encode the chest region,
         and the most significant 8 bits encode the chest type.
 
+    prebuild_lookup_table : bool, optional
+        It has no effect. The masks no longer need the positions of the voxels.
+
     Attributes
     ----------
     labels_ : array, shape ( M )
         The M unique labels in the data set
     """
 
-    def __init__(self, data,prebuild_lookup_table=False):        
+    def __init__(self, data, prebuild_lookup_table=False):
         self._data = data
         assert len(data.shape) > 0, "Empty data set"
 
-        self.labels_ = np.unique(self._data)
+        # A table with an entry for each possible value is much faster than
+        # sorting the voxels
+        if data.dtype == np.uint16:
+            present = np.zeros(1 << 16, dtype=bool)
+            for part, in chunks(data):
+                present[part] = True
+            self.labels_ = np.flatnonzero(present).astype(data.dtype)
+        else:
+            self.labels_ = np.unique(self._data)
 
-        ##########
-        # Changed in Aug 21 2019 to speed phenotyping. To avoid continuous
-        # evaluation labelmap
-        ##########
-        ##Create lookup table of indices for each label
-        self._data_indices = dict()
-        if prebuild_lookup_table==True:
-            for ll in set(self.labels_):
-                self._data_indices[ll] = np.where(self._data==ll)
-
-   
-    def get_mask(self, chest_region=None, chest_type=None):
-        """Get's boolean mask of all data indices that match the chest-region
-        chest-type query.
-
-        If only a chest region is specified, then all voxels in that region
-        will be included in the mask, regardless of the voxel's chest type
-        value (chest region hierarchy is honored). If only a type is specified,
-        then all voxels having that type will be included in the mask,
-        regardless of the voxel's chest region. If both a region and type are
-        speficied, then only those voxels matching both the region and type
-        will be included in the mask (the chest region hierarchy is honored).
+    def get_labels(self, chest_region=None, chest_type=None):
+        """Get the values of the data that match the chest-region chest-type
+        query.
 
         Parameters
         ----------
@@ -60,11 +53,9 @@ class RegionTypeParser():
 
         Returns
         -------
-        mask : array, shape ( X, Y, Z )
-            Boolean mask of all data indices that match the chest-region
-            chest-type query. The chest region hierarchy is honored.
+        labels : list
+            Values with the region and type, as explained in `get_mask`
         """
-
         if chest_region is not None:
             if type(chest_region) != int and type(chest_region) != np.int64 \
               and type(chest_region) != np.int32:
@@ -95,29 +86,44 @@ class RegionTypeParser():
                     CheckSubordinateSuperiorChestRegionRelationship(r, \
                     chest_region):
                     mask_labels.append(l)
-                
-        mask = np.empty(self._data.shape, dtype=bool)
-        mask[:] = False
 
+        return mask_labels
 
-        ##########
-        # Changed in Aug 21 2019 to speed phenotyping. To avoid continuous
-        # evaluation labelmap
-        ##########
-        # PREVIUS CODE
-        # for ll in set(mask_labels):
-        #     tic = time.time()
-        #     mask[self._data == ll] = True
-        for ll in set(mask_labels):
-            if ll in self._data_indices.keys():
-                mask[self._data_indices[ll]] = True
-            else:
-                #Build cache of indices for label
-                self._data_indices[ll] = np.where(self._data==ll)
-                mask[self._data_indices[ll]] = True
+    def get_mask(self, chest_region=None, chest_type=None):
+        """Get's boolean mask of all data indices that match the chest-region
+        chest-type query.
 
+        If only a chest region is specified, then all voxels in that region
+        will be included in the mask, regardless of the voxel's chest type
+        value (chest region hierarchy is honored). If only a type is specified,
+        then all voxels having that type will be included in the mask,
+        regardless of the voxel's chest region. If both a region and type are
+        speficied, then only those voxels matching both the region and type
+        will be included in the mask (the chest region hierarchy is honored).
 
-        return mask
+        Parameters
+        ----------
+        chest_region : int
+            Integer value in the interval [0, 255] that indicates the chest
+            region
+
+        chest_type : int
+            Integer value in the interval [0, 255] that indicates the chest
+            type
+
+        Returns
+        -------
+        mask : array, shape ( X, Y, Z )
+            Boolean mask of all data indices that match the chest-region
+            chest-type query. The chest region hierarchy is honored.
+        """
+
+        labels = self.get_labels(chest_region, chest_type)
+        if self._data.dtype != np.uint16:
+            return np.isin(self._data, labels)
+        selected = np.zeros(1 << 16, dtype=bool)
+        selected[labels] = True
+        return selected[self._data]
 
     def get_chest_regions(self):
         """Get the explicit list of chest regions in the data set.

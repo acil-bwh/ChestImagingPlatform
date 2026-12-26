@@ -18,6 +18,7 @@ attach(__name__, {
     ".generate_overlay_image": ["generate_overlay_image"],
     ".get_closest_cases": ["getClosestCases", "getRandomCases"],
     ".get_mi_similarity_vec": ["getMISimilarityVec"],
+    ".intensity_histogram": ["IntensityHistogram", "LabelHistograms"],
     ".interpolate_volume": ["InterpolateVolume"],
     ".isotropic_dicom_converter": ["IsotropicDicomConverter"],
     ".monogenic_signal_2D": ["MonogenicSignal2D"],

@@ -4,6 +4,8 @@ CIP_ADD_PYTHON_TEST( test_compute_dice_coefficient ${CMAKE_CURRENT_BINARY_DIR}/t
 
 CIP_ADD_PYTHON_TEST( test_feature_maps ${CMAKE_CURRENT_BINARY_DIR}/test_feature_maps.py )
 
+CIP_ADD_PYTHON_TEST( test_intensity_histogram ${CMAKE_CURRENT_BINARY_DIR}/test_intensity_histogram.py )
+
 CIP_ADD_PYTHON_TEST( test_read_geometrytopologypoint_write_dataframe ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_dataframe.py )
 
 CIP_ADD_PYTHON_TEST( test_read_geometrytopologypoint_write_polydata ${CMAKE_CURRENT_BINARY_DIR}/test_read_geometrytopologypoint_write_polydata.py )
