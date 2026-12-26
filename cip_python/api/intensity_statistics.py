@@ -1,9 +1,8 @@
 """Statistics of the intensity of the structures of a label map."""
 from dataclasses import dataclass
 
-import numpy as np
-
 from cip_python.common.chest_conventions import ChestConventions
+from cip_python.utils import LabelHistograms
 
 from .regions import region_of, type_of
 from .volume import ImageLike, check_same_shape, load_ct, load_label_map
@@ -48,14 +47,14 @@ def compute_intensity_statistics(ct: ImageLike, label_map: ImageLike
     """
     ct, label_map = load_ct(ct), load_label_map(label_map)
     check_same_shape(ct, label_map)
-    labeled = label_map.array != 0
-    labels, values = label_map.array[labeled], ct.array[labeled]
+    histograms = LabelHistograms(label_map.array, ct.array)
     result = []
-    for label in np.flatnonzero(np.bincount(labels)):
-        voxels = np.sort(values[labels == label])
+    for label in histograms.labels:
+        histogram = histograms.select([label])
         result.append(IntensityStatistics(
             ChestConventions.GetChestRegionName(int(region_of(label))),
             ChestConventions.GetChestTypeName(int(type_of(label))),
-            float(voxels.mean()), float(voxels.std()), int(voxels[0]),
-            int(voxels[-1]), int(voxels[voxels.size // 2])))
+            float(histogram.mean()), float(histogram.std()),
+            int(histogram.min()), int(histogram.max()),
+            int(histogram.voxel(histogram.count // 2))))
     return result

@@ -82,11 +82,19 @@ def _exact_distances(inside, spacing, interior_is_positive, squared):
     # with the background
     neighborhood = ndimage.generate_binary_structure(inside.ndim, 2)
     border = inside & ndimage.binary_dilation(~inside, neighborhood)
-    distances = ndimage.distance_transform_edt(~border, sampling=spacing)
-    if squared:
-        distances *= distances
-    distances[inside != interior_is_positive] *= -1
-    return distances.astype(np.float32)
+    # The positions of the nearest voxels of the border use half of the memory
+    # of the distances that SciPy computes
+    nearest = ndimage.distance_transform_edt(
+        ~border, sampling=spacing, return_distances=False, return_indices=True)
+    distances = np.empty(inside.shape, np.float32)
+    grid = np.ogrid[tuple(slice(size) for size in inside.shape[1:])]
+    for i in range(inside.shape[0]):
+        squares = sum(((position - own) * step) ** 2 for position, own, step in
+                      zip(nearest[:, i], (i, *grid), spacing))
+        distances[i] = squares if squared else np.sqrt(squares)
+    np.negative(distances, out=distances,
+                where=inside != interior_is_positive)
+    return distances
 
 
 def _resize(image, size, interpolator):
