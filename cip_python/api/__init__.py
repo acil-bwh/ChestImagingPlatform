@@ -12,6 +12,11 @@ from cip_python._lazy import attach
 
 attach(__name__, {
     ".crop_lung": ["CroppedLung", "crop_lung"],
+    ".distance_map": ["compute_distance_map"],
+    ".intensity_statistics": [
+        "IntensityStatistics",
+        "compute_intensity_statistics",
+    ],
     ".label_maps": [
         "extract_chest_label_map",
         "merge_chest_label_maps",
@@ -26,6 +31,7 @@ attach(__name__, {
         "regions_within",
         "type_of",
     ],
+    ".resampling": ["resample_ct", "resample_label_map"],
     ".split_lungs": ["split_left_lung_right_lung"],
     ".volume": ["ImageLike", "Volume"],
 })
