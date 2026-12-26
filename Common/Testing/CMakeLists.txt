@@ -1,112 +1,53 @@
-# IMPORTANT: CIP Large testing depends on MIDAS server to download the data files
-
-
 #----------------------------------------------
-# itkCIPAutoThresholdAirwaySegmentationImageFilterTEST
+# Tests with large images. See cip_add_large_test in CMake/CIP_AddTests.cmake
 #----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  PROJECT ( itkCIPAutoThresholdAirwaySegmentationImageFilterTEST )	
+if ( CIP_BUILD_TESTING_LARGE )
 
-  INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
+  foreach( test
+      AutoThresholdAirwaySegmentation
+      OtsuLungCast
+      PartialLungLabelMap
+      SplitLeftLungRightLung
+      LabelLungRegions )
+    set( test itkCIP${test}ImageFilterTEST )
+    add_executable( ${test} ${test}.cxx )
+    target_include_directories( ${test} PRIVATE ${CMAKE_SOURCE_DIR}/Common )
+    target_link_libraries( ${test} CIPCommon )
+    set_target_properties( ${test} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing" )
+  endforeach()
 
-  ADD_EXECUTABLE( itkCIPAutoThresholdAirwaySegmentationImageFilterTEST itkCIPAutoThresholdAirwaySegmentationImageFilterTEST.cxx )
-  TARGET_LINK_LIBRARIES( itkCIPAutoThresholdAirwaySegmentationImageFilterTEST CIPCommon )
+  # Each image has a header (.nhdr) and a file with the values (.raw.gz)
+  function( cip_add_large_image_test name executable )
+    cmake_parse_arguments( PARSE_ARGV 2 TEST "" "" "IMAGES;ARGUMENTS" )
+    set( files )
+    foreach( image ${TEST_IMAGES} )
+      list( APPEND files ${image}.nhdr ${image}.raw.gz )
+    endforeach()
+    cip_add_large_test( NAME ${name} FILES ${files} COMMAND ${executable} ${TEST_ARGUMENTS} )
+  endfunction()
 
-  SET_TARGET_PROPERTIES ( itkCIPAutoThresholdAirwaySegmentationImageFilterTEST 
-      PROPERTIES
-      RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
-  )
+  set( data ${CIP_LARGE_TEST_DATA_DIR} )
+  cip_add_large_image_test( itkCIPAutoThresholdAirwaySegmentationImageFilterTEST itkCIPAutoThresholdAirwaySegmentationImageFilterTEST
+    IMAGES Case000 Case000_interactiveAirwaySegmentation
+    ARGUMENTS ${data}/Case000.nhdr 252 304 449 ${data}/Case000_interactiveAirwaySegmentation.nhdr )
+  cip_add_large_image_test( itkCIPOtsuLungCastImageFilterTEST itkCIPOtsuLungCastImageFilterTEST
+    IMAGES Case000 Case000_otsuLungCast
+    ARGUMENTS ${data}/Case000.nhdr ${data}/Case000_otsuLungCast.nhdr )
+  cip_add_large_image_test( itkCIPOtsuLungCastImageFilterTEST2 itkCIPOtsuLungCastImageFilterTEST
+    IMAGES Case001 Case001_otsuLungCast
+    ARGUMENTS ${data}/Case001.nhdr ${data}/Case001_otsuLungCast.nhdr )
+  # This one takes around 25 minutes
+  cip_add_large_image_test( itkCIPPartialLungLabelMapImageFilterTEST itkCIPPartialLungLabelMapImageFilterTEST
+    IMAGES Case000 Case000_partialLungLabelMap
+    ARGUMENTS ${data}/Case000.nhdr ${data}/Case000_partialLungLabelMap.nhdr )
+  cip_add_large_image_test( itkCIPSplitLeftLungRightLungImageFilterTEST itkCIPSplitLeftLungRightLungImageFilterTEST
+    IMAGES Case000 Case000_preLeftRightSplit Case000_postLeftRightSplitLabeled
+    ARGUMENTS ${data}/Case000.nhdr ${data}/Case000_preLeftRightSplit.nhdr ${data}/Case000_postLeftRightSplitLabeled.nhdr )
+  cip_add_large_image_test( itkCIPLabelLungRegionsImageFilterTEST itkCIPLabelLungRegionsImageFilterTEST
+    IMAGES Case000_postLeftRightSplit Case000_postLeftRightSplitLabeled
+    ARGUMENTS ${data}/Case000_postLeftRightSplit.nhdr ${data}/Case000_postLeftRightSplitLabeled.nhdr )
 
-  MIDAS_ADD_TEST( NAME itkCIPAutoThresholdAirwaySegmentationImageFilterTEST COMMAND itkCIPAutoThresholdAirwaySegmentationImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case000.nhdr.md5} 252 304 449 MIDAS{Case000_interactiveAirwaySegmentation.nhdr.md5} EXTRAFILES MIDAS{Case000.raw.gz.md5} MIDAS{Case000_interactiveAirwaySegmentation.raw.gz.md5})
-
-ENDIF( CIP_BUILD_TESTING_LARGE )
-
-#----------------------------------------------
-# itkCIPOtsuLungCastImageFilterTEST
-#----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  PROJECT ( itkCIPOtsuLungCastImageFilterTEST )	
-
-  INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
-
-  ADD_EXECUTABLE( itkCIPOtsuLungCastImageFilterTEST itkCIPOtsuLungCastImageFilterTEST.cxx )
-  TARGET_LINK_LIBRARIES( itkCIPOtsuLungCastImageFilterTEST CIPCommon )
-
-  SET_TARGET_PROPERTIES ( itkCIPOtsuLungCastImageFilterTEST 
-      PROPERTIES
-      RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
-  )
-
-  MIDAS_ADD_TEST( NAME itkCIPOtsuLungCastImageFilterTEST COMMAND itkCIPOtsuLungCastImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case000.nhdr.md5} MIDAS{Case000_otsuLungCast.nhdr.md5} EXTRAFILES MIDAS{Case000.raw.gz.md5} MIDAS{Case000_otsuLungCast.raw.gz.md5} )
-  
-ENDIF( CIP_BUILD_TESTING_LARGE )
-
-#----------------------------------------------
-# itkCIPPartialLungLabelMapImageFilterTEST
-# This test is specially heavy, it takes around 25 minutes to run in a powerful machine
-#----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  PROJECT ( itkCIPPartialLungLabelMapImageFilterTEST )	
-
-  INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
-
-  ADD_EXECUTABLE( itkCIPPartialLungLabelMapImageFilterTEST itkCIPPartialLungLabelMapImageFilterTEST.cxx )
-  TARGET_LINK_LIBRARIES( itkCIPPartialLungLabelMapImageFilterTEST CIPCommon )
-
-  SET_TARGET_PROPERTIES ( itkCIPPartialLungLabelMapImageFilterTEST 
-      PROPERTIES
-      RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
-  )
-
-  MIDAS_ADD_TEST( NAME itkCIPPartialLungLabelMapImageFilterTEST COMMAND itkCIPPartialLungLabelMapImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case000.nhdr.md5} MIDAS{Case000_partialLungLabelMap.nhdr.md5} EXTRAFILES MIDAS{Case000.raw.gz.md5} MIDAS{Case000_partialLungLabelMap.raw.gz.md5} )
-ENDIF( CIP_BUILD_TESTING_LARGE )
-
-#----------------------------------------------
-# itkCIPSplitLeftLungRightLungImageFilterTEST
-#----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  PROJECT ( itkCIPSplitLeftLungRightLungImageFilterTEST )	
-
-  INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
-
-  ADD_EXECUTABLE( itkCIPSplitLeftLungRightLungImageFilterTEST itkCIPSplitLeftLungRightLungImageFilterTEST.cxx )
-  TARGET_LINK_LIBRARIES( itkCIPSplitLeftLungRightLungImageFilterTEST CIPCommon )
-
-  SET_TARGET_PROPERTIES ( itkCIPSplitLeftLungRightLungImageFilterTEST 
-      PROPERTIES
-      RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
-  )
-
-  MIDAS_ADD_TEST( NAME itkCIPSplitLeftLungRightLungImageFilterTEST COMMAND itkCIPSplitLeftLungRightLungImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case000.nhdr.md5} MIDAS{Case000_preLeftRightSplit.nhdr.md5} MIDAS{Case000_postLeftRightSplitLabeled.nhdr.md5} EXTRAFILES MIDAS{Case000.raw.gz.md5} MIDAS{Case000_preLeftRightSplit.raw.gz.md5} MIDAS{Case000_postLeftRightSplitLabeled.raw.gz.md5} )
-
-ENDIF( CIP_BUILD_TESTING_LARGE )
-
-#----------------------------------------------
-# itkCIPLabelLungRegionsImageFilterTEST
-#----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  PROJECT ( itkCIPLabelLungRegionsImageFilterTEST )	
-
-  INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR}/Common )
-
-  ADD_EXECUTABLE( itkCIPLabelLungRegionsImageFilterTEST itkCIPLabelLungRegionsImageFilterTEST.cxx )
-  TARGET_LINK_LIBRARIES( itkCIPLabelLungRegionsImageFilterTEST CIPCommon )
-
-  SET_TARGET_PROPERTIES ( itkCIPLabelLungRegionsImageFilterTEST 
-      PROPERTIES
-      RUNTIME_OUTPUT_DIRECTORY "${CIP_BINARY_DIR}/Common/Testing"
-  )
-
-  MIDAS_ADD_TEST( NAME itkCIPLabelLungRegionsImageFilterTEST COMMAND itkCIPLabelLungRegionsImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case000_postLeftRightSplit.nhdr.md5} MIDAS{Case000_postLeftRightSplitLabeled.nhdr.md5} EXTRAFILES MIDAS{Case000_postLeftRightSplit.raw.gz.md5} MIDAS{Case000_postLeftRightSplitLabeled.raw.gz.md5})
-
-ENDIF( CIP_BUILD_TESTING_LARGE )
-
-#----------------------------------------------
-# itkCIPOtsuLungCastImageFilterTEST2
-#----------------------------------------------
-IF ( CIP_BUILD_TESTING_LARGE )
-  MIDAS_ADD_TEST( NAME itkCIPOtsuLungCastImageFilterTEST2 COMMAND itkCIPOtsuLungCastImageFilterTEST MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} MIDAS{Case001.nhdr.md5} MIDAS{Case001_otsuLungCast.nhdr.md5} EXTRAFILES MIDAS{Case001.raw.gz.md5} MIDAS{Case001_otsuLungCast.raw.gz.md5} )
-ENDIF( CIP_BUILD_TESTING_LARGE )
+endif()
 
 #-----------------------------------
 # itkCIPExtractChestLabelMapImageFilterTEST

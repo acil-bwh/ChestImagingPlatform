@@ -32,26 +32,25 @@ CIP_ADD_TEST(NAME ${RIGHTLUNG_TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_
 
 
 SET (LEFTLUNG_TEST_NAME ${MODULE_NAME}_LeftLung_Test)   
-CIP_ADD_TEST_MIDAS( NAME ${LEFTLUNG_TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP}Test> MIDAS_TOKEN{${MIDAS_AUTH_TOKEN}} 
-      --compareCT 
-         MIDAS{${LEFTLUNG_TEST_NAME}_ct.nrrd.md5}
-         ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_ct.nrrd
-      --compareLabelMap 
-         MIDAS{${LEFTLUNG_TEST_NAME}_lm.nrrd.md5}
-         ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_lm.nrrd
-       ModuleEntryPoint
-        --ict ${INPUT_DATA_DIR}/simple_ct.nrrd
-        --ilm ${INPUT_DATA_DIR}/simple_lm.nrrd
-        --cipr LeftLung 
-        --cipp 2,2,2 
-        -m 0 
-        -v 1000 
-        --oct ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_ct.nrrd
-        --olm ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_lm.nrrd      
-)
+CIP_ADD_LARGE_TEST(NAME ${LEFTLUNG_TEST_NAME} FILES ${LEFTLUNG_TEST_NAME}_ct.nrrd ${LEFTLUNG_TEST_NAME}_lm.nrrd
+    COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP}Test>
+    --compareCT
+      ${CIP_LARGE_TEST_DATA_DIR}/${LEFTLUNG_TEST_NAME}_ct.nrrd
+      ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_ct.nrrd
+    --compareLabelMap
+      ${CIP_LARGE_TEST_DATA_DIR}/${LEFTLUNG_TEST_NAME}_lm.nrrd
+      ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_lm.nrrd
+    ModuleEntryPoint
+      --ict ${INPUT_DATA_DIR}/simple_ct.nrrd
+      --ilm ${INPUT_DATA_DIR}/simple_lm.nrrd
+      --cipr LeftLung
+      --padding 2,2,2
+      -m 0
+      -v 1000
+      --oct ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_ct.nrrd
+      --olm ${OUTPUT_DATA_DIR}/${LEFTLUNG_TEST_NAME}_lm.nrrd
+    )
 
-
-    
 # SET (CHECKPOINT_TEST_NAME ${MODULE_NAME}_CheckPoint_Test)
  
 # CIP_ADD_TEST(NAME ${CHECKPOINT_TEST_NAME} COMMAND ${SEM_LAUNCH_COMMAND} $<TARGET_FILE:${CLP}Test>   

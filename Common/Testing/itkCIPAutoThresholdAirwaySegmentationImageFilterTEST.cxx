@@ -37,17 +37,12 @@ int main( int argc, char* argv[] )
 
   if ( argc > 6 )
     {
-      // Check the 6th param is not "EXTRAFILES" reserved word, 
-      // because in this test it would mean more input files
-      if (strncmp(argv[6], "EXTRAFILES", 10) != 0)
-	{
-	  std::cout << "Writing cast..." << std::endl;
-	  cip::LabelMapWriterType::Pointer writer = cip::LabelMapWriterType::New();
-	    writer->SetFileName( argv[6] );
-	    writer->SetInput( segmenter->GetOutput() );
-	    writer->UseCompressionOn();
-	    writer->Update();
-	}
+      std::cout << "Writing cast..." << std::endl;
+      cip::LabelMapWriterType::Pointer writer = cip::LabelMapWriterType::New();
+        writer->SetFileName( argv[6] );
+        writer->SetInput( segmenter->GetOutput() );
+        writer->UseCompressionOn();
+        writer->Update();
     }
   
   // Read the reference label mape
