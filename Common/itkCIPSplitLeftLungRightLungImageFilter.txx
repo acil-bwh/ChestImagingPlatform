@@ -14,7 +14,8 @@ CIPSplitLeftLungRightLungImageFilter< TInputImage >
   this->m_ExponentialCoefficient      = 200;
   this->m_ExponentialTimeConstant     = -700;
   this->m_LeftRightLungSplitRadius    = 1;
-  this->m_UseLocalGraphROI            = true;
+  // There is no previous split where to start the search in the first slice
+  this->m_UseLocalGraphROI            = false;
 }
 
 
@@ -394,12 +395,21 @@ void CIPSplitLeftLungRightLungImageFilter< TInputImage >
     {
       this->m_GraphROISize[1] = size[1] - 1;
     }   
+
+  // The search region can't leave the image
+  for ( unsigned int d=0; d<2; d++ )
+    {
+      if ( this->m_GraphROIStartIndex[d] + this->m_GraphROISize[d] > size[d] )
+	{
+	  this->m_GraphROISize[d] = size[d] - this->m_GraphROIStartIndex[d];
+	}
+    }
   this->m_EndSearchIndex[1] = this->m_GraphROIStartIndex[1] + this->m_GraphROISize[1] - 1;
 
   assert( this->GetOutput()->GetBufferedRegion().IsInside( this->m_StartSearchIndex ) );
   assert( this->GetOutput()->GetBufferedRegion().IsInside( this->m_EndSearchIndex ) );
-  assert( this->m_GraphROIStartIndex[0] + this->m_GraphROISize[0] < size[0] );
-  assert( this->m_GraphROIStartIndex[1] + this->m_GraphROISize[1] < size[1] );
+  assert( this->m_GraphROIStartIndex[0] + this->m_GraphROISize[0] <= size[0] );
+  assert( this->m_GraphROIStartIndex[1] + this->m_GraphROISize[1] <= size[1] );
 
   this->m_GraphROISize[2] = 0;
 }

@@ -68,13 +68,13 @@ int main( int argc, char *argv[] )
     }
   for ( unsigned int i=0; i<mergeRegions.size(); i++ )
     {
-    unsigned char cipRegion = conventions.GetChestRegionValueFromName( overrideRegions[i] );
+    unsigned char cipRegion = conventions.GetChestRegionValueFromName( mergeRegions[i] );
     merger->SetMergeChestRegion( cipRegion );
     }
   for ( unsigned int i=0; i<mergeRegionTypePairs.size(); i+=2 )
     {
-    unsigned char cipRegion = conventions.GetChestRegionValueFromName( overrideRegionTypePairs[i] );
-    unsigned char cipType   = conventions.GetChestTypeValueFromName( overrideRegionTypePairs[i+1] );
+    unsigned char cipRegion = conventions.GetChestRegionValueFromName( mergeRegionTypePairs[i] );
+    unsigned char cipType   = conventions.GetChestTypeValueFromName( mergeRegionTypePairs[i+1] );
     merger->SetMergeChestRegionTypePair( cipRegion, cipType );
     }
     merger->Update();

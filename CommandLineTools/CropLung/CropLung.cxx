@@ -298,7 +298,7 @@ int main( int argc, char *argv[] )
     std::cout<<i<<": "<<bbox[i]<<std::endl;
   
   
-  if (strcmp(ctOutputFileName.c_str(),"q") != 0) 
+  if (ctOutputFileName != "NA" && ctOutputFileName != "q")
     {
       cip::CTType::RegionType roi;
       cip::CTType::IndexType startIndex;
@@ -346,7 +346,7 @@ int main( int argc, char *argv[] )
     }
   
   //Check if we have to produce the labelmap output  
-  if (strcmp(plOutputFileName.c_str(),"q") != 0) 
+  if (plOutputFileName != "NA" && plOutputFileName != "q")
     {
       cip::LabelMapType::RegionType roi2;
       cip::LabelMapType::IndexType startIndex2;
