@@ -390,7 +390,8 @@ class LowDoseToHighDoseEngine(Engine):
 
     def train(self):
         """
-        Train the network
+        Train the network.
+        LEGACY: kept as a reference. It needs TensorFlow 1 functions that current versions don't have
         """
         start_time = time.time()
 
@@ -900,7 +901,15 @@ class LowDoseToHighDoseEngine(Engine):
                                                                     str(high_test_data_slice_nb[ii])))
             nrrd.write(high_output_img_path, gen_imgs_H2L)
 
-    def predict_low_to_high_dose_from_ct(self, in_ct, cnn_model_path):
+    def predict_low_to_high_dose_from_ct(self, in_ct, cnn_model_path, seed=0):
+        """
+        Filter a CT
+        :param in_ct: numpy array (x, y, z) with the intensities in HU
+        :param cnn_model_path: str. Path to the weights of the generator
+        :param seed: int. The network uses dropout in the prediction. With the same seed, the result of the same CT is
+                     always the same in the same computer. Use None for a random result
+        :return: numpy array with the filtered CT
+        """
         params = self.read_parameters_from_model_h5(cnn_model_path)
         img_shape = params['image_shape']
 
@@ -915,6 +924,7 @@ class LowDoseToHighDoseEngine(Engine):
         p['df'] = params['discriminator_filters']
         p['lambda_cycle'] = params['lambda_cycle']
 
+        p['dropout_seed'] = seed
         network = LowToHighDoseNetwork(**p)
 
         if model_type == '2D':

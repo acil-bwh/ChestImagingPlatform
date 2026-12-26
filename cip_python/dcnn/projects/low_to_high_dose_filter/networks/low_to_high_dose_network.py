@@ -11,11 +11,14 @@ class LowToHighDoseNetwork(Network):
             The refiner network, R, is a residual network (ResNet). It modifies the synthetic image on a pixel level,
             rather than holistically modifying the image content, preserving the global structure and annotations.
     """
-    def __init__(self, img_shape, gf=32, df=64, lambda_cycle=10, use_lsgan=False): # lambda_id=0.1
+    def __init__(self, img_shape, gf=32, df=64, lambda_cycle=10, use_lsgan=False,
+                 dropout_seed=None): # lambda_id=0.1
         """
                 Constructor
                 :param patch_size: int
                 :param nb_input_channels: int
+                :param dropout_seed: int. The generators also apply the dropout in the prediction. With a seed,
+                                     a new network gives always the same result for the same input
         """
         # Calculate input/output sizes based on the patch sizes
         # Assume isometric patch size
@@ -33,6 +36,7 @@ class LowToHighDoseNetwork(Network):
 
         self.lambda_cycle = lambda_cycle
         self.use_lsgan = use_lsgan
+        self.dropout_seed = dropout_seed
         # self.lambda_id = lambda_id
         self.gf = gf
         self.df = df
@@ -83,15 +87,15 @@ class LowToHighDoseNetwork(Network):
         # down7 = down_block(down6, 256, (2, 2, 2), (4, 4, 1), use_batchnorm=True)  # 1
 
         up1 = up_block(down6, 128, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up1 = tf.keras.layers.Dropout(0.5)(up1, training=1)
+        up1 = self.dropout(1)(up1, training=1)
         up1 = tf.keras.layers.Concatenate(axis=-1)([up1, sr_layer(3, 1, 2)(down5)])
 
         up2 = up_block(up1, 128, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up2 = tf.keras.layers.Dropout(0.5)(up2, training=1)
+        up2 = self.dropout(2)(up2, training=1)
         up2 = tf.keras.layers.Concatenate(axis=-1)([up2, sr_layer(3, 1, 2)(down4)])
 
         up3 = up_block(up2, 64, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up3 = tf.keras.layers.Dropout(0.5)(up3, training=1)
+        up3 = self.dropout(3)(up3, training=1)
         up3 = tf.keras.layers.Concatenate(axis=-1)([up3, sr_layer(3, 2, 3)(down3)])
 
         up4 = up_block(up3, 32, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
@@ -135,15 +139,15 @@ class LowToHighDoseNetwork(Network):
         # down7 = down_block(down6, 256, (2, 2, 1), (4, 4, 1), use_batchnorm=True)
 
         up1 = up_block(down6, 128, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up1 = tf.keras.layers.Dropout(0.5)(up1, training=1)
+        up1 = self.dropout(1)(up1, training=1)
         up1 = tf.keras.layers.Concatenate(axis=-1)([up1, down5])
 
         up2 = up_block(up1, 128, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up2 = tf.keras.layers.Dropout(0.5)(up2, training=1)
+        up2 = self.dropout(2)(up2, training=1)
         up2 = tf.keras.layers.Concatenate(axis=-1)([up2, down4])
 
         up3 = up_block(up2, 64, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
-        up3 = tf.keras.layers.Dropout(0.5)(up3, training=1)
+        up3 = self.dropout(3)(up3, training=1)
         up3 = tf.keras.layers.Concatenate(axis=-1)([up3, down3])
 
         up4 = up_block(up3, 32, (2, 2, 1), (2, 2, 1), use_batchnorm=True)
@@ -220,6 +224,10 @@ class LowToHighDoseNetwork(Network):
     def conv3d(self, f, *a, **k):
         return tf.keras.layers.Conv3D(f, kernel_initializer=self.conv_init, *a, **k)
 
+    def dropout(self, position):
+        seed = None if self.dropout_seed is None else self.dropout_seed + position
+        return tf.keras.layers.Dropout(0.5, seed=seed)
+
     def batchnorm(self):
         return tf.keras.layers.BatchNormalization(momentum=0.9, axis=-1, epsilon=1.01e-5,
                                                   gamma_initializer=self.gamma_init)
@@ -249,7 +257,7 @@ class LowToHighDoseNetwork(Network):
             if use_batchnorm:
                 x = self.batchnorm()(x, training=1)
             if s <= 8:
-                x = tf.keras.layers.Dropout(0.5)(x, training=1)
+                x = self.dropout(s)(x, training=1)
             return x
 
         _ = inputs = tf.keras.layers.Input(shape=self.img_shape)
@@ -289,7 +297,7 @@ class LowToHighDoseNetwork(Network):
         if pretrained_weights_file_path:
             # Load previously saved weights
             print ("Loading weights from {}...".format(pretrained_weights_file_path))
-            gg_model.load_weights(pretrained_weights_file_path, by_name=False)
+            gg_model.load_weights(pretrained_weights_file_path)
 
         return gg_model
 
@@ -302,7 +310,7 @@ class LowToHighDoseNetwork(Network):
         if pretrained_weights_file_path:
             # Load previously saved weights
             print ("Loading weights from {}...".format(pretrained_weights_file_path))
-            gg_model.load_weights(pretrained_weights_file_path, by_name=False)
+            gg_model.load_weights(pretrained_weights_file_path)
 
         return gg_model
 
