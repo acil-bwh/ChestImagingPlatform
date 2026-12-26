@@ -37,7 +37,7 @@ itk = ["itk>=5.4"]
 nipype = ["nipype>=1.9", "nibabel>=5"]
 # TensorFlow has no wheels for Macs with Intel processors
 dcnn = ["GitPython>=3.1", "pillow>=10", "requests>=2", "scikit-learn>=1.5", "tensorflow>=2.18"]
-dev = ["build>=1.2", "pytest>=8", "ruff>=0.9"]
+dev = ["build>=1.2", "pytest>=8", "pytest-cov>=6", "ruff>=0.9"]
 
 [project.urls]
 Homepage = "https://github.com/acil-bwh/ChestImagingPlatform"
@@ -59,3 +59,6 @@ select = ["E711", "E9", "F63", "F7", "F82", "F402", "F403", "F405", "F811", "NPY
 
 [tool.pytest.ini_options]
 testpaths = ["cip_python", "tests"]
+
+[tool.coverage.run]
+omit = ["*/tests/*"]

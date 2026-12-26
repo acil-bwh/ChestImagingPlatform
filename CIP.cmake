@@ -64,6 +64,19 @@ if( CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC )
 endif()
 
 #---------------------------------------------------------------------
+# Find memory errors and undefined behavior while the tests run
+set( CIP_SANITIZERS "" CACHE STRING "Sanitizers of GCC and Clang to use, such as address,undefined" )
+if( CIP_SANITIZERS )
+  add_compile_options( -fsanitize=${CIP_SANITIZERS} -fno-sanitize-recover=all -fno-omit-frame-pointer )
+  if( CIP_SANITIZERS MATCHES "undefined" )
+    # These pointer checks double the build time. The address sanitizer already finds the wrong
+    # reads and writes, and ITK 5.3 adds offsets to null pointers without using them
+    add_compile_options( -fno-sanitize=null,alignment,object-size,vptr,pointer-overflow )
+  endif()
+  add_link_options( -fsanitize=${CIP_SANITIZERS} )
+endif()
+
+#---------------------------------------------------------------------
 # Download and build Teem and SlicerExecutionModel if they were not provided
 option( CIP_FETCH_DEPENDENCIES "Download and build Teem and SlicerExecutionModel at configure time when Teem_DIR or SlicerExecutionModel_DIR are not set." OFF )
 if ( CIP_FETCH_DEPENDENCIES )

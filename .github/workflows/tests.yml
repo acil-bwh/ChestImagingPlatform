@@ -1,0 +1,154 @@
+name: Tests
+
+on:
+  push:
+    branches: [master, develop, refactor]
+  pull_request:
+  workflow_dispatch:
+
+# Stop the previous run of a branch when it changes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NO_ET: 1
+  PIP_DISABLE_PIP_VERSION_CHECK: 1
+  # Compiled files are kept between runs. A compiler or option change invalidates them
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 1G
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}, without the C++ tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install cip_python
+        run: python -m pip install -e '.[dev,dicom,ml,viz]'
+      - name: Check the code
+        run: ruff check cip_python Scripts tests benchmarks conftest.py
+      - name: Test
+        run: python -m pytest -rs
+      - name: Build the package and install it without extras
+        run: |
+          python -m build --outdir "$RUNNER_TEMP/dist" .
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install "$RUNNER_TEMP"/dist/cip_python-*.whl
+          cd "$RUNNER_TEMP"
+          test "$(clean/bin/python -c "from cip_python.common import ChestConventions; print(ChestConventions.GetChestRegionName(1))")" = WholeLung
+
+  linux:
+    name: ${{ matrix.os }}, ${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, preset: linux-release }
+          - { os: ubuntu-26.04, preset: linux-release }
+          - { os: ubuntu-24.04, preset: linux-asan }
+    env:
+      CIP_PATH: ${{ github.workspace }}/build/${{ matrix.preset }}/bin
+      TEEM_PATH: ${{ github.workspace }}/build/${{ matrix.preset }}/_deps/Teem-build/bin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install ITK, VTK and the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache cmake git ninja-build g++ libinsighttoolkit5-dev libfftw3-dev \
+            libvtk9-dev libxml2-dev qtbase5-dev
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.os }}-${{ matrix.preset }}-${{ github.run_id }}
+          restore-keys: ccache-${{ matrix.os }}-${{ matrix.preset }}-
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test the C++ code
+        run: ctest --preset ${{ matrix.preset }} -LE "python|large" -j 4
+      - name: Install cip_python
+        run: python -m pip install -e '.[dev,dicom,ml,viz,nipype]'
+      - name: Test cip_python with the C++ tools
+        if: matrix.preset == 'linux-release'
+        run: |
+          python -m pytest -rs --cov=cip_python --cov-report=term --cov-report=xml:build/coverage.xml
+          python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Look for memory errors in the tools without C++ tests
+        if: matrix.preset == 'linux-asan'
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: python -m pytest -rs tests/tools tests/parity
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.os }}-${{ matrix.preset }}
+          path: |
+            build/coverage.xml
+            build/*/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore
+
+  macos:
+    name: macOS on Apple Silicon
+    runs-on: macos-26
+    timeout-minutes: 180
+    defaults:
+      run:
+        # A login shell, which activates the conda environment
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: environment-build.yml
+          create-args: ccache
+          cache-environment: true
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-macos-${{ github.run_id }}
+          restore-keys: ccache-macos-
+      - name: Configure
+        run: cmake --preset macos-release
+      - name: Build
+        run: cmake --build --preset macos-release
+      - name: Test the C++ code
+        run: ctest --preset macos-release -LE "python|large" -j 3
+      - name: Test cip_python with the C++ tools
+        env:
+          CIP_PATH: ${{ github.workspace }}/build/macos-release/bin
+          TEEM_PATH: ${{ github.workspace }}/build/macos-release/_deps/Teem-build/bin
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -e '.[dev,dicom,ml,viz,nipype]'
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -rs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: macos-release
+          path: build/*/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore

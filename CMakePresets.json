@@ -20,6 +20,16 @@
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
+      "name": "linux-asan",
+      "displayName": "Linux, stops at memory errors and undefined behavior",
+      "inherits": "linux-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g1 -DNDEBUG",
+        "CIP_SANITIZERS": "address,undefined"
+      }
+    },
+    {
       "name": "conda-release",
       "displayName": "Release, ITK and VTK from the active conda environment",
       "inherits": "release",
@@ -44,6 +54,7 @@
   ],
   "buildPresets": [
     { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "linux-asan", "configurePreset": "linux-asan" },
     { "name": "conda-release", "configurePreset": "conda-release" },
     { "name": "macos-release", "configurePreset": "macos-release" }
   ],
@@ -51,6 +62,15 @@
     {
       "name": "linux-release",
       "configurePreset": "linux-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "linux-asan",
+      "configurePreset": "linux-asan",
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0",
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      },
       "output": { "outputOnFailure": true }
     },
     {
