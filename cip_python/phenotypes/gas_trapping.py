@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import os
 import nrrd
@@ -8,7 +8,23 @@ import csv
 
 from optparse import OptionParser
 
-from cip_python.utils import run_tool
+from cip_python.common import ChestConventions
+from cip_python.utils import RegionTypeParser, run_tool
+
+# Name of each region in the CSV file, and chest region that it has
+REGIONS = [('Global', 'WholeLung'), ('Upper', 'UpperThird'),
+           ('Middle', 'MiddleThird'), ('Lower', 'LowerThird')]
+
+
+def get_region_masks(label_map):
+  """Get a mask of the lung and of each one of its thirds.
+
+  The thirds can have either one label for both lungs, or one for each lung.
+  """
+  parser = RegionTypeParser(label_map)
+  return [parser.get_mask(ChestConventions.GetChestRegionValueFromName(region))
+          for _, region in REGIONS]
+
 
 if __name__ == "__main__":
   parser = OptionParser()
@@ -63,8 +79,7 @@ if __name__ == "__main__":
              echo=True, im=im, sigma=sigma, rate=rate, out=out)
 
   #Define region labels and variables
-  regions=[(5,7),(5,5),(6,6),(7,7)]
-  regions_labels=['Global','Upper','Middle','Lower']
+  regions_labels=[name for name, _ in REGIONS]
 
   #Define phenotypes labels
   phenos_labels=['fSAD','RMperc','Jac']
@@ -75,14 +90,14 @@ if __name__ == "__main__":
   insp_im , insp_header = nrrd.read(insp_tmp)
   reg_exp_im ,  reg_exp_header = nrrd.read(exp_to_insp_tmp)
   insp_mask_im , insp_mask_header = nrrd.read(insp_mask)
+  region_masks = get_region_masks(insp_mask_im)
 
   fSAD=list()
   gastrapping_mask=  np.logical_and(insp_im > -950, reg_exp_im < -856)
-  for ii,rr in enumerate(regions):
-    region_mask = np.logical_and(insp_mask_im>=rr[0],insp_mask_im<=rr[1])
+  for ii,region_mask in enumerate(region_masks):
     #print ii,gastrapping_mask[region_mask].sum(),region_mask.sum()
     fSAD.append(100*gastrapping_mask[region_mask].sum()/float(region_mask.sum()));
-    print ("Gas trapping region "+ str(rr[0]) + " is "+ str(fSAD[ii]))
+    print ("Gas trapping region "+ regions_labels[ii] + " is "+ str(fSAD[ii]))
 
   phenos[phenos_labels[0]]=fSAD
 
@@ -103,10 +118,9 @@ if __name__ == "__main__":
   for th in mass_th:
     mass_mask = np.logical_and(mass_im < th, insp_im > -950)
     tmplist = list()
-    for ii,rr in enumerate(regions):
-      region_mask = np.logical_and(insp_mask_im>=rr[0],insp_mask_im<=rr[1])
+    for ii,region_mask in enumerate(region_masks):
       tmplist.append(100*mass_mask[region_mask].sum()/float(region_mask.sum()))
-      print ("Residual mask % "+ str(rr[0]) + " for th " + str(th) + " is " + str(tmplist[ii]))
+      print ("Residual mask % "+ regions_labels[ii] + " for th " + str(th) + " is " + str(tmplist[ii]))
     resmass.append(tmplist)
 
   phenos[phenos_labels[1]]=resmass
@@ -115,14 +129,13 @@ if __name__ == "__main__":
 
   # Obtain histogram metrics from the Jacobian
   jacstats = list()
-  for ii,rr in enumerate(regions):
-    region_mask = np.logical_and(insp_mask_im>=rr[0],insp_mask_im<=rr[1])
+  for ii,region_mask in enumerate(region_masks):
     Jmean = np.mean(jac_im[region_mask])
     Jstd = np.std(jac_im[region_mask])
     Jkur = stats.kurtosis(jac_im[region_mask])
     Jskew = stats.skew(jac_im[region_mask])
     jacstats.append([Jmean,Jstd,Jkur,Jskew])
-    print ("Residual mask % "+ str(rr[0]) + " is " + str(jacstats[ii]))
+    print ("Residual mask % "+ regions_labels[ii] + " is " + str(jacstats[ii]))
 
   phenos[phenos_labels[2]]=jacstats
 
