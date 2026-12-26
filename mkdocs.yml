@@ -1,0 +1,76 @@
+# Configuration of the documentation site. See docs/development.md
+site_name: Chest Imaging Platform
+site_description: Open-source library to analyze and measure chest CT images
+site_url: https://acil-bwh.github.io/ChestImagingPlatform/
+repo_url: https://github.com/acil-bwh/ChestImagingPlatform
+repo_name: acil-bwh/ChestImagingPlatform
+edit_uri: edit/develop/docs/
+docs_dir: docs
+site_dir: build/site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Use dark colors
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Use light colors
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Installation: installation.md
+      - Getting started: getting-started.md
+      - Concepts: concepts.md
+      - Workflows: workflows.md
+      - Phenotypes: phenotypes.md
+      - Python interface: python-api.md
+      - Deep learning: deep-learning.md
+  - C++ tools:
+      - All the tools: reference/cpp-tools.md
+      - Segmentation: reference/cpp-segmentation.md
+      - Processing: reference/cpp-processing.md
+      - Quantification: reference/cpp-quantification.md
+      - Particles: reference/cpp-particles.md
+      - Registration: reference/cpp-registration.md
+      - Utilities: reference/cpp-utilities.md
+  - Python:
+      - Packages: python-packages.md
+      - Functions of the API: reference/python-api-functions.md
+      - All the programs: reference/python-tools.md
+      - Pipeline scripts: reference/programs-scripts.md
+      - API: reference/programs-api.md
+      - Segmentation: reference/programs-segmentation.md
+      - Classification: reference/programs-classification.md
+      - Particles: reference/programs-particles.md
+      - Phenotypes: reference/programs-phenotypes.md
+      - Registration: reference/programs-registration.md
+      - Quality control: reference/programs-quality-control.md
+      - Visualization: reference/programs-visualization.md
+      - nipype workflows: reference/programs-nipype.md
+      - Deep learning: reference/programs-dcnn.md
+      - Input and output: reference/programs-input-output.md
+      - Common: reference/programs-common.md
+      - Utilities: reference/programs-utils.md
+  - Chest regions and types: reference/chest-conventions.md
+  - Developers:
+      - C++ libraries: cpp-libraries.md
+      - Development: development.md
