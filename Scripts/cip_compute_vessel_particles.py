@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import os
 import nrrd
@@ -423,7 +423,9 @@ if __name__ == "__main__":
                                                                                                 "Frangi, StrainEnergy,"
                                                                                                 "and VesselProbability "
                                                                                                 "initialization methods")
-    parser.add_argument("--resampling", dest="resampling_method", default="Linear", help="Resampling method for CT "
+    # The names are accepted with any combination of capital letters
+    parser.add_argument("--resampling", dest="resampling_method", default="Linear", type=str.capitalize,
+                        choices=["Linear", "Cubic", "Registration", "Hybrid"], help="Resampling method for CT "
                                                                                          "image: linear, cubic, "
                                                                                          "registration (demons-based "
                                                                                          "approach), hybrid "

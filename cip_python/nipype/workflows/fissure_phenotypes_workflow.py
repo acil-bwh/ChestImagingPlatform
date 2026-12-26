@@ -109,7 +109,7 @@ class FissurePhenotypesWorkflow(Workflow):
         fissure_particles_node.inputs.min_int = 0
         fissure_particles_node.inputs.max_int = 10000
         fissure_particles_node.inputs.iters = 300
-        fissure_particles_node.inputs.perm
+        fissure_particles_node.inputs.perm = True
         fissure_particles_node.inputs.ilm = lobes_file_name
         
         #----------------------------------------------------------------------

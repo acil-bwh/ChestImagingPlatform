@@ -19,6 +19,7 @@ ENDIF ( ITK_FOUND )
 INCLUDE_DIRECTORIES(
 ${CMAKE_SOURCE_DIR}/Utilities
 ${CMAKE_SOURCE_DIR}/Common
+${CMAKE_SOURCE_DIR}/IO
 )
 
 SET ( EditVesselParticles_SOURCE EditVesselParticles.cxx )

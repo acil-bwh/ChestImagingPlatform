@@ -2,7 +2,7 @@
 <executable>
   <category>Chest Imaging Platform.Toolkit.Quantification</category>
   <title>EvaluateLungLobeSegmentationResults</title>
-  <description><![CDATA[This program calculates a similarity measure between 2 CT images in a region specified by a label map. It takes as input the 2 CT images and their corresponding label maps, and a transformation file, and appends the values of the similarity metric to an existing xml file if one is provided.]]></description>
+  <description><![CDATA[This program evaluates a lung lobe segmentation. It computes the Dice score of each lobe when an automatic and a ground truth label map are given, and the distances between the ground truth fissure points and the lobe boundary surfaces, which are given as particles or as shape models.]]></description>
   <version>0.0.1</version>
   <documentation-url>https://chestimagingplatform.org/quantification</documentation-url>
   <license>Slicer</license>

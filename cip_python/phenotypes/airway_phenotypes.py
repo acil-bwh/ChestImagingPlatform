@@ -516,10 +516,7 @@ class AirwayPhenotypes(Phenotypes):
                                pheno_name, pheno_val)
 
 
-if __name__ == "__main__" and __package__ is None:
-    from os import sys, path
-    sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
-    
+if __name__ == "__main__":
     desc = """Generates airway phenotypes from a airway particles vtk file \
     with airway measurements. Note that in general, specified chest-regions, chest-types, and \
     region-type pairs indicate the parts of the airway particle over which the requested \

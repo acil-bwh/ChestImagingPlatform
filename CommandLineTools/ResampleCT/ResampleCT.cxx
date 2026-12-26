@@ -1,5 +1,5 @@
 /**
-   This program resamples a label map using an affine transform (read from file).
+   This program resamples a CT image using one or more transforms (read from files).
  **/
 
 #include "cipChestConventions.h"

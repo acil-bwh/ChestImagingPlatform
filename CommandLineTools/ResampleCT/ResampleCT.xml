@@ -2,7 +2,7 @@
 <executable>
   <category>Chest Imaging Platform.Toolkit.Processing</category>
   <title>ResampleCT</title>
-  <description><![CDATA[This program resamples a label map using an affine transform (read from file)]]></description>
+  <description><![CDATA[This program resamples a CT image using one or more transforms (read from files)]]></description>
   <version>0.0.1</version>
   <documentation-url>https://chestimagingplatform.org/processing</documentation-url>
   <license>Slicer</license>

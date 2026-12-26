@@ -634,7 +634,7 @@ class EvaluateLungLobeSegmentationResults(SEMLikeCommandLine):
 
 category: Chest Imaging Platform.Toolkit.Quantification
 
-description: This program calculates a similarity measure between 2 CT images in a region specified by a label map. It takes as input the 2 CT images and their corresponding label maps, and a transformation file, and appends the values of the similarity metric to an existing xml file if one is provided.
+description: This program evaluates a lung lobe segmentation. It computes the Dice score of each lobe when an automatic and a ground truth label map are given, and the distances between the ground truth fissure points and the lobe boundary surfaces, which are given as particles or as shape models.
 
 version: 0.0.1
 
@@ -1845,7 +1845,7 @@ class GetTransformationKappa(SEMLikeCommandLine):
 
 category: Chest Imaging Platform.Toolkit.Quantification
 
-description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+description: This program computes the overlap (kappa) between a fixed label map and a moving label map after a transformation is applied to the moving one. It writes the result to an xml file if one is specified.
 
 version: 0.0.1
 
@@ -1888,7 +1888,7 @@ class GetTransformationKappa2D(SEMLikeCommandLine):
 
 category: Chest Imaging Platform.Toolkit.Quantification
 
-description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+description: This program computes the overlap (kappa) between a fixed 2D label map and a moving 2D label map after a transformation is applied to the moving one. It writes the result to an xml file if one is specified.
 
 version: 0.0.1
 
@@ -2684,7 +2684,7 @@ class RegisterCT(SEMLikeCommandLine):
 
 category: Chest Imaging Platform.Toolkit.Registration
 
-description: This program registers an input label map to a target label map. It takes as input the 2 label maps and generates either a transform file or outputs the values of the transformation matrix and header information to a file.
+description: This program registers a moving CT image to a fixed CT image with an affine transform. The registration can be limited to the regions and types of a label map. It writes the transform and, optionally, the resampled CT image.
 
 version: 0.0.1
 
@@ -2918,7 +2918,7 @@ class ResampleCT(SEMLikeCommandLine):
 
 category: Chest Imaging Platform.Toolkit.Processing
 
-description: This program resamples a label map using an affine transform (read from file)
+description: This program resamples a CT image using one or more transforms (read from files)
 
 version: 0.0.1
 

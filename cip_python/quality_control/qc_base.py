@@ -649,7 +649,7 @@ class Montage:
 
                     im=plt.imshow(list_of_labelmaps[i][j][0],origin='upper', \
                         cmap=QcColorConventionsManager.cmap , norm=QcColorConventionsManager.norm,\
-                        vmin=1, vmax=100000, extent = the_extent) #norm=norm, alpha=0.95,
+                        extent = the_extent) #norm=norm, alpha=0.95,
 
         print("saving to output file "+output_filename)
 

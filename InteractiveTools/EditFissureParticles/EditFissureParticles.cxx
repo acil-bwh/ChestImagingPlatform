@@ -44,7 +44,6 @@ int main( int argc, char *argv[] )
   double       particleSize            = 1.0;
 
   // Filter parameters
-  double interParticleSpacing = 1.7;
   double maxAllowableDistance = 3.0; 
   double particleAngleThreshold = 70.0;
   unsigned int componentSizeThreshold = 10;
@@ -145,7 +144,6 @@ will be retained in the output";
 
   std::cout << "Filtering particles..." << std::endl;
   cipFissureParticleConnectedComponentFilter* filter = new cipFissureParticleConnectedComponentFilter();
-    filter->SetInterParticleSpacing( interParticleSpacing );
     filter->SetParticleDistanceThreshold( maxAllowableDistance );
     filter->SetInput( particlesReader->GetOutput() );
     filter->SetComponentSizeThreshold( componentSizeThreshold );

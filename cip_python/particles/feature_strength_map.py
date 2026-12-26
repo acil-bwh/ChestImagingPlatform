@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 #------------------------------------------------------------------------------------
 # TODO: We will want to put some of the functionality into a base class from which

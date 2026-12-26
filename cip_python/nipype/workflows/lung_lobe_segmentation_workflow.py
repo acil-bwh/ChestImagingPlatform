@@ -177,7 +177,7 @@ class LungLobeSegmentationWorkflow(Workflow):
         fissure_particles_node.inputs.max_int =-400
         fissure_particles_node.inputs.iters = 200
         if perm:
-            fissure_particles_node.inputs.perm
+            fissure_particles_node.inputs.perm = True
         if ilm is not None:
             fissure_particles_node.inputs.ilm = ilm        
             

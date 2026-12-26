@@ -2,10 +2,7 @@
 <executable>
   <category>Chest Imaging Platform.Toolkit.Quantification</category>
   <title>GetTransformationKappa</title>
-  <description><![CDATA[This program calculates a similarity measure between 2 CT images in \
-  a region specified by a label map. It takes as input the 2 CT images and their corresponding \
-  label maps, and a transformation file, and appends the values of the similarity metric to an \
-  existing xml file if one is provided.]]></description>
+  <description><![CDATA[This program computes the overlap (kappa) between a fixed label map and a moving label map after a transformation is applied to the moving one. It writes the result to an xml file if one is specified.]]></description>
   <version>0.0.1</version>
   <documentation-url>https://chestimagingplatform.org/quantification</documentation-url>
   <license>Slicer</license>

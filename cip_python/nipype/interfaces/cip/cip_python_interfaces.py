@@ -2,7 +2,7 @@ import os, sys, nrrd, tempfile, shutil, vtk
 import nibabel as nb
 import numpy as np
 from nipype.interfaces.base import BaseInterface, \
-    BaseInterfaceInputSpec, traits, File, TraitedSpec
+    BaseInterfaceInputSpec, traits, File, TraitedSpec, isdefined
 from nipype.utils.filemanip import split_filename
 from cip_python.phenotypes import ParenchymaPhenotypes
 from cip_python.phenotypes import BodyCompositionPhenotypes
@@ -52,7 +52,8 @@ class fissure_particles(BaseInterface):
             self.inputs.ilm, float(self.inputs.scale), float(self.inputs.lth),
             float(self.inputs.sth), float(self.inputs.rate), 
             float(self.inputs.min_int), float(self.inputs.max_int), 
-            int(self.inputs.iters))
+            int(self.inputs.iters),
+            perm=isdefined(self.inputs.perm) and self.inputs.perm)
         dp.execute()
 
         shutil.rmtree(particles_tmp_dir)
