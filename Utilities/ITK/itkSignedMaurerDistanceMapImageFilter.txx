@@ -116,19 +116,20 @@ SignedMaurerDistanceMapImageFilter<TInputImage, TOutputImage>
     }  
     k.flip();
 
-    unsigned int index;      
-    for (unsigned int n = 0; n < NumberOfRows;n++)
-    { 
-      index = n;
-      count = 0;
-      for (unsigned int d = i+1; d < i+InputImageDimension; d++)      
+    // The rows are independent, so the order in which they are computed doesn't matter
+    this->GetMultiThreader()->ParallelizeArray(0, NumberOfRows, [this, i, idx, &k](SizeValueType n)
+    {
+      OutputIndexType rowIdx = idx;
+      unsigned int index = n;
+      unsigned int row = 0;
+      for (unsigned int d = i+1; d < i+InputImageDimension; d++)
       {
-        idx[d % InputImageDimension] = static_cast<unsigned int>(static_cast<double>(index)/static_cast<double>(k[count]));
-        index %= k[count];
-   	    count++;
-      }	
-      this->VoronoiEDT(i, idx);
-    }  
+        rowIdx[d % InputImageDimension] = static_cast<unsigned int>(static_cast<double>(index)/static_cast<double>(k[row]));
+        index %= k[row];
+        row++;
+      }
+      this->VoronoiEDT(i, rowIdx);
+    }, nullptr);
   }
 
   if (!m_SquaredDistance)
@@ -152,8 +153,9 @@ SignedMaurerDistanceMapImageFilter<TInputImage, TOutputImage>
   typename OutputImageType::Pointer output(this->GetOutput());
   unsigned int nd = output->GetRequestedRegion().GetSize()[d];
 
-  vnl_vector<OutputPixelType> g(nd);  g = 0;
-  vnl_vector<OutputPixelType> h(nd);  h = 0;
+  // The value after the last one is read below, although it isn't used
+  vnl_vector<OutputPixelType> g(nd+1);  g = 0;
+  vnl_vector<OutputPixelType> h(nd+1);  h = 0;
   OutputPixelType di;
 
   int l = -1;
