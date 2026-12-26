@@ -21,6 +21,7 @@ from cip_python.dcnn.data import H5Manager
 class Engine(object):
     '''
     Class that controls the global processes of the CNN (training, validating, testing).
+    LEGACY: the training part is a reference for old projects and doesn't run with current versions of TensorFlow.
     '''
 
     def __init__(self, parameters_dict=None, output_folder=None):

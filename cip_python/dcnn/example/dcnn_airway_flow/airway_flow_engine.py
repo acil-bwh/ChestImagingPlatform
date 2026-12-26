@@ -25,7 +25,8 @@ from sklearn.model_selection import GridSearchCV
 
 class Engine(object):
     """
-    Class that controls the global processes of the CNN (training, validating, testing)
+    Class that controls the global processes of the CNN (training, validating, testing).
+    LEGACY: kept as a reference. It doesn't run with current versions of TensorFlow.
     """
     def __init__(self, output_folder=None, train_method='synth', network_desc=None):
         self.network = None
