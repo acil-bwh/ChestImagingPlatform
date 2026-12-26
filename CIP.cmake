@@ -129,10 +129,6 @@ get_filename_component( CIP_PARENT_DIR ${CMAKE_BINARY_DIR} PATH )
 
 set( CIP_LIBRARY_PATH "${CIP_PARENT_DIR}/lib" )
 set( CIP_EXECUTABLE_PATH "${EXECUTABLE_OUTPUT_PATH}" )
-get_filename_component(CIP_PYTHON_BIN_DIR ${PYTHON_EXECUTABLE} DIRECTORY)
-if (WIN32)
-  set(CIP_PYTHON_BIN_DIR ${CIP_PYTHON_BIN_DIR}/Scripts)
-endif()
 #---------------------------------------------------------------------
 # Testing
 
@@ -141,19 +137,17 @@ set( CIP_BUILD_TESTING ON CACHE BOOL "Perform some tests on basic functionality 
 if ( CIP_BUILD_TESTING )
   enable_testing()
   include( CTest )  
+  include( CIP_AddTests )
   SET(CIP_BUILD_TESTING_LARGE OFF CACHE BOOL "Build large tests that require MIDAS server")  
-  SET(CIP_BUILD_TESTING_PYTHON ON CACHE BOOL "Build Python tests") 
+  set( CIP_BUILD_TESTING_PYTHON ON CACHE BOOL "Add the tests of cip_python" )
+  set( CIP_PYTEST_PYTHON "${PYTHON_EXECUTABLE}" CACHE FILEPATH "Python with pytest and the packages of cip_python" )
+  set( CIP_TEEM_PATH "${Teem_EXECUTABLE_DIRS}" )
   # Copy the Input data for testing to the build directory (same folder structure, so tests will work both in source and build)
   ADD_CUSTOM_TARGET(copy-input-files ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/Testing/Data/Input ${CMAKE_CURRENT_BINARY_DIR}/Testing/Data/Input
   )
-  if (CIP_BUILD_TESTING_PYTHON)
-    # Set the nosetests executable that will be used for python tests
-    set (CIP_NOSETESTS_EXEC "${CIP_PYTHON_BIN_DIR}/nosetests" CACHE FILEPATH "nosetests executable" FORCE)
-  endif()
 else( CIP_BUILD_TESTING )
   SET(CIP_BUILD_TESTING_LARGE OFF CACHE BOOL "Build large tests that require MIDAS server")
-  SET(CIP_BUILD_TESTING_PYTHON OFF CACHE BOOL "Build Python tests")
 endif( CIP_BUILD_TESTING )
 
 #---------------------------------------------------------------------

@@ -52,11 +52,6 @@ FILE (INSTALL ${CMAKE_CURRENT_SOURCE_DIR}/__init__.py
 		DESTINATION ${CIP_PYTHON_MODULES_INSTALL_FOLDER}
 		)
 FOREACH (PYTHON_MODULE ${PYTHON_MODULES})
-	# Include current tests in order that can be identified by ctest
-	IF ( CIP_BUILD_TESTING )
-		add_subdirectory(${PYTHON_MODULE})
-	ENDIF ( )
-
 	#Perform Module installation
 	SET (SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${PYTHON_MODULE})
 	SET (TARGET_DIR ${CIP_PYTHON_MODULES_INSTALL_FOLDER})
@@ -73,3 +68,5 @@ FOREACH (PYTHON_MODULE ${PYTHON_MODULES})
 		)
 	endif()
 ENDFOREACH ( )
+
+cip_add_python_tests()

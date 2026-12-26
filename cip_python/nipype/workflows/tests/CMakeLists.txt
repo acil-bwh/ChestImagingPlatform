@@ -1,1 +1,0 @@
-CIP_ADD_PYTHON_TEST( test_vessel_particles_mask_workflow ${CMAKE_CURRENT_BINARY_DIR}/test_vessel_particles_mask_workflow.py )
