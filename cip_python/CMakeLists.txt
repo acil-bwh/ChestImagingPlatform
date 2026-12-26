@@ -18,6 +18,7 @@ endif()
 IF ( WIN32 )
   # nipype / tensorflow are not supported on Windows
   SET(PYTHON_MODULES
+    api
     common
     classification
     #dcnn
@@ -32,6 +33,7 @@ IF ( WIN32 )
   )
 ELSE ( )
   SET(PYTHON_MODULES
+    api
     common
     classification
     input_output
