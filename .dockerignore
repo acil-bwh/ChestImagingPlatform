@@ -1,0 +1,19 @@
+# Only the sources are sent to the Docker build
+.git
+.gitignore
+.github
+.venv*
+**/.DS_Store
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+build
+dist
+# Trained models. The container gets them in /models
+*.h5
+*.hdf5
+Dockerfile
+.dockerignore
+docker/README.md
