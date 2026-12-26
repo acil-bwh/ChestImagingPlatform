@@ -1,0 +1,239 @@
+# One-line summaries for the pages that generate_reference.py writes.
+#
+# cpp: the C++ tools of CommandLineTools
+#   summary           what the tool does, in one sentence
+#   note              optional, something to know before using it
+#   hide_description  optional, for the XML descriptions that are not correct
+#
+# python: the programs of cip_python and Scripts, with the same keys and
+#   arguments    how to call a program that doesn't use a parser
+#   run_as_file  it only works with the file name, not with python -m
+#   skip         it is not a program for users
+
+[packages]
+segmentation = "Segmentation programs"
+phenotypes = "Phenotype programs"
+particles = "Particle programs"
+classification = "Classification programs"
+registration = "Registration programs"
+quality_control = "Quality control programs"
+visualization = "Visualization programs"
+utils = "Utility programs"
+api = "Programs of the Python interface"
+common = "Programs of the common package"
+input_output = "HDF5 programs"
+nipype = "nipype workflows"
+dcnn = "Deep learning programs"
+Scripts = "Pipelines of the Scripts folder"
+
+[cpp]
+# Segmentation
+GenerateBinaryThinning3D = { summary = "Reduces a binary mask to its skeleton." }
+GenerateLesionSegmentation = { summary = "Segments a lung nodule from seed points." }
+GenerateOtsuLungCast = { summary = "Makes a first rough mask of the lungs and airways with an Otsu threshold." }
+GeneratePartialLungLabelMap = { summary = "Segments the left and right lungs, their thirds and the airways of a CT. It is the first step of most analyses." }
+GenerateSimpleLungMask = { summary = "Makes a simple mask of the lungs, without separating left and right." }
+SegmentLungAirways = { summary = "Segments the airway tree from a seed point inside the trachea.", note = "The output has the value 2 in the airways, not a complete chest label (`type * 256 + region`). The seed is in RAS coordinates, like in 3D Slicer.", hide_description = true }
+SegmentLungLobes = { summary = "Divides the lungs into lobes from fissure points, fissure particles or fitted shape models." }
+SplitLeftLungRightLung = { summary = "Separates the left and right lungs in the slices where they touch." }
+
+# Processing
+ComputeDistanceMap = { summary = "Computes the distance in mm to the border of the labels, negative inside and positive outside.", note = "Use `-p` for positive distances inside and negative ones outside." }
+ComputeFeatureStrength = { summary = "Enhances vessels, airways or fissures with filters based on the Hessian, such as Frangi." }
+ComputeFissureFeatureVectors = { summary = "Computes the features that a fissure classifier uses, at given points." }
+CropLung = { summary = "Crops a CT and its label map around the chosen regions and types." }
+EnhanceFissuresInImage = { summary = "Enhances the fissures of a CT with logistic regression classifiers." }
+ExtractChestLabelMap = { summary = "Keeps only the chosen regions and types of a label map." }
+ExtractFissureBoundaryFromLobeMap = { summary = "Marks the fissures in a label map of the lobes, as chest types." }
+FilterConnectedComponents = { summary = "Removes from a label map the connected components that are too small." }
+GenerateAtlasConvexHull = { summary = "Computes the convex hull of the left and right lung atlases." }
+GenerateDistanceMapFromLabelMap = { summary = "Computes the distance map of one region or type of a label map.", note = "In versions before December 2026, the options to choose a region or a type gave wrong results." }
+GenerateImageSubVolumes = { summary = "Divides a CT, and optionally its label map, into small volumes that contain labels." }
+GenerateLobeSurfaceModels = { summary = "Builds shape models of the fissures for a case, from the atlas of training cases." }
+GenerateMedianFilteredImage = { summary = "Applies a median filter to a CT." }
+GenerateNLMFilteredImage = { summary = "Reduces the noise of a CT with non-local means." }
+GenerateStatisticsForAirwayGenerationLabeling = { summary = "Was meant to compute the statistics used to label airway generations.", note = "The computation is not implemented, so this tool stops with an error (exit code 2)." }
+GraphCutsOptimization = { summary = "Solves a labeling problem with graph cuts." }
+LabelMapFromRegionAndTypePoints = { summary = "Makes a label map from a file of region and type points." }
+PerformMorphological = { summary = "Dilates, erodes, opens or closes the regions and types of a label map." }
+ResampleCT = { summary = "Resamples a CT with one or several transforms and linear interpolation." }
+ResampleLabelMap = { summary = "Resamples a label map with one or several transforms and the nearest value.", hide_description = true }
+RescaleLabelMap = { summary = "Changes the size of a label map by a factor." }
+
+# Quantification
+ComputeAirwayWallFromImages = { summary = "Measures the airway wall in images that are perpendicular to an airway, and writes a CSV." }
+ComputeCrossSectionalArea = { summary = "Computes the axial area of every region and type of a label map." }
+ComputeIntensityStatistics = { summary = "Prints the mean, standard deviation, minimum, maximum and median intensity of every region and type." }
+EvaluateLungLobeSegmentationResults = { summary = "Compares a lobe segmentation with a reference: Dice scores, and distances from the fissures to reference points.", note = "The surface distances of the versions built between November 2014 and December 2026 are not reliable. The Dice scores are correct." }
+GenerateParenchymaPhenotypes = { summary = "Computes regional histograms and parenchyma phenotypes. `cip_python` computes more phenotypes, see [phenotypes](../phenotypes.md)." }
+GetTransformationKappa = { summary = "Computes the kappa overlap between two label maps after a transform." }
+GetTransformationKappa2D = { summary = "Computes the kappa overlap between two 2D label maps after a transform." }
+GetTransformationSimilarityMetric = { summary = "Computes the similarity of two CT images after a transform: mutual information, normalized mutual information or mean squares." }
+
+# Particles
+ClassifyFissureParticles = { summary = "Classifies fissure particles into oblique fissure, horizontal fissure and noise." }
+ComputeAirwayWallFromParticles = { summary = "Measures the airway wall at every airway particle, and stores the results in the particles." }
+ExtractParticlesFromChestRegionChestType = { summary = "Keeps the particles of the chosen region or type." }
+FilterAirwayParticleData = { summary = "Removes airway particles that don't form large enough connected components." }
+FilterFissureParticleData = { summary = "Removes fissure particles that don't form large enough connected components." }
+FilterVesselParticleData = { summary = "Removes vessel particles that don't form large enough connected components." }
+FitLobeSurfaceModelsToParticleData = { summary = "Fits the shape models of the fissures to the particles of a case." }
+GenerateStenciledLabelMapFromParticles = { summary = "Draws the particles in a label map as spheres or cylinders." }
+LabelAirwayParticlesByGeneration = { summary = "Labels airway particles by generation with a hidden Markov model and labeled atlases.", note = "Its accuracy has only been tested with artificial labels. Check it with cases whose generations you know." }
+LabelParticlesByChestRegionChestType = { summary = "Gives a region and a type to the particles." }
+MergeParticleDataSets = { summary = "Joins several particle files into one." }
+PerturbParticles = { summary = "Moves a set of particles by a random offset, for experiments." }
+ReadParticlesWriteConnectedParticles = { summary = "Connects airway or vessel particles with lines, using a minimum spanning tree." }
+RemoveParticlesFromParticlesDataSet = { summary = "Removes from a particle file the particles of another file." }
+TransferFieldDataToFromPointData = { summary = "Moves the arrays of a particle file between its field data and its point data." }
+UpdateParticlesData = { summary = "Updates old particle files to the arrays that the current tools use." }
+
+# Registration
+ComputeStrainFromDeformationField = { summary = "Computes the eigenvalues of the strain tensor of a deformation field." }
+FitBSplineToDeformationField = { summary = "Fits a B-spline transform to a deformation field." }
+RegisterCT = { summary = "Finds the affine transform that aligns two CT images.", note = "The options of the optimizer have no effect." }
+RegisterLabelMaps = { summary = "Finds the affine transform that aligns two label maps." }
+RegisterLungAtlas = { summary = "Aligns the convex hull of a lung atlas with the ribs of a CT." }
+
+# Utilities
+ConvertChestRegionChestTypeToLabelMapValue = { summary = "Prints the label map value of a region and a type." }
+ConvertDicom = { summary = "Converts a folder with a DICOM series to a single image file." }
+ConvertLabelMapValueToChestRegionChestType = { summary = "Prints the region and the type of a label map value." }
+CreateVolumeFromSlices = { summary = "Joins numbered image files into a volume, for example for micro-CT." }
+ExampleCLI = { summary = "Template for a new tool. It smooths an image with a Gaussian filter." }
+ExecuteSystemCommand = { summary = "Runs a system command. 3D Slicer modules use it for background work.", note = "It runs any text that it receives, so never give it text that you don't trust." }
+FindPatchMatch = { summary = "Finds the position of a small image inside a larger one." }
+GenerateModel = { summary = "Makes a 3D surface from a label map." }
+GenerateOverlayImages = { summary = "Writes color images of the label map on top of the CT." }
+GetStructuresInLabelMap = { summary = "Lists the regions and types that a label map contains." }
+MaskOutLabelMapStructures = { summary = "Removes the chosen structures from a label map." }
+MergeChestLabelMaps = { summary = "Merges the chosen structures of a label map into another one." }
+QualityControl = { summary = "Writes 2D projections of a label map, to check it quickly." }
+ReadDicomWriteTags = { summary = "Writes the chosen DICOM tags of a series to a file." }
+ReadNRRDsWriteVTK = { summary = "Joins the NRRD files that `puller` writes into one VTK particle file." }
+ReadVTKWriteNRRDs = { summary = "Writes every array of a particle file to a NRRD file." }
+ReadVidaWriteCIP = { summary = "Converts a VIDA label map to the chest conventions of CIP.", note = "Versions before December 2026 gave wrong results. Convert the label maps again if you made them with an older version." }
+ReadWriteImageData = { summary = "Reads and writes an image, to rename it or change its format." }
+ReadWriteRegionAndTypePoints = { summary = "Converts region and type points between CSV and VTK." }
+RegionTypeLocationsToROIVolume = { summary = "Makes a volume with a box around each region and type point." }
+RemapLabelMap = { summary = "Changes some values of a label map." }
+RemoveChestTypeFromLabelMapUsingParticles = { summary = "Was meant to remove structures from a label map at the position of the particles.", note = "It is not implemented, so it stops with an error (exit code 2)." }
+TransferRegionAndTypeIndicesToFromPoints = { summary = "Converts region and type files between voxel indices and physical points." }
+
+[python]
+"Scripts/cip_compute_vessel_particles.py" = { summary = "Vessel particle pipeline: crop, distance to the wall, vesselness, mask and particles for each region.", note = "The regions are separated by commas." }
+"Scripts/cip_compute_airway_particles.py" = { summary = "Airway particle pipeline, with the same structure as the one for vessels." }
+"Scripts/cip_registration.py" = { summary = "Registers two cases with ANTs: affine and elastic steps, with optional masks.", note = "It needs ANTs, and it expects files called `CASE.nhdr` and `CASE_partialLungLabelMap.nhdr` in the data folder." }
+
+"cip_python/api/crop_lung.py" = { summary = "Crops a CT and its label map, with the same options as the C++ tool `CropLung`." }
+
+"cip_python/classification/apply_reader_labels.py" = { summary = "Adds the labels of the readers to a table of features." }
+"cip_python/classification/classify_image_subtypes.py" = { summary = "Classifies the parenchyma of a CT into subtypes, such as emphysema or interstitial disease, with local histograms." }
+"cip_python/classification/distance_feature_extractor.py" = { summary = "Extracts the mean distance to a structure for every patch." }
+"cip_python/classification/distance_feature_extractor_from_xmlpoints.py" = { summary = "Extracts the mean distance to a structure around the points of an XML file." }
+"cip_python/classification/kde_histogram_feature_extractor.py" = { summary = "Extracts the smooth intensity histogram of every patch." }
+"cip_python/classification/kde_histogram_feature_extractor_from_xmlpoints.py" = { summary = "Extracts the smooth intensity histogram around the points of an XML file." }
+"cip_python/classification/local_histogram_emphysema.py" = { summary = "Classifies emphysema subtypes with local histograms and the patches in `Resources/EmphysemaPatches.mat`." }
+
+"cip_python/common/anatomic_structures_manager.py" = { summary = "Extracts the slices and images of the structures in an XML file of bounding boxes." }
+"cip_python/common/example_pythonCLI.py" = { summary = "Template for a new Python program." }
+
+"cip_python/dcnn/example/av_segmentation_dataset_generator.py" = { summary = "Example that creates a training dataset for artery and vein segmentation." }
+"cip_python/dcnn/example/dcnn_airway_flow/airway_flow_run_training_testing.py" = { summary = "Example that trains and tests a network for airway flow.", note = "It is kept as a reference: the training doesn't run with the current TensorFlow. See [deep learning](../deep-learning.md)." }
+"cip_python/dcnn/logic/engine.py" = { summary = "Template of the training engine, which other projects extend.", note = "It is kept as a reference: the training doesn't run with the current TensorFlow. See [deep learning](../deep-learning.md)." }
+"cip_python/dcnn/projects/low_to_high_dose_filter/low_to_high_dose_engine.py" = { summary = "Trains and tests the low-dose to high-dose networks.", note = "It is kept as a reference: the training doesn't run with the current TensorFlow. See [deep learning](../deep-learning.md)." }
+"cip_python/dcnn/projects/low_to_high_dose_filter/low_to_high_dose_filter_dcnn.py" = { summary = "Makes a low-dose CT look like a high-dose one with a neural network.", note = "It needs the file of the network. See [deep learning](../deep-learning.md)." }
+"cip_python/dcnn/projects/lung_segmenter/lung_segmenter_dcnn.py" = { summary = "Segments the lungs with neural networks.", note = "It needs the files of the networks. See [deep learning](../deep-learning.md)." }
+
+"cip_python/input_output/concat_full_h5s.py" = { summary = "Joins several complete HDF5 files with the same structure into one." }
+"cip_python/input_output/concat_h5_datasets.py" = { summary = "Joins the datasets of several HDF5 files into one file." }
+"cip_python/input_output/h5_dataset_store.py" = { summary = "", skip = true }
+
+"cip_python/nipype/interfaces/cip/generate_classes.py" = { summary = "", skip = true }
+"cip_python/nipype/workflows/fissure_phenotypes_workflow.py" = { summary = "Computes fissure completeness from a lobe label map and a fissure image." }
+"cip_python/nipype/workflows/lung_lobe_segmentation_workflow.py" = { summary = "Segments the lung lobes of a CT: lungs, fissure particles, shape models, fit and lobes." }
+"cip_python/nipype/workflows/parenchyma_phenotype_workflow.py" = { summary = "Computes the parenchyma phenotypes of a CT, with an optional filter." }
+"cip_python/nipype/workflows/vessel_particles_mask_workflow.py" = { summary = "Makes the seed mask of the vessel particles." }
+
+"cip_python/particles/airway_particles.py" = { summary = "Samples airway particles in a CT with Teem `puller`." }
+"cip_python/particles/diaphragm_particles.py" = { summary = "Samples diaphragm particles in a CT with Teem `puller`." }
+"cip_python/particles/fissure_particles.py" = { summary = "Samples fissure particles in a CT with Teem `puller`." }
+"cip_python/particles/multires_airway_particles.py" = { summary = "Samples airway particles at several resolutions." }
+"cip_python/particles/multires_vessel_particles.py" = { summary = "Samples vessel particles at several resolutions." }
+"cip_python/particles/transfer_particles_region_type_values.py" = { summary = "Copies the labels of a particle file to the nearest particles of another one." }
+"cip_python/particles/vessel_particles.py" = { summary = "Samples vessel particles in a CT with Teem `puller`." }
+
+"cip_python/phenotypes/airway_phenotypes.py" = { summary = "Computes airway dimensions, wall area and Pi10 from measured airway particles." }
+"cip_python/phenotypes/biomechanical_phenotypes.py" = { summary = "Computes statistics of the deformation of the lungs: Jacobian, ADI and SRI." }
+"cip_python/phenotypes/body_composition_phenotypes.py" = { summary = "Computes areas and densities of muscles, fat and other structures." }
+"cip_python/phenotypes/bronchiectasis.py" = { summary = "Compares the size of each airway with its artery, from particles." }
+"cip_python/phenotypes/diaphragm_thickness.py" = { summary = "Measures the thickness of the diaphragm from particles." }
+"cip_python/phenotypes/emphysema_severity.py" = { summary = "Computes the emphysema severity index from the fractions of the emphysema subtypes." }
+"cip_python/phenotypes/fissure_phenotypes.py" = { summary = "Computes how complete the lung fissures are." }
+"cip_python/phenotypes/format_cardiac_phenotypes.py" = { summary = "Selects the heart and the great vessels from a table of TotalSegmentator phenotypes." }
+"cip_python/phenotypes/fractal_dimension_phenotypes.py" = { summary = "Computes the fractal dimension and the lacunarity of the structures of a label map." }
+"cip_python/phenotypes/gas_trapping.py" = { summary = "Computes gas trapping from an inspiratory and an expiratory CT, with registration.", note = "It needs ANTSJacobian from ANTs and c3d from Convert3D. In versions before December 2026, its regions were not the lung and its thirds." }
+"cip_python/phenotypes/nodule_phenotypes.py" = { summary = "Segments a nodule and computes its intensity, shape, texture and surroundings.", note = "`--par_feat` and `--compute_all` stop with an error now. Choose the other groups of features one by one." }
+"cip_python/phenotypes/parenchyma_phenotypes.py" = { summary = "Computes densities, percentiles, volume and mass for the regions of a label map." }
+"cip_python/phenotypes/parenchyma_phenotypes_progression.py" = { summary = "Compares the parenchyma of the same person in two CT images." }
+"cip_python/phenotypes/totalsegmentator_aortic_branches_densitometry.py" = { summary = "", skip = true }
+"cip_python/phenotypes/totalsegmentator_bone_tissue_densitometry.py" = { summary = "", skip = true }
+"cip_python/phenotypes/totalsegmentator_densitometry.py" = { summary = "", skip = true }
+"cip_python/phenotypes/totalsegmentator_phenotypes.py" = { summary = "Computes the parenchyma phenotypes for the structures that TotalSegmentator segments." }
+"cip_python/phenotypes/vasculature_phenotypes.py" = { summary = "Computes the blood volume of the lung vessels by size, from vessel particles." }
+
+"cip_python/quality_control/airway_qc.py" = { summary = "Draws the airway particles and their measurements." }
+"cip_python/quality_control/body_composition_qc.py" = { summary = "Writes slices with the segmentation of the body composition on top." }
+"cip_python/quality_control/bronchial_tree_qc.py" = { summary = "Draws the airway tree." }
+"cip_python/quality_control/ct_qc.py" = { summary = "Writes a mosaic of slices of a CT." }
+"cip_python/quality_control/ct_registration_qc.py" = { summary = "Writes a mosaic that compares two registered CT images." }
+"cip_python/quality_control/extract_qc_image_from_region.py" = { summary = "Writes the central slices of one label of a CT." }
+"cip_python/quality_control/lung_segmentation_qc.py" = { summary = "Writes slices with a lung segmentation on top." }
+"cip_python/quality_control/mucus_plugs_qc.py" = { summary = "Writes images to review mucus plugs, from a label map or an XML file of points." }
+"cip_python/quality_control/vasculature_qc.py" = { summary = "Draws the vessel particles by size." }
+"cip_python/quality_control/xml_points_qc.py" = { summary = "Writes an image around each point of an XML file." }
+
+"cip_python/registration/affine_registration.py" = { summary = "Registers two images with a rigid, similarity or affine transform, in several resolutions." }
+"cip_python/registration/compute_strain_and_eigenmaps.py" = { summary = "Computes the strain of a deformation field and its eigenvalues." }
+"cip_python/registration/resample_image.py" = { summary = "Resamples an image with a list of transforms." }
+"cip_python/registration/tx2dfield.py" = { summary = "Joins a list of transforms into one deformation field." }
+
+"cip_python/segmentation/body_mask.py" = { summary = "Makes a mask of the body in a CT." }
+"cip_python/segmentation/chest_convex_hull.py" = { summary = "Computes the convex hull of the lungs in a label map." }
+"cip_python/segmentation/grid_segmenter.py" = { summary = "Divides a volume into a regular grid of patches." }
+"cip_python/segmentation/lung_splitter.py" = { summary = "Separates the left and right lungs, and optionally their thirds." }
+"cip_python/segmentation/nodule_segmenter.py" = { summary = "Segments a nodule from a point of an XML file." }
+"cip_python/segmentation/slic_segmenter.py" = { summary = "Divides a CT into superpixels with SLIC." }
+"cip_python/segmentation/split_into_thirds.py" = { summary = "Divides the lungs into upper, middle and lower thirds." }
+
+"cip_python/utils/anonymize_dicom.py" = { summary = "Removes the identifying values of DICOM files." , note = "Always check the result before you share it. Text that is part of the image is not removed." }
+"cip_python/utils/apply_label_from_classification.py" = { summary = "Writes the results of a patch classification into a label map." }
+"cip_python/utils/biomechanical_metrics.py" = { summary = "Computes the Jacobian, ADI and SRI images from the eigenvalues of the strain." }
+"cip_python/utils/cluster_particles.py" = { summary = "Groups particles, and optionally labels them by lung or by lobe." }
+"cip_python/utils/compute_dice_coefficient.py" = { summary = "Computes the Dice coefficient of two label maps." }
+"cip_python/utils/convert_labelmap_to_int.py" = { summary = "Converts a label map to 16-bit unsigned numbers.", arguments = "label_map.nrrd output.nrrd" }
+"cip_python/utils/data_format_conversor.py" = { summary = "Converts an image from NIfTI to NRRD." }
+"cip_python/utils/dicom_series_sorter.py" = { summary = "Sorts DICOM files into a folder for each series." }
+"cip_python/utils/extract_2D_patches_from_particles.py" = { summary = "Extracts 2D patches of a CT that are perpendicular to the particles." }
+"cip_python/utils/filter_vessel_particles_by_CSA.py" = { summary = "Keeps the vessel particles with a cross-sectional area in a range." }
+"cip_python/utils/generate_CLIs_description.py" = { summary = "Writes a table with the category, name and description of the C++ tools." }
+"cip_python/utils/geometry_topology_data_extract_slices.py" = { summary = "Extracts the slices and masks of the structures of an XML file." }
+"cip_python/utils/interpolate_volume.py" = { summary = "Interpolates a CT with thick slices by registering each slice with the next one." }
+"cip_python/utils/iodine_map_dicom_converter.py" = { summary = "Converts a DICOM iodine map to NRRD." }
+"cip_python/utils/isotropic_dicom_converter.py" = { summary = "Converts a DICOM series with uneven slices to an NRRD with even ones." }
+"cip_python/utils/locate_cardiac_gating_artifacts.py" = { summary = "Finds the slices with cardiac gating artifacts." }
+"cip_python/utils/median_filtering.py" = { summary = "Applies a median filter to an image." }
+"cip_python/utils/merge_particle_files.py" = { summary = "Joins several particle files into one." }
+"cip_python/utils/query_dicom_directories.py" = { summary = "Writes the chosen tags of many DICOM folders to a file." }
+"cip_python/utils/quick_airway_vessel_segmentation.py" = { summary = "Makes a mask of the lungs without airways and vessels." }
+"cip_python/utils/read_geometrytopologypoint_write_dataframe.py" = { summary = "Converts the points of an XML file to a CSV table." }
+"cip_python/utils/read_geometrytopologypoint_write_polydata.py" = { summary = "Converts the points of an XML file to VTK." }
+"cip_python/utils/remap_lm.py" = { summary = "Changes regions, types or pairs of a label map." }
+"cip_python/utils/resample_image_to_reference.py" = { summary = "Resamples an image to the grid of another one." }
+"cip_python/utils/skeletonize_labelmap.py" = { summary = "Reduces a label map to its skeleton." }
+"cip_python/utils/trachea_noise_estimation.py" = { summary = "Measures the noise of a CT in the air of the trachea." }
+"cip_python/utils/vtk_not_empty.py" = { summary = "Checks if a VTK file has points." }
+"cip_python/utils/weighted_average_dual_energy_image.py" = { summary = "Blends the two images of a dual-energy CT." }
+
+"cip_python/visualization/display_particles.py" = { summary = "Shows particle files in 3D, and can save images." }
+"cip_python/visualization/display_particles_volume.py" = { summary = "Shows particle files together with the lungs in 3D." }
