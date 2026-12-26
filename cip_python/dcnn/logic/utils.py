@@ -2,7 +2,6 @@ import numpy as np
 import SimpleITK as sitk
 import logging
 import datetime
-from git import Repo
 import json
 
 class Utils(object):
@@ -80,6 +79,9 @@ class Utils(object):
         Returns:
             tuple and url and checking if the Repository has uncommited changes (true==uncommited changes (dirty folder))
         """
+        # Only needed here, and it also needs the git program
+        from git import Repo
+
         if file_path is None:
             file_path = __file__
 
