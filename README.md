@@ -113,10 +113,11 @@ compare these functions with the tools. `python -m cip_python.api.crop_lung` has
 
 To check the code and run the tests:
 
-    ruff check cip_python Scripts tests
+    ruff check cip_python Scripts tests benchmarks
     pytest
 
-The tests that need a tool or an extra that is not installed are skipped.
+The tests that need a tool or an extra that is not installed are skipped. To measure the time and the memory of the
+slowest steps, see `benchmarks/README.md`.
 
 Information for Users
 ==========================

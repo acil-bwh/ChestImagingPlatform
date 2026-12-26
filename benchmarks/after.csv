@@ -1,0 +1,19 @@
+Case,Seconds,Megabytes
+python: load only,0.372,756
+ExtractChestLabelMap,0.881,530
+GetStructuresInLabelMap,0.369,320
+ComputeIntensityStatistics,0.514,535
+ComputeCrossSectionalArea,0.459,321
+PerformMorphological,1.282,143
+CropLung,1.299,774
+ComputeDistanceMap,16.254,1789
+ResampleCT,3.913,742
+GeneratePartialLungLabelMap,18.933,1159
+ComputeFeatureStrength,13.422,1139
+python: region masks,3.02,756
+python: parenchyma phenotypes,2.313,801
+"python: parenchyma phenotypes, whole lung",1.964,801
+python: body composition phenotypes,2.206,801
+python: intensity statistics,1.19,756
+python: crop lung,1.207,899
+python: distance map,28.652,3002
