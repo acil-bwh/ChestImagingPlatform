@@ -266,35 +266,12 @@ void
 CannyEdgeDetectionRecursiveGaussianImageFilter< TInputImage, TOutputImage >
 ::Compute2ndDerivative() 
 {
-  CannyThreadStruct str;
-  str.Filter = this;
-
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->Compute2ndDerivativeThreaderCallback, &str);
-  
-  this->GetMultiThreader()->SingleMethodExecute();
-}
-
-template<class TInputImage, class TOutputImage>
-ITK_THREAD_RETURN_TYPE
-CannyEdgeDetectionRecursiveGaussianImageFilter<TInputImage, TOutputImage>
-::Compute2ndDerivativeThreaderCallback( void * arg )
-{
-  CannyThreadStruct *str;
-  
-  int total, threadCount;
-  
-
-  threadCount = ((PlatformMultiThreader::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
-  
-  str = (CannyThreadStruct *)(((PlatformMultiThreader::WorkUnitInfo *)(arg))->UserData);
-
-  // Execute the actual method with appropriate output region
-  // first find out how many pieces extent can be split into.
-  // Using the SplitRequestedRegion method from itk::ImageSource.
-  OutputImageRegionType splitRegion;
-
-  return ITK_THREAD_RETURN_DEFAULT_VALUE;
+  this->GetMultiThreader()->template ParallelizeImageRegion<ImageDimension>(
+    this->GetOutput()->GetRequestedRegion(),
+    [this](const OutputImageRegionType& region)
+      { this->ThreadedCompute2ndDerivative(region); },
+    nullptr );
 }
 
 template< class TInputImage, class TOutputImage >
@@ -590,37 +567,12 @@ void
 CannyEdgeDetectionRecursiveGaussianImageFilter< TInputImage, TOutputImage >
 ::Compute2ndDerivativePos() 
 {
-  CannyThreadStruct str;
-  str.Filter = this;
-
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->Compute2ndDerivativePosThreaderCallback, &str);
-  
-  this->GetMultiThreader()->SingleMethodExecute();
-}
-
-template<class TInputImage, class TOutputImage>
-ITK_THREAD_RETURN_TYPE
-CannyEdgeDetectionRecursiveGaussianImageFilter<TInputImage, TOutputImage>
-::Compute2ndDerivativePosThreaderCallback( void * arg )
-{
-  CannyThreadStruct *str;
-  
-  int total, threadCount;
-  
-  
-
-  threadCount = ((PlatformMultiThreader::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
-  
-  str = (CannyThreadStruct *)(((PlatformMultiThreader::WorkUnitInfo *)(arg))->UserData);
-
-  // Execute the actual method with appropriate output region
-  // first find out how many pieces extent can be split into.
-  // Using the SplitRequestedRegion method from itk::ImageSource.
-
-  OutputImageRegionType splitRegion;
-
-  return ITK_THREAD_RETURN_DEFAULT_VALUE;
+  this->GetMultiThreader()->template ParallelizeImageRegion<ImageDimension>(
+    this->GetOutput()->GetRequestedRegion(),
+    [this](const OutputImageRegionType& region)
+      { this->ThreadedCompute2ndDerivativePos(region); },
+    nullptr );
 }
 
 // Set value of Sigma (isotropic)

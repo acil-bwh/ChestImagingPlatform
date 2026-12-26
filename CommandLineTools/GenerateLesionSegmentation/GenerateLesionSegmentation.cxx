@@ -56,7 +56,7 @@ LandmarkPointListType GetSeeds(std::vector<std::vector<float> > seeds,InputImage
       << image->GetBufferedRegion() << std::endl;
       
     } else {
-      seedsList[i].SetPositionInWorldSpace(pointSeed);
+      seedsList[i].SetPositionInObjectSpace(pointSeed);
       
     }
   }
@@ -118,8 +118,8 @@ int main( int argc, char * argv[] )
     seeds[0];
     for (int i=0; i < 3; i++)
     {
-      roi[2*i]= seeds[0].GetPositionInWorldSpace()[i] - maximumRadius;
-      roi[2*i+1]= seeds[0].GetPositionInWorldSpace()[i] + maximumRadius;
+      roi[2*i]= seeds[0].GetPositionInObjectSpace()[i] - maximumRadius;
+      roi[2*i+1]= seeds[0].GetPositionInObjectSpace()[i] + maximumRadius;
     }
   }
   

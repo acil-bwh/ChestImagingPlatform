@@ -429,9 +429,6 @@ double GetDistanceFromPointToThinPlateSplineSurface( double x, double y, double 
   cipParticleToThinPlateSplineSurfaceMetric particleToTPSMetric;
     particleToTPSMetric.SetThinPlateSplineSurface( tps );
 
-  cipNewtonOptimizer< 2 >* optimizer = new cipNewtonOptimizer< 2 >();
-    optimizer->SetMetric( particleToTPSMetric );
-
   cipNewtonOptimizer< 2 >::PointType* domainParams  = new cipNewtonOptimizer< 2 >::PointType( 2 );
 
   cip::PointType position(3);
@@ -444,6 +441,10 @@ double GetDistanceFromPointToThinPlateSplineSurface( double x, double y, double 
   // to the TPS surface
   //
   particleToTPSMetric.SetParticle( position );
+
+  // The optimizer keeps a copy of the metric, so it has to be complete
+  cipNewtonOptimizer< 2 >* optimizer = new cipNewtonOptimizer< 2 >();
+    optimizer->SetMetric( particleToTPSMetric );
 
   //
   // The particle's x, and y location are a good place to initialize

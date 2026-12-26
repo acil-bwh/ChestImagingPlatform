@@ -214,7 +214,7 @@ int main( int argc, char *argv[] )
   cip::LabelMapType::Pointer subSampledLabelMap;
 
   std::cout << "Downsampling label map..." << std::endl;
-  subSampledLabelMap = ResampleImage( reader->GetOutput(), downsampleFactor );
+  subSampledLabelMap = ResampleImage( extractLabelMap->GetOutput(), downsampleFactor );
   
   std::cout << "Generating distance map..." << std::endl;
   DanielssonType::Pointer distanceMap = DanielssonType::New();

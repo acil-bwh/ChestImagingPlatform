@@ -92,7 +92,7 @@ int main( int argc, char *argv[] )
       {
       index[0] = vIt.GetIndex()[0];
       index[1] = vIt.GetIndex()[1];
-      index[2] = size[2] - vIt.GetIndex()[2];
+      index[2] = size[2] - 1 - vIt.GetIndex()[2];
 
       cipLabelMap->SetPixel( index, cipValue );
       }

@@ -28,7 +28,6 @@
 #include "itkDerivativeOperator.h"
 #include "itkSparseFieldLayer.h"
 #include "itkObjectStore.h"
-#include "itkPlatformMultiThreader.h"
 
 namespace itk
 {
@@ -223,12 +222,6 @@ protected:
 private:
   virtual ~CannyEdgeDetectionRecursiveGaussianImageFilter(){};
 
-  /** Thread-Data Structure   */
-  struct CannyThreadStruct
-    {
-    CannyEdgeDetectionRecursiveGaussianImageFilter *Filter;
-    };
-
   /** This allocate storage for m_UpdateBuffer, m_UpdateBuffer1 */
   void AllocateUpdateBuffer();
 
@@ -261,16 +254,9 @@ private:
   /** Does the actual work of calculating of the 2nd derivative over a region 
    *  supplied by the multithreading mechanism.  
    *
-   *  \sa Compute2ndDerivative
-   *  \sa Compute2ndDerivativeThreaderCallBack   */ 
+   *  \sa Compute2ndDerivative   */
   void ThreadedCompute2ndDerivative(const OutputImageRegionType&
                                     outputRegionForThread);
-
-  /** This callback method uses ImageSource::SplitRequestedRegion to acquire an 
-   * output region that it passes to ThreadedCompute2ndDerivative for
-   * processing.  */
-  static ITK_THREAD_RETURN_TYPE
-  Compute2ndDerivativeThreaderCallback( void * arg );
 
   /** This methos is used to calculate the 2nd derivative for 
    * non-boundary pixels. It is called by the ThreadedCompute2ndDerivative 
@@ -287,16 +273,9 @@ private:
   /** Does the actual work of calculating of the 2nd derivative over a region 
    *  supplied by the multithreading mechanism.  
    *
-   *  \sa Compute2ndDerivativePos
-   *  \sa Compute3ndDerivativePosThreaderCallBack   */ 
+   *  \sa Compute2ndDerivativePos   */
   void ThreadedCompute2ndDerivativePos(const OutputImageRegionType&
                                        outputRegionForThread);
-
-  /**This callback method uses ImageSource::SplitRequestedRegion to acquire an
-   * output region that it passes to ThreadedCompute2ndDerivative for
-   * processing.   */
-  static ITK_THREAD_RETURN_TYPE
-  Compute2ndDerivativePosThreaderCallback( void *arg );
 
   /** Standard deviation of the gaussian used for smoothing */
   SigmaArrayType                        m_Sigma;
