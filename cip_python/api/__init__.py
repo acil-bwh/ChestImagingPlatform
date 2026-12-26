@@ -11,6 +11,16 @@ arrays are indexed as array[x, y, z]. They return `Volume` objects.
 from cip_python._lazy import attach
 
 attach(__name__, {
+    ".cpp_tools": [
+        "Registration",
+        "compute_airway_wall_from_images",
+        "compute_airway_wall_from_particles",
+        "fit_lobe_surface_models_to_particle_data",
+        "generate_partial_lung_label_map",
+        "register_ct",
+        "segment_lung_airways",
+        "segment_lung_lobes",
+    ],
     ".crop_lung": ["CroppedLung", "crop_lung"],
     ".distance_map": ["compute_distance_map"],
     ".intensity_statistics": [
