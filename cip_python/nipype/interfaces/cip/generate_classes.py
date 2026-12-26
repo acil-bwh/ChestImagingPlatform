@@ -178,6 +178,10 @@ def generate_class(module, launcher):
                 name = force_to_valid_python_variable_name(name)
                 if param.getElementsByTagName('index'):
                     traitsParams["argstr"] = ""
+                elif param.getElementsByTagName('flag'):
+                    # The tool doesn't know the name if there is no longflag
+                    flag = param.getElementsByTagName('flag')[0]
+                    traitsParams["argstr"] = "-" + flag.firstChild.nodeValue.strip(" -") + " "
                 else:
                     traitsParams["argstr"] = "--" + name + " "
 

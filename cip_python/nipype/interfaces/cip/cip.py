@@ -6,614 +6,34 @@ from nipype.interfaces.base import CommandLine, CommandLineInputSpec, SEMLikeCom
 import os
 
 
-class RegisterCTInputSpec(CommandLineInputSpec):
-    fct = File(desc='fixed Image File Name', exists=True, argstr='--fct "%s"')
-    mct = File(desc='moving Image FileName', exists=True, argstr='--mct "%s"')
-    otx = traits.Either(traits.Bool, File(), hash_files=False, desc='Output transform file name', argstr='--otx "%s"')
-    oct = traits.Either(traits.Bool, File(), hash_files=False, desc='output Resampled CT FileName', argstr='--oct "%s"')
-    mlm = File(desc='moving LabelMap FileName', exists=True, argstr='--mlm "%s"')
-    movingImageID = traits.Str(desc='Moving Image subject ID. If not specified, the subject ID will be automatically extracted from the file path', argstr='--movingImageID "%s"')
-    fixedImageID = traits.Str(desc='Fixed Image subject ID. If not specified, the subject ID will be automatically extracted from the file path', argstr='--fixedImageID "%s"')
-    registrationID = traits.Str(desc='unique Id for the registration process.', argstr='--registrationID "%s"')
-    degrees = traits.Float(desc='downsampleFactor', argstr='--degrees %f')
-    max = traits.Float(desc='maxStepLength', argstr='--max %f')
-    min = traits.Float(desc='minStepLength', argstr='--min %f')
-    numberOfIterations = traits.Int(desc='Number of iterations. ', argstr='--numberOfIterations %d')
-    translationScale = traits.Float(desc='translationScale', argstr='--translationScale %f')
-    ciprVec = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to crop. This flag should be used together with the -typePair flag', sep=',', argstr='--ciprVec %s')
-    typeVec = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to crop. This flag should be used together with the -typePair flag', sep=',', argstr='--typeVec %s')
-    typePairVec = InputMultiPath(traits.Int, desc='Specify a type in a region type pair you want to crop. This flag should be used together with the egionPair flag', sep=',', argstr='--typePairVec %s')
-    regionPairVec = InputMultiPath(traits.Int, desc='Specify a region in a region type pair you want to crop. This flag should be used together with the -typePair flag', sep=',', argstr='--regionPairVec %s')
-    dim = traits.Int(desc='Dimension of the image being resampled. Default: 3.', argstr='--dim %d')
+class ClassifyFissureParticlesInputSpec(CommandLineInputSpec):
+    lm = traits.Str(argstr='--lm "%s"', desc='Lung lobe label map. If specified, surface points along the right oblique, left oblique, and right horizontal boundaries will be extracted from the label map, and they will be used to define the thin plate surfaces that will be used to classify the fissure particles.')
+    ifp = File(argstr='--ifp "%s"', desc='Particles file name', exists=True)
+    ilsm = File(argstr='--ilsm "%s"', desc='Left lung shape model file name', exists=True)
+    irsm = File(argstr='--irsm "%s"', desc='Right lung shape model file name', exists=True)
+    olo = traits.Either(traits.Bool, File(), argstr='--olo "%s"', desc='Left oblique classified particles file name', hash_files=False)
+    oro = traits.Either(traits.Bool, File(), argstr='--oro "%s"', desc='Right oblique classified particles file name', hash_files=False)
+    orh = traits.Either(traits.Bool, File(), argstr='--orh "%s"', desc='Right horizontal classified particles file name', hash_files=False)
+    dist = traits.Float(argstr='--dist %f', desc='Distance weight for Fischer discriminant projection')
+    angle = traits.Float(argstr='--angle %f', desc='Angle weight for Fischer discriminant projection')
+    fischer_thresh = traits.Float(argstr='--fischer_thresh %f', desc='Threshold for Fischer discriminant based classification')
+    dist_thresh = traits.Float(argstr='--dist_thresh %f', desc='Optional. A particle will be classified as fissure if the Fischer linear discrimant classifier classifies it as such and if it is within this distance to the lobe surface model.')
 
 
-class RegisterCTOutputSpec(TraitedSpec):
-    otx = File(desc='Output transform file name', exists=True)
-    oct = File(desc='output Resampled CT FileName', exists=True)
+class ClassifyFissureParticlesOutputSpec(TraitedSpec):
+    olo = File(desc='Left oblique classified particles file name', exists=True)
+    oro = File(desc='Right oblique classified particles file name', exists=True)
+    orh = File(desc='Right horizontal classified particles file name', exists=True)
 
 
-class RegisterCT(SEMLikeCommandLine):
-    """title: RegisterCT
-
-category: Chest Imaging Platform.Toolkit.Registration
-
-description: This program registers an input label map to a target label map. It takes as input the 2 label maps and generates either a transform file or outputs the values of the transformation matrix and header information to a file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/registration
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = RegisterCTInputSpec
-    output_spec = RegisterCTOutputSpec
-    _cmd = " RegisterCT "
-    _outputs_filenames = {'otx':'otx.mat','oct':'oct.nii'}
-
-
-class ExtractParticlesFromChestRegionChestTypeInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map file name. This is an optional input. If no label map is specified, \nthe ''ChestRegion'' and ''ChestType'' arrays in the input will be used to extract the region or type specified \nwith the ''--cipr'' and ''--cipt'' flags, respectively ', exists=True, argstr='--ilm "%s"')
-    ip = File(desc='Input particles file name', exists=True, argstr='--ip "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--op "%s"')
-    cipr = InputMultiPath(traits.Str, desc='Chest regions from which to extract particles.', sep=',', argstr='--cipr %s')
-    cipt = InputMultiPath(traits.Str, desc='Chest types for which to extract particles. If specifying a label map this flag \nis not relevent.', sep=',', argstr='--cipt %s')
-
-
-class ExtractParticlesFromChestRegionChestTypeOutputSpec(TraitedSpec):
-    op = File(desc='Output particles file name', exists=True)
-
-
-class ExtractParticlesFromChestRegionChestType(SEMLikeCommandLine):
-    """title: ExtractParticlesFromChestRegionChestType
+class ClassifyFissureParticles(SEMLikeCommandLine):
+    """title: ClassifyFissureParticles
 
 category: Chest Imaging Platform.Toolkit.Particles
 
-description: 
-    
+description: This program is used to classify fissure particles using Fischer's Linear \nDiscriminant. Left or right lung fissure particles are read in along with lobe boundary shape models \nfor the left or right lung. For each particle, its distance and angle with respect to the lobe boundaries \nare computed. The weighted sum of these quantities is then computed and compared to a threshold value, \nand a classification decision is made (either fissure or noise). If particles in the right lung are \nbeing considered, a particle is classified according to which entity it is most like (noise, right \nhorizontal or right oblique). The classified particles are then written to file.
 
 version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ExtractParticlesFromChestRegionChestTypeInputSpec
-    output_spec = ExtractParticlesFromChestRegionChestTypeOutputSpec
-    _cmd = " ExtractParticlesFromChestRegionChestType "
-    _outputs_filenames = {'op':'op.vtk'}
-
-
-class GenerateStatisticsForAirwayGenerationLabelingInputSpec(CommandLineInputSpec):
-    input = InputMultiPath(traits.Str, desc='Input particles file names.', sep=',', argstr='--input %s')
-    ref = File(desc='Specify a (labeled) reference particle dataset to compute statistics for emission probabilities. For each particle in this dataset, every other particle in the files specified with the -i flag will be considered. If the two particles have the same generation label and are within the distance specified by the --ed flag, then the scale difference, angle, and distance between the particles will be computed and used to compute the class conditional probabilities for that generation. This is an optional argument. Note that if it is specified, the same file should not also appear as an input specified with the -i flag.', exists=True, argstr='--ref "%s"')
-    emissionProbsFileName = traits.Either(traits.Bool, File(), hash_files=False, desc='csv file in which to write the computed emission probability statistics.', argstr='--emissionProbsFileName "%s"')
-    ntp = traits.Either(traits.Bool, File(), hash_files=False, desc='csv file in which to write the computed transition probability scale and angle statics.', argstr='--ntp "%s"')
-    tp = traits.Either(traits.Bool, File(), hash_files=False, desc='csv file in which to write the transition probabilities. The output will be an 11x11 matrix. The rows indicate the ''from'' generation and the columns represent the ''to'' generation. The probabilities are computed simply by counting the number of times a given transition occurs and then normalizing.', argstr='--tp "%s"')
-    distThresh = traits.Float(desc='Particle distance threshold for constructing minimum spanning tree. Particles further apart than this distance will not have an edge placed between them in the weighted graph passed to the min spanning tree algorithm', argstr='--distThresh %f')
-    ed = traits.Float(desc='The radius of the epsilon ball used when considering if a particle should be considered for computing the class-conditional emission probabilities. Only necessary if a reference particle dataset is specified with the --ed flag.', argstr='--ed %f')
-
-
-class GenerateStatisticsForAirwayGenerationLabelingOutputSpec(TraitedSpec):
-    emissionProbsFileName = File(desc='csv file in which to write the computed emission probability statistics.', exists=True)
-    ntp = File(desc='csv file in which to write the computed transition probability scale and angle statics.', exists=True)
-    tp = File(desc='csv file in which to write the transition probabilities. The output will be an 11x11 matrix. The rows indicate the ''from'' generation and the columns represent the ''to'' generation. The probabilities are computed simply by counting the number of times a given transition occurs and then normalizing.', exists=True)
-
-
-class GenerateStatisticsForAirwayGenerationLabeling(SEMLikeCommandLine):
-    """title: GenerateStatisticsForAirwayGenerationLabeling
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program computes statistics needed as inputs to the LabelAirwayParticlesByGeneration program. It computes these statistics over (possibly) multiple, labeled input airway particles datasets. The user must specify information needed to construct the minimum spanning tree (which encodes topology over the particles). This information should be the same that is used for the LabelAirwayParticlesByGeneration program.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health \n    under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateStatisticsForAirwayGenerationLabelingInputSpec
-    output_spec = GenerateStatisticsForAirwayGenerationLabelingOutputSpec
-    _cmd = " GenerateStatisticsForAirwayGenerationLabeling "
-    _outputs_filenames = {'ntp':'ntp.csv','emissionProbsFileName':'emissionProbsFileName.csv','tp':'tp.csv'}
-
-
-class ReadNRRDsWriteVTKInputSpec(CommandLineInputSpec):
-    inFileName = InputMultiPath(File(exists=True), desc='Specify an input NRRD file name followed by a string (using the -a or --arrayName flags) \n                designating the name of the array in the output vtk file. Can specify multiple inputs. Note that a file name specified \n                with this flag must immediately be followed by a corresponding array name using the -a or --arrayName flags. \n                Files that are 1xN are assumed to have scalar data, 3xN are assumed to have vector data, and 9xN are assumed to \n                have matrix data. A 4xN file is assumed to contain spatial coordinates for the first 3 components and a scale \n                component for the 4th. Note that in this case, the string value assigned to this file is just a placeholder -- \n                the scale data will be placed in matrix with name ''scale''. 7xN files are assumed to have the following format: \n                mask xx xy xz yy yz zz, so a matrix is constructed using the components in the following order: [1 2 3 2 4 5 3 5 6] \n                (zero-based indexing).', argstr='--inFileName "%s"...')
-    arrayName = InputMultiPath(traits.Str, desc='Array names corresponding to files immediately preceding invocation of this flag (specified \nwith the -i or --inFileName flags). Array names follow conventinos laid out in the ACIL wiki for particles polydata point \ndata arrays', argstr='--arrayName "%s"...')
-    outFileName = traits.Str(desc='Ouput vtk file name. All particles information will be stored in this file.', argstr='--outFileName "%s"')
-    irad = traits.Float(desc='Store interparticle radius. This metadata information is stored as field data in an array name \"irad\".', argstr='--irad %f')
-    srad = traits.Float(desc='Store scale radius. This metadata information is stored as field data in an array name \"srad\".', argstr='--srad %f')
-    spacing = InputMultiPath(traits.Float, desc='Spacing of the volume data that generated the particles. This metadata info is stored as a field data in an array named \"spacing\"', sep=',', argstr='--spacing %s')
-    liveth = traits.Float(desc='Live threshold parameter that generated the particle''s result. This metadata info is stored as a field data in an array named \"liveth\"', argstr='--liveth %f')
-    seedth = traits.Float(desc='Seed treshold parameter that generated the particle''s result. This metadata info is stored as a field data in an array named \"seedth\"', argstr='--seedth %f')
-    binary = traits.Bool(desc='Ouput vtk file name in binary format.', argstr='--binary ')
-    cipr = traits.Str(desc='Chest region for particles labeling. UndefinedRegion by default', argstr='--cipr "%s"')
-    cipt = traits.Str(desc='Chest type for particles labeling. UndefinedType by default', argstr='--cipt "%s"')
-
-
-class ReadNRRDsWriteVTKOutputSpec(TraitedSpec):
-    pass
-
-
-class ReadNRRDsWriteVTK(SEMLikeCommandLine):
-    """title: ReadNRRDsWriteVTK
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program reads a number of NRRD files and collects the data in those files into \na single VTK polydata file for writing. The input data files typically contain particles information.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ReadNRRDsWriteVTKInputSpec
-    output_spec = ReadNRRDsWriteVTKOutputSpec
-    _cmd = " ReadNRRDsWriteVTK "
-    _outputs_filenames = {}
-
-
-class PerformMorphologicalInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map file name.', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name.', argstr='--olm "%s"')
-    cl = traits.Bool(desc='If specified, morphological closing will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.', argstr='--cl ')
-    dilate = traits.Bool(desc='If specified, morphological dilation will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.', argstr='--dilate ')
-    erode = traits.Bool(desc='If specified, morphological erosion will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.', argstr='--erode ')
-    op = traits.Bool(desc='If specified, morphological opening will be performed. Default: False. Only one \nmorphological operation can be specified. Operations are considered in the following order: \ndilate, erode, open, close. E.g., if dilation is specified, only it will be performed \nregardless of whether the other operations have requested.', argstr='--op ')
-    radx = traits.Int(desc='Radius of morphology kernel in the x-direction.', argstr='--radx %d')
-    rady = traits.Int(desc='Radius of morphology kernel in the y-direction.', argstr='--rady %d')
-    radz = traits.Int(desc='Radius of morphology kernel in the xzdirection.', argstr='--radz %d')
-    region = InputMultiPath(traits.Str, desc='Users must specify chest-region chest-type pairs. Only \nlabels corresponding to the pairs will be operated on. Use this flag to specify \nthe string indicator of the chest region of a given pair. Each time this flag is \nused, the -t or --type flag should also be used to specify the corresponding \ntype', sep=',', argstr='--region %s')
-    type = InputMultiPath(traits.Str, desc='Users must specify chest-region chest-type pairs; only \nlabels corresponding to the pairs will be operated on. Use this flag to specify \nthe string indicator of the chest type of a given pair. Each time this flag is \nused, the -r or --region flag should also be used to specify the corresponding \nregion', sep=',', argstr='--type %s')
-    all = traits.Bool(desc='If specified, all chest-region chest-type pairs present \nin the input label map will be processed. Any region-type pairs specified using \nthe -r (--region) and -t (--type) flags will be ignored. (0 by default).', argstr='--all ')
-
-
-class PerformMorphologicalOutputSpec(TraitedSpec):
-    olm = File(desc='Output label map file name.', exists=True)
-
-
-class PerformMorphological(SEMLikeCommandLine):
-    """title: PerformMorphological
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program performs morphological operations such as dilation , erosion, opening and closing.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = PerformMorphologicalInputSpec
-    output_spec = PerformMorphologicalOutputSpec
-    _cmd = " PerformMorphological "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class GetStructuresInLabelMapInputSpec(CommandLineInputSpec):
-    input = File(desc='Input label map file name.', exists=True, argstr='--input "%s"')
-
-
-class GetStructuresInLabelMapOutputSpec(TraitedSpec):
-    pass
-
-
-class GetStructuresInLabelMap(SEMLikeCommandLine):
-    """title: GetStructuresInLabelMap
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program reads in a label map image and writes to the command line a list of the chest-region chest-type pairs that are present.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GetStructuresInLabelMapInputSpec
-    output_spec = GetStructuresInLabelMapOutputSpec
-    _cmd = " GetStructuresInLabelMap "
-    _outputs_filenames = {}
-
-
-class EnhanceFissuresInImageInputSpec(CommandLineInputSpec):
-    lm = File(desc='Input lung label map file name. Only CT voxels in the foreground region of this \n      label map will be enhanced.', exists=True, argstr='--lm "%s"')
-    ct = File(desc='Input CT file to be enhanced.', exists=True, argstr='--ct "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output, fissure-enhanced CT file name.', argstr='--out "%s"')
-    rsm = traits.Str(desc='Right lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create thin plate spline surfaces. These surfaces will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.', argstr='--rsm "%s"')
-    lsm = traits.Str(desc='Left lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create a thin plate spline surface. This surface will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.', argstr='--lsm "%s"')
-
-
-class EnhanceFissuresInImageOutputSpec(TraitedSpec):
-    out = File(desc='Output, fissure-enhanced CT file name.', exists=True)
-
-
-class EnhanceFissuresInImage(SEMLikeCommandLine):
-    """title: EnhanceFissuresInImage
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program enhances fissure image features using logistic regression \n  classifiers.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = EnhanceFissuresInImageInputSpec
-    output_spec = EnhanceFissuresInImageOutputSpec
-    _cmd = " EnhanceFissuresInImage "
-    _outputs_filenames = {'out':'out.nii'}
-
-
-class ComputeFeatureStrengthInputSpec(CommandLineInputSpec):
-    inFileName = File(desc='Input CT file', exists=True, argstr='--inFileName "%s"')
-    outFileName = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Strenght map file name', argstr='--outFileName "%s"')
-    outScaleFileName = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Optimal scale file name', argstr='--outScaleFileName "%s"')
-    std = InputMultiPath(traits.Float, desc='Gaussian smoothing standard deviation. 1 value: sigma, 3 values: sigmaMin, sigmaMax, numberOfSteps', sep=',', argstr='--std %s')
-    ssm = traits.Enum("0", "1", desc='Sigma step method. Choose one of: 0 - Equispapced sigma steps, 1 - Logarithmic sigma steps.', argstr='--ssm %s')
-    rescaleOff = traits.Bool(desc='Rescale the output in the range 0-1', argstr='--rescaleOff ')
-    threads = traits.Int(desc='Number of threads used. Default all (0)', argstr='--threads %d')
-    method = traits.Enum("Frangi", "StrainEnergy", "ModifiedKrissian", "Descoteaux", "FrangiXiao", "DescoteauxXiao", desc='Feature strength method.     \n                      Frangi           - Frangi method \n                      StrainEnergy     - Strain energy method \n                      ModifiedKrissian - feature strength based on Krissian paper (only for line-like structures) \n                      Descoteaux       - Descoteaux method (only for surface-like structures) \n                      FrangiXiao       - Frangi-Xiao (only for surface-like structures) \n                      DescoteauxXiao   - Descoteaux-Xiao (only for surface-like structures)', argstr='--method "%s"')
-    feature = traits.Enum("RidgeLine", "ValleyLine", "RidgeSurface", "ValleySurface", desc='Feature to extract. \n                      RidgeLine     - Bright tubes. Vessel-like structures \n                      ValleyLine    - Dark tubes. Airway-like structures \n                      RidgeSurface  - Bright sheets. Fissure-like structures \n                      ValleySurface - Dark sheets. Cartilage-like structures ', argstr='--feature "%s"')
-    alpha = traits.Float(desc='alpha param: distinguish sheets from lines', argstr='--alpha %f')
-    beta = traits.Float(desc='beta param: blobness', argstr='--beta %f')
-    C = traits.Float(desc='C param: noise leve', argstr='--C %f')
-    alphase = traits.Float(desc='alpha param in strain energy: brightness contrast ', argstr='--alphase %f')
-    nu = traits.Float(desc='nu param in stain energy: structure strenght ', argstr='--nu %f')
-    kappa = traits.Float(desc='kappa param in strain energy: sharpness of vesselness function ', argstr='--kappa %f')
-    betase = traits.Float(desc='beta param in strain energy: step edge supression', argstr='--betase %f')
-
-
-class ComputeFeatureStrengthOutputSpec(TraitedSpec):
-    outFileName = File(desc='Output Strenght map file name', exists=True)
-    outScaleFileName = File(desc='Output Optimal scale file name', exists=True)
-
-
-class ComputeFeatureStrength(SEMLikeCommandLine):
-    """title: ComputeFeatureStrength
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: Compute the feature strength for an image.\n        A feature can be a ridge line (vessel), valley line (airway), \n       a ridge surface (fissure) or a valley surface
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ComputeFeatureStrengthInputSpec
-    output_spec = ComputeFeatureStrengthOutputSpec
-    _cmd = " ComputeFeatureStrength "
-    _outputs_filenames = {'outFileName':'outFileName.nii','outScaleFileName':'outScaleFileName.nii'}
-
-
-class FitBSplineToDeformationFieldInputSpec(CommandLineInputSpec):
-    inputDeformation = File(desc='Input Deformation field file name', exists=True, argstr='--inputDeformation "%s"')
-    outputBSpline = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Bspline transfomration (.tfm)', argstr='--outputBSpline "%s"')
-    nnodes = traits.Int(desc='Number of nodes for the BSpline.', argstr='--nnodes %d')
-
-
-class FitBSplineToDeformationFieldOutputSpec(TraitedSpec):
-    outputBSpline = File(desc='Output Bspline transfomration (.tfm)', exists=True)
-
-
-class FitBSplineToDeformationField(SEMLikeCommandLine):
-    """title: FitBSplineToDeformationField
-
-category: Chest Imaging Platform.Toolkit.Registration
-
-description:  This module fits a Bspline transformation to a non-linear displacement field.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/registration-0
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = FitBSplineToDeformationFieldInputSpec
-    output_spec = FitBSplineToDeformationFieldOutputSpec
-    _cmd = " FitBSplineToDeformationField "
-    _outputs_filenames = {'outputBSpline':'outputBSpline.mat'}
-
-
-class GenerateParenchymaPhenotypesInputSpec(CommandLineInputSpec):
-    ic = File(desc='Input CT file name', exists=True, argstr='--ic "%s"')
-    ipl = File(desc='Input partial lung label map file name', exists=True, argstr='--ipl "%s"')
-    ill = File(desc='Input lung lobe label map file name', exists=True, argstr='--ill "%s"')
-    oh = traits.Either(traits.Bool, File(), hash_files=False, desc='Output histogram file name', argstr='--oh "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output phenotypes file name', argstr='--op "%s"')
-    min = traits.Int(desc=' Value at low end of histogram.', argstr='--min %d')
-    max = traits.Int(desc=' Value at high end of histogram.', argstr='--max %d')
-
-
-class GenerateParenchymaPhenotypesOutputSpec(TraitedSpec):
-    oh = File(desc='Output histogram file name', exists=True)
-    op = File(desc='Output phenotypes file name', exists=True)
-
-
-class GenerateParenchymaPhenotypes(SEMLikeCommandLine):
-    """title: GenerateParenchymaPhenotypes
-
-category: Chest Imaging Platform.Toolkit.Quantification
-
-description: This program is used to compute regional histograms and typical parenchyma phenotypes for emphysema assessment and other parenchymal abnormalities.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/quantification
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = GenerateParenchymaPhenotypesInputSpec
-    output_spec = GenerateParenchymaPhenotypesOutputSpec
-    _cmd = " GenerateParenchymaPhenotypes "
-    _outputs_filenames = {'op':'op','oh':'oh'}
-
-
-class RegisterLabelMapsInputSpec(CommandLineInputSpec):
-    flm = File(desc='fixed Labelmap File Name', exists=True, argstr='--flm "%s"')
-    mlm = File(desc='moving Labelmap FileName', exists=True, argstr='--mlm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Resampled label map file name', argstr='--olm "%s"')
-    otx = traits.Either(traits.Bool, File(), hash_files=False, desc='Output transform file name', argstr='--otx "%s"')
-    movingImageID = traits.Str(desc='Moving Image subject ID. If not specified, the subject ID will be automatically extracted from the file path', argstr='--movingImageID "%s"')
-    fixedImageID = traits.Str(desc='Fixed Image subject ID. If not specified, the subject ID will be automatically extracted from the file path', argstr='--fixedImageID "%s"')
-    registrationID = traits.Str(desc='unique Id for the registration process.', argstr='--registrationID "%s"')
-    down = traits.Float(desc='downsampleFactor', argstr='--down %f')
-    max = traits.Float(desc='maxStepLength', argstr='--max %f')
-    min = traits.Float(desc='minStepLength', argstr='--min %f')
-    numberOfIterations = traits.Int(desc='Number of iterations. ', argstr='--numberOfIterations %d')
-    translationScale = traits.Float(desc='translationScale', argstr='--translationScale %f')
-    dim = traits.Int(desc='Dimension of the image being resampled. Default: 3.', argstr='--dim %d')
-
-
-class RegisterLabelMapsOutputSpec(TraitedSpec):
-    olm = File(desc='Output Resampled label map file name', exists=True)
-    otx = File(desc='Output transform file name', exists=True)
-
-
-class RegisterLabelMaps(SEMLikeCommandLine):
-    """title: RegisterLabelMaps
-
-category: Chest Imaging Platform.Toolkit.Registration
-
-description: This program Registers an input label map to a target label map. It takes as input the 2 label maps and generates either a transform file or outputs the values of the transformation matrix and header information to a file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/registration
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = RegisterLabelMapsInputSpec
-    output_spec = RegisterLabelMapsOutputSpec
-    _cmd = " RegisterLabelMaps "
-    _outputs_filenames = {'otx':'otx.mat','olm':'olm.nii'}
-
-
-class QualityControlInputSpec(CommandLineInputSpec):
-    ict = File(desc='Input CT image file name. Only needs to be specified if you intend to create lung lobe QC images', exists=True, argstr='--ict "%s"')
-    ilm = File(desc='Input label map file name', exists=True, argstr='--ilm "%s"')
-    lung = traits.Either(traits.Bool, File(), hash_files=False, desc='Lung projection image output image file name', argstr='--lung "%s"')
-    airway = traits.Either(traits.Bool, File(), hash_files=False, desc='Airway projection output image file name', argstr='--airway "%s"')
-    leftlobe = InputMultiPath(traits.Str, desc='Left lung lobe images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name when using this flag.', sep=',', argstr='--leftlobe %s')
-    rightlobe = InputMultiPath(traits.Str, desc='Right lung lobe images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name when using this flag.', sep=',', argstr='--rightlobe %s')
-    leftct = InputMultiPath(traits.Str, desc='Left lung CT images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name. These are meant to correspond to the images specified with the -e flag so that overlay images and non overlay images can be compared', sep=',', argstr='--leftct %s')
-    rightct = InputMultiPath(traits.Str, desc='Right lung CT images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name. These are meant to correspond to the images specified with the -r flag so that overlay images and non overlay images can be compared', sep=',', argstr='--rightct %s')
-
-
-class QualityControlOutputSpec(TraitedSpec):
-    lung = File(desc='Lung projection image output image file name', exists=True)
-    airway = File(desc='Airway projection output image file name', exists=True)
-
-
-class QualityControl(SEMLikeCommandLine):
-    """title: QualityControl
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program can be used to produce quality control projection (2D) images for multiple forms of input label map images. Currently supported use cases include label map images designating lung labelings by thirds, whole lung labelings, airway labelings, and lung lobe labelings.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = QualityControlInputSpec
-    output_spec = QualityControlOutputSpec
-    _cmd = " QualityControl "
-    _outputs_filenames = {'lung':'lung.nii','airway':'airway.nii'}
-
-
-class ExtractFissureBoundaryFromLobeMapInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input CT file name', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output CT file name', argstr='--olm "%s"')
-
-
-class ExtractFissureBoundaryFromLobeMapOutputSpec(TraitedSpec):
-    olm = File(desc='Output CT file name', exists=True)
-
-
-class ExtractFissureBoundaryFromLobeMap(SEMLikeCommandLine):
-    """title: Extract Fissures from Lobes
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: Label fissures from a lobe segmentantion following the CIP Chest conventions. The output labelmap contains the input labelmap with the fissure information encoded as a chest type.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ExtractFissureBoundaryFromLobeMapInputSpec
-    output_spec = ExtractFissureBoundaryFromLobeMapOutputSpec
-    _cmd = " ExtractFissureBoundaryFromLobeMap "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class RescaleLabelMapInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Label map file name to resample', exists=True, argstr='--in "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Rescaled label map (output) file name', argstr='--out "%s"')
-    up = traits.Int(desc='Up-scale factor', argstr='--up %d')
-    down = traits.Int(desc='Down-scale factor', argstr='--down %d')
-    dim = traits.Int(desc='Dimension of the image being rescaled. Default: 3.', argstr='--dim %d')
-
-
-class RescaleLabelMapOutputSpec(TraitedSpec):
-    out = File(desc='Rescaled label map (output) file name', exists=True)
-
-
-class RescaleLabelMap(SEMLikeCommandLine):
-    """title: RescaleLabelMap
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program rescales (either upsamples or downsamples) a label map by a specified amount
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n  Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n  and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = RescaleLabelMapInputSpec
-    output_spec = RescaleLabelMapOutputSpec
-    _cmd = " RescaleLabelMap "
-    _outputs_filenames = {'out':'out.nii'}
-
-
-class RegionTypeLocationsToROIVolumeInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input region and type points file name (csv).', exists=True, argstr='--ip "%s"')
-    ii = File(desc='Input region and type indices file name (csv).', exists=True, argstr='--ii "%s"')
-    ict = File(desc='Input CT image used to define output image size, spacing, and origin.', exists=True, argstr='--ict "%s"')
-    ov = traits.Either(traits.Bool, File(), hash_files=False, desc='Output volume with regions of interest.', argstr='--ov "%s"')
-    seg = traits.Bool(desc='By default the output volume will be a label map. Use this flag to indicate \nthat it should be a segmentation instead.', argstr='--seg ')
-    xr = traits.Int(desc='ROI radius in x-direction.', argstr='--xr %d')
-    yr = traits.Int(desc='ROI radius in y-direction.', argstr='--yr %d')
-    zr = traits.Int(desc='ROI radius in z-direction.', argstr='--zr %d')
-
-
-class RegionTypeLocationsToROIVolumeOutputSpec(TraitedSpec):
-    ov = File(desc='Output volume with regions of interest.', exists=True)
-
-
-class RegionTypeLocationsToROIVolume(SEMLikeCommandLine):
-    """title: RegionTypeLocationsToROIVolume
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program reads a chest-region chest-type locations file (and a reference \nCT image) and produces an ROI volume, either a segmentation or a label map. This output volume will \ncontain regions of interest centered at the points in the region and type locations covering an extent \n(ROI) with dimensions speficied by the user. If the output volume is desired to be a label map, then the \nROIs will have values corresponding to the chest-region chest-type values. If the output is desired to \nbe a segmentation, the ROIs will be assigned unique numbers at random.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
 
 license: Slicer
 
@@ -624,760 +44,25 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
 
 """
 
-    input_spec = RegionTypeLocationsToROIVolumeInputSpec
-    output_spec = RegionTypeLocationsToROIVolumeOutputSpec
-    _cmd = " RegionTypeLocationsToROIVolume "
-    _outputs_filenames = {'ov':'ov.nii'}
-
-
-class FilterFissureParticleDataInputSpec(CommandLineInputSpec):
-    ifp = File(desc='Input particles file name', exists=True, argstr='--ifp "%s"')
-    ofp = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--ofp "%s"')
-    dist = traits.Float(desc='Maximum inter-particle distance. Two particles must be at least this close \ntogether to be considered for connectivity ', argstr='--dist %f')
-    angle = traits.Float(desc='Particle angle threshold (degrees). The vector connecting \ntwo particles is compared to their respective orientation vectors (indicating the approximate normal \nvector to the local sheet they potentially lie on). If the angle between either of these vectors and \nthe connecting vector is less than this threshold, the particles are considered to be disconnected', argstr='--angle %f')
-    size = traits.Int(desc='Component size cardinality threshold. Only components with this many particles or more \nwill be retained in the output', argstr='--size %d')
-    maxSize = traits.Int(desc='Maximum component size. No component will be larger than the specified size', argstr='--maxSize %d')
-
-
-class FilterFissureParticleDataOutputSpec(TraitedSpec):
-    ofp = File(desc='Output particles file name', exists=True)
-
-
-class FilterFissureParticleData(SEMLikeCommandLine):
-    """title: FilterFissureParticleData
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program reads fissure particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother and sufficiently define a local sheet (i.e. they are sufficiently orthogonal to the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = FilterFissureParticleDataInputSpec
-    output_spec = FilterFissureParticleDataOutputSpec
-    _cmd = " FilterFissureParticleData "
-    _outputs_filenames = {'ofp':'ofp.vtk'}
-
-
-class GenerateModelInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Input mask file name', exists=True, argstr='--in "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output model file name', argstr='--out "%s"')
-    smooth = traits.Int(desc='Number of smoothing iterations.', argstr='--smooth %d')
-    label = traits.Int(desc='Foreground label in the label map to be used for generating the model.', argstr='--label %d')
-    reduc = traits.Float(desc='Target reduction fraction for decimation', argstr='--reduc %f')
-
-
-class GenerateModelOutputSpec(TraitedSpec):
-    out = File(desc='Output model file name', exists=True)
-
-
-class GenerateModel(SEMLikeCommandLine):
-    """title: GenerateModel
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program generates a 3D model given an input label map mask using the discrete marching cubes algorithm.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = GenerateModelInputSpec
-    output_spec = GenerateModelOutputSpec
-    _cmd = " GenerateModel "
-    _outputs_filenames = {'out':'out.vtk'}
-
-
-class ExtractChestLabelMapInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map file name', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name', argstr='--olm "%s"')
-    regions = InputMultiPath(traits.Str, desc='Specify a chest region/regions name you want to extract (ex: LeftUpperLobe)', sep=',', argstr='--regions %s')
-    types = InputMultiPath(traits.Str, desc='Specify a chest type/types name you want to extract (ex: Airway)', sep=',', argstr='--types %s')
-    regionPair = InputMultiPath(traits.Str, desc='Specify a region name in a region-type pair you want to extract', sep=',', argstr='--regionPair %s')
-    typePair = InputMultiPath(traits.Str, desc='Specify a type name in a region-type pair you want to extract', sep=',', argstr='--typePair %s')
-
-
-class ExtractChestLabelMapOutputSpec(TraitedSpec):
-    olm = File(desc='Output label map file name', exists=True)
-
-
-class ExtractChestLabelMap(SEMLikeCommandLine):
-    """title: ExtractChestLabelMap
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program takes in a lung label map and producs a lung \nlabel map; it assumes the labeling conventions coded in cipConventions.h. \nThe user specifies the regions and types he/she is \ninterested in.  All other regions/types are set to UndefinedType \nand UndefinedRegion.  Given that regions are hierarchical, a region \nthat is higher in the hierarchy will be preferred to one that is \nlower.  E.g., if the user specifies both WholeLung and \nLeftSuperiorLobe, the region in the LeftSuperiorLobe will be defined as \nsuch, and WholeLung will be used elsewhere. Precedence will be as \nfollows: types, regions, region-type pairs. In \nother words, if the user requests both LeftLung and Airway (not as a \npair), then an Airway voxel in the LeftLung will be mapped to LeftLung \nin the output. If the user additionally requests the Airway, LeftLung \npair, then the entire voxel will be preserved.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-
-"""
-
-    input_spec = ExtractChestLabelMapInputSpec
-    output_spec = ExtractChestLabelMapOutputSpec
-    _cmd = " ExtractChestLabelMap "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class UpdateParticlesDataInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input particles file name (VTK polydata file)].', exists=True, argstr='--ip "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name (VTK polydata file).', argstr='--op "%s"')
-    scale = traits.Float(desc='Scale value to assign to the scale array for every particle. Should only be used if existing scale \narray values are incorrect (e.g. 0). A value less than or equal to 0 will be ignored. ', argstr='--scale %f')
-
-
-class UpdateParticlesDataOutputSpec(TraitedSpec):
-    op = File(desc='Output particles file name (VTK polydata file).', exists=True)
-
-
-class UpdateParticlesData(SEMLikeCommandLine):
-    """title: UpdateParticlesData
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program can be applied to particles data sets created by older versions of the CIP in order to make them compliant with the current CIP version.
-
-version: 0.0.1
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = UpdateParticlesDataInputSpec
-    output_spec = UpdateParticlesDataOutputSpec
-    _cmd = " UpdateParticlesData "
-    _outputs_filenames = {'op':'op.vtk'}
-
-
-class EvaluateLungLobeSegmentationResultsInputSpec(CommandLineInputSpec):
-    gtLabelMap = File(desc='Ground truth lung lobe label map used to compute Dice scores. Specifying has no effect if the automatic lung lobe         label map is not also specified (with the --autoLabelMap flag)\"; std::string autoLabelMapFileNameDesc = \"Automatic lung lobe label map used to compute Dice scores. Specifying has no effect if the ground truth lobe label map is not also specified (with the --gtLabelMap flag)', exists=True, argstr='--gtLabelMap "%s"')
-    autoLabelMap = File(desc='NA', exists=True, argstr='--autoLabelMap "%s"')
-    regionAndTypePointsFileName = File(desc='Region and type points file name. If specified, the ground truth lobe boundary surfaces will be computed with respect to the fissure points indicated in this file. Point-wise surface descrepancies between the ground truth surface and the automaticly segmented lobe surfaces will be computed with the points specified in this file. Additionally, full surface discrepancy measures will also be computed.', exists=True, argstr='--regionAndTypePointsFileName "%s"')
-    lo = File(desc='NA', exists=True, argstr='--lo "%s"')
-    ro = File(desc='NA', exists=True, argstr='--ro "%s"')
-    rh = File(desc='NA', exists=True, argstr='--rh "%s"')
-    loGT = File(desc='NA', exists=True, argstr='--loGT "%s"')
-    roGT = File(desc='NA', exists=True, argstr='--roGT "%s"')
-    rhGT = File(desc='NA', exists=True, argstr='--rhGT "%s"')
-
-
-class EvaluateLungLobeSegmentationResultsOutputSpec(TraitedSpec):
-    pass
-
-
-class EvaluateLungLobeSegmentationResults(SEMLikeCommandLine):
-    """title: EvaluateLungLobeSegmentationResults
-
-category: Chest Imaging Platform.Toolkit.Quantification
-
-description: This program calculates a similarity measure between 2 CT images in a region specified by a label map. It takes as input the 2 CT images and their corresponding label maps, and a transformation file, and appends the values of the similarity metric to an existing xml file if one is provided.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/quantification
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = EvaluateLungLobeSegmentationResultsInputSpec
-    output_spec = EvaluateLungLobeSegmentationResultsOutputSpec
-    _cmd = " EvaluateLungLobeSegmentationResults "
-    _outputs_filenames = {}
-
-
-class GenerateLobeSurfaceModelsInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map to serve as starting point for lung lobe \nsegmentation .The level of lung segmentation ''grunularity'' should be at the left lung right lung split \nlevel. In other words, a mask divided into thirds (left and right) will work fine, as will one for which \nonly the left and right lung are labeled', exists=True, argstr='--ilm "%s"')
-    irlm = File(desc='Reference image label map corresponding to the reference points. \nThis is the image to which all other image data in the training set is registered to.', exists=True, argstr='--irlm "%s"')
-    dir = traits.Str(desc='Directory containing resources needed to build the shape model. \nThis directory is expected to contain a collection of file pairs: a transform file and a \nregion and type points file. Each pair corresponds to a single case. The transform file \nindicates how to transform the case so that it aligns with a reference case and is expected \nto have the extension ''_TO_10002K_INSP_STD_BWH_COPD_transform.txt''. The region and type \npoints file contains physical coordinates along the right horizontal, right oblique, and left oblique \nlobe boundaries. It is expected to have the extension ''_regionAndTypePoints.csv''. For a given pair \nthe prefix is expected to be the same.', argstr='--dir "%s"')
-    orsm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output right oblique and right horizontal shape model file name. The first \nhalf of the entries in the saved fill will correspond to the right oblique boundary surface. \nThe second half of the entries will correspond to the right horizontal boundary surface.', argstr='--orsm "%s"')
-    olsm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output left lung shape model file name. This file will contain the shape model \ndescribing the boundary between the left upper and left lower lobes.', argstr='--olsm "%s"')
-    ot = traits.Str(desc='Output reference image to input label map transform file name.', argstr='--ot "%s"')
-    max = traits.Float(desc='Maximum step length for registration', argstr='--max %f')
-    min = traits.Float(desc='Minimum step length for registration', argstr='--min %f')
-    transScale = traits.Float(desc='Translation scale for affine registration', argstr='--transScale %f')
-    down = traits.Float(desc='Downsample factor to apply before registration,       ', argstr='--down %f')
-    numIters = traits.Int(desc='Number of iterations', argstr='--numIters %d')
-
-
-class GenerateLobeSurfaceModelsOutputSpec(TraitedSpec):
-    orsm = File(desc='Output right oblique and right horizontal shape model file name. The first \nhalf of the entries in the saved fill will correspond to the right oblique boundary surface. \nThe second half of the entries will correspond to the right horizontal boundary surface.', exists=True)
-    olsm = File(desc='Output left lung shape model file name. This file will contain the shape model \ndescribing the boundary between the left upper and left lower lobes.', exists=True)
-
-
-class GenerateLobeSurfaceModels(SEMLikeCommandLine):
-    """title: GenerateLobeSurfaceModels
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program is used to generate fissure shape models based \non a training set. The basic approach is as follows: a reference image \nis read and then registered to the label map for which the user \nwants to produce fissure models. Additionally, a set of training \ndata is read in. These data sets consist of fissure indices and a \ntransform file that indicates the mapping between the training data \nlabel map and the reference label map. Once the reference image is \nregistered to the input image, the resulting transform in \nconjunction with the training data transform is used to map the \ntraining fissure points to the input image's coordinate frame. This \nis done repeatedly for all the training data sets. Once all the \nfissure points are in the coordinate frame of the input image, PCA \nis performed to get the mean and modes of the fissure points. This \ndata is then printed to file. \n\nThe output file format is as follows: the first line contains the \norigin of the input image. The second line contains the spacing of \nthe input image. The third line indicates the number of modes, \nN. The fourth line is the mean vector. The entries are for the \ncontinuous index z-values of the control points. The next N lines \ncontain the mode variances and a weight value. Upon generation of \nthe shape model file, the weight value will be 0. Later in the lobe \nsegmentation process, this value can be overwritten with a weight \nhas been found by fitting to particles data. The next N lines are \nthe modes themselves -- again, the modes represent the variation of \nthe control points in the z-direction (the range of our TPS \nfunction). The length of each mode (and mean) vector is m, where m \nindicates the number of control points. Finally, the next m lines \nindicate the control point indices (the domain locations). Note \nthat the z-value for these entries is 0. This is to emphasize that \nthey are in the domain -- the x-y plane. Two shape model files can \nbe saved: one for the left lung and one for the right lung. In the \nright lung PCA is performed over the right oblique and right horizontal \nsurfaces taken together. In the corresponding saved file, the first \nhalf of the points represent the right oblique surface, and the \nsecond half of the points represent the right horizontal surface. \nNote that the right oblique and right horizontal surfaces share the \nsame points in the domain.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateLobeSurfaceModelsInputSpec
-    output_spec = GenerateLobeSurfaceModelsOutputSpec
-    _cmd = " GenerateLobeSurfaceModels "
-    _outputs_filenames = {'olsm':'olsm.csv','orsm':'orsm.csv'}
-
-
-class GetTransformationKappaInputSpec(CommandLineInputSpec):
-    fct = File(desc='fixed CT File Name', exists=True, argstr='--fct "%s"')
-    mct = File(desc='moving CT FileName', exists=True, argstr='--mct "%s"')
-    itx = InputMultiPath(traits.Str, desc='Input transform file name(s). The last transform entered will be applied first', sep=',', argstr='--itx %s')
-    flm = File(desc='fixed Image File Name', exists=True, argstr='--flm "%s"')
-    mlm = File(desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True, argstr='--mlm "%s"')
-    oxml = traits.Either(traits.Bool, File(), hash_files=False, desc='The name of the output xml file. If not specified, no xml file will be output. ', argstr='--oxml "%s"')
-    movingImageID = traits.Str(desc='Moving Image subject ID. If not specified, the subject ID will be null.', argstr='--movingImageID "%s"')
-    fixedImageID = traits.Str(desc='Fixed Image subject ID. If not specified, the subject ID will be null.', argstr='--fixedImageID "%s"')
-    invertTransformations = InputMultiPath(traits.Int, desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',', argstr='--invertTransformations %s')
-    dimension = traits.Int(desc='Dimension of the image being resampled. Default: 3.', argstr='--dimension %d')
-
-
-class GetTransformationKappaOutputSpec(TraitedSpec):
-    oxml = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
-
-
-class GetTransformationKappa(SEMLikeCommandLine):
-    """title: GetTransformationKappa
-
-category: Chest Imaging Platform.Toolkit.Quantification
-
-description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/quantification
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GetTransformationKappaInputSpec
-    output_spec = GetTransformationKappaOutputSpec
-    _cmd = " GetTransformationKappa "
-    _outputs_filenames = {'oxml':'oxml.xml'}
-
-
-class SplitLeftLungRightLungInputSpec(CommandLineInputSpec):
-    ct = File(desc='\"Input CT file name', exists=True, argstr='--ct "%s"')
-    lm = File(desc='\"Input label map file name', exists=True, argstr='--lm "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='\"Output label map file name', argstr='--out "%s"')
-    timeConst = traits.Float(desc='Exponential time constant ', argstr='--timeConst %f')
-    coefficient = traits.Float(desc='Exponential coefficient.', argstr='--coefficient %f')
-    rad = traits.Int(desc='The radius to use when splitting. The larger the radius, the larger the \n	cleaved split through the label map.', argstr='--rad %d')
-
-
-class SplitLeftLungRightLungOutputSpec(TraitedSpec):
-    out = File(desc='\"Output label map file name', exists=True)
-
-
-class SplitLeftLungRightLung(SEMLikeCommandLine):
-    """title: GenerateStatisticsForAirwayGenerationLabeling
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program reads a label map and splits the left and\n        right lungs so that they are uniquely labeled. If the input is\n        already split, the output will be identical to the input.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = SplitLeftLungRightLungInputSpec
-    output_spec = SplitLeftLungRightLungOutputSpec
-    _cmd = " SplitLeftLungRightLung "
-    _outputs_filenames = {'out':'out.nii'}
-
-
-class ComputeDistanceMapInputSpec(CommandLineInputSpec):
-    labelMap = File(desc='Input label map file name', exists=True, argstr='--labelMap "%s"')
-    distanceMap = traits.Either(traits.Bool, File(), hash_files=False, desc='Output distance map file name', argstr='--distanceMap "%s"')
-    method = traits.Enum("Maurer", "Danielsson", desc='Method. Either Maurer or Danielsson', argstr='--method "%s"')
-    downsample = traits.Int(desc='Downsample factor. The input label map will be \ndownsampled by the specified amount before the distance map is computed. The resulting \ndistance map will then be scaled up by the same amount before writing.', argstr='--downsample %d')
-    positive = traits.Bool(desc='Set this flag to indicate that the interior \nof the structure of interest should be assigned positive distance values.', argstr='--positive ')
-    squaredDistance = traits.Bool(desc='Set this flag to output the squared distance.', argstr='--squaredDistance ')
-
-
-class ComputeDistanceMapOutputSpec(TraitedSpec):
-    distanceMap = File(desc='Output distance map file name', exists=True)
-
-
-class ComputeDistanceMap(SEMLikeCommandLine):
-    """title: ComputeDistanceMap
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program computes a distance map from an \ninput binary map. A donwsampling can be applied prior to the distance map computation \nto improve performance. The resulting \ndistance map will by upsampled by the same amount before writing.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ComputeDistanceMapInputSpec
-    output_spec = ComputeDistanceMapOutputSpec
-    _cmd = " ComputeDistanceMap "
-    _outputs_filenames = {'distanceMap':'distanceMap.nii'}
-
-
-class FindPatchMatchInputSpec(CommandLineInputSpec):
-    ict = File(desc='Input CT file. The program will slide the patch over \nthis image and look for coordinates that correspond to exact overlap.', exists=True, argstr='--ict "%s"')
-    patch = File(desc='Input patch file. The program will slide this patch over \nthe image and look for coordinates that correspond to exact overlap.', exists=True, argstr='--patch "%s"')
-
-
-class FindPatchMatchOutputSpec(TraitedSpec):
-    pass
-
-
-class FindPatchMatch(SEMLikeCommandLine):
-    """title: FindPatchMatch
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: Perform an exhaustive search through an image and identify the \ncoordinates that correspond to an exact match with the input image. I, J, K Coordinates of exact \nmatch correspond to the position of the patch's origin and are written to the command line.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-   
-
-"""
-
-    input_spec = FindPatchMatchInputSpec
-    output_spec = FindPatchMatchOutputSpec
-    _cmd = " FindPatchMatch "
-    _outputs_filenames = {}
-
-
-class ReadVidaWriteCIPInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Input label map file name in Vida format', exists=True, argstr='--in "%s"')
-    ref = File(desc='Input label map for transferring proper origin and \n              spacing information to the converted labelmap', exists=True, argstr='--ref "%s"')
-    out = File(desc='Output label map file name in CIP format', exists=True, argstr='--out "%s"')
-    region = traits.Int(desc='The CIP chest region of the structure contained in the Vida label map', argstr='--region %d')
-    type = traits.Int(desc='The CIP chest type of the structure contained in the Vida label map', argstr='--type %d')
-
-
-class ReadVidaWriteCIPOutputSpec(TraitedSpec):
-    pass
-
-
-class ReadVidaWriteCIP(SEMLikeCommandLine):
-    """title: ReadVidaWriteCIP
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program converts VIDA labelmap information to CIP labelmap following the CIP chest conventions.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ReadVidaWriteCIPInputSpec
-    output_spec = ReadVidaWriteCIPOutputSpec
-    _cmd = " ReadVidaWriteCIP "
-    _outputs_filenames = {}
-
-
-class FilterConnectedComponentsInputSpec(CommandLineInputSpec):
-    inFileName = File(desc='Input label map which we want to filter.', exists=True, argstr='--inFileName "%s"')
-    outFileName = traits.Either(traits.Bool, File(), hash_files=False, desc='Output filtered label map file name.', argstr='--outFileName "%s"')
-    sizeThreshold = traits.Int(desc='Minimum number of voxels in the connected component. Connected componented with number of voxels below this value will be removed from the labelmap.', argstr='--sizeThreshold %d')
-    regionVecInclude = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--regionVecInclude %s')
-    typeVecInclude = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--typeVecInclude %s')
-    typePairVecInclude = InputMultiPath(traits.Int, desc='Specify a type in a region type pair you want to include in the filtering process. This flag should be used together with the -regionPair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--typePairVecInclude %s')
-    regionPairVecInclude = InputMultiPath(traits.Int, desc='Specify a region in a region type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--regionPairVecInclude %s')
-    regionVecExclude = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--regionVecExclude %s')
-    typeVecExclude = InputMultiPath(traits.Int, desc='Specify a region in a region-type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--typeVecExclude %s')
-    typePairVecExclude = InputMultiPath(traits.Int, desc='Specify a type in a region type pair you want to exclude in the filtering process. This flag should be used together with the -regionPair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--typePairVecExclude %s')
-    regionPairVecExclude = InputMultiPath(traits.Int, desc='Specify a region in a region type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',', argstr='--regionPairVecExclude %s')
-    ax = traits.Bool(desc='Set if the connected components will be evaluted on one axial slice at a time.  ', argstr='--ax ')
-    cor = traits.Bool(desc='Set if the connected components will be evaluted on one coronal slice at a time.  ', argstr='--cor ')
-    sag = traits.Bool(desc='Set if the connected components will be evaluted on one saggital slice at a time. ', argstr='--sag ')
-    vol = traits.Bool(desc='Set if the connected components will be evaluted on a volumetric basis.  ', argstr='--vol ')
-
-
-class FilterConnectedComponentsOutputSpec(TraitedSpec):
-    outFileName = File(desc='Output filtered label map file name.', exists=True)
-
-
-class FilterConnectedComponents(SEMLikeCommandLine):
-    """title: FilterConnectedComponents
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program filters out connected components that are smaller than a set size. It reads a labelmap and regions and types. For each region / type or pair in the inclusion set (or each pair not in the exclusion set) , it first finds all the connected components having the corresponding label value. It then proceeds to remove labels for all connected components having a voxel number that is less than a user input threshold.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = FilterConnectedComponentsInputSpec
-    output_spec = FilterConnectedComponentsOutputSpec
-    _cmd = " FilterConnectedComponents "
-    _outputs_filenames = {'outFileName':'outFileName.nii'}
-
-
-class ComputeStrainFromDeformationFieldInputSpec(CommandLineInputSpec):
-    inputDeformation = File(desc='Input Deformation field file name', exists=True, argstr='--inputDeformation "%s"')
-    outputL1 = traits.Either(traits.Bool, File(), hash_files=False, desc='Output first (smallest) strain tensor eigenvalue', argstr='--outputL1 "%s"')
-    outputL2 = traits.Either(traits.Bool, File(), hash_files=False, desc='Output second (middle) strain tensor eigenvalue', argstr='--outputL2 "%s"')
-    outputL3 = traits.Either(traits.Bool, File(), hash_files=False, desc='Output thrid (largest) strain tensor eigenvalue', argstr='--outputL3 "%s"')
-    straintype = traits.Enum("Lagrangian", "Almansi", "Infinitesimal", desc='Type of strain tensor (symmetric second order tensor)     \n            Lagrangian   - Green-Lagrangian definition that \n                           tracks a material point \n            Almansi      - Eulerian-Almansi definition that \n                           tracks a spatial point  \n            Infinitesimal- feature strength based on Krissian \n                            paper (only for line-like structures)', argstr='--straintype "%s"')
-    deformationTensor = traits.Bool(desc='Computes the deformation tensor instead of strain.', argstr='--deformationTensor ')
-
-
-class ComputeStrainFromDeformationFieldOutputSpec(TraitedSpec):
-    outputL1 = File(desc='Output first (smallest) strain tensor eigenvalue', exists=True)
-    outputL2 = File(desc='Output second (middle) strain tensor eigenvalue', exists=True)
-    outputL3 = File(desc='Output thrid (largest) strain tensor eigenvalue', exists=True)
-
-
-class ComputeStrainFromDeformationField(SEMLikeCommandLine):
-    """title: ComputeStrainFromDeformationField
-
-category: Chest Imaging Platform.Toolkit.Registration
-
-description:  This module computes a the strain tensor eigenvalues from a deformation field.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/registration-0
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ComputeStrainFromDeformationFieldInputSpec
-    output_spec = ComputeStrainFromDeformationFieldOutputSpec
-    _cmd = " ComputeStrainFromDeformationField "
-    _outputs_filenames = {'outputL3':'outputL3.nii','outputL2':'outputL2.nii','outputL1':'outputL1.nii'}
-
-
-class PerturbParticlesInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input particles file name.', exists=True, argstr='--ip "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name.', argstr='--op "%s"')
-    mag = traits.Float(desc='Random offsets are drawn from the uniform distribution. This parameter controls the magnitude of the translation by scaling the uniform distribution by the specified amount. ', argstr='--mag %f')
-    seed = traits.Int(desc='Seed for random offset initialization', argstr='--seed %d')
-
-
-class PerturbParticlesOutputSpec(TraitedSpec):
-    op = File(desc='Output particles file name.', exists=True)
-
-
-class PerturbParticles(SEMLikeCommandLine):
-    """title: PerturbParticles
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program can used to perturb a particles dataset. This kind of operation can be useful \nfor experimentation purposes. Currently, the program simply translates the particles dataset by a random offset in \nthe x, y, and z directions. The user can control the magnitude of the random offset that is used.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = PerturbParticlesInputSpec
-    output_spec = PerturbParticlesOutputSpec
-    _cmd = " PerturbParticles "
-    _outputs_filenames = {'op':'op.vtk'}
-
-
-class ConvertLabelMapValueToChestRegionChestTypeInputSpec(CommandLineInputSpec):
-    value = traits.Int(desc='The unsigned short label map value', argstr='--value %d')
-
-
-class ConvertLabelMapValueToChestRegionChestTypeOutputSpec(TraitedSpec):
-    pass
-
-
-class ConvertLabelMapValueToChestRegionChestType(SEMLikeCommandLine):
-    """title: ConvertLabelMapValueToChestRegionChestType
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This simple program takes an unsigned short label \n        map value that conforms to the labeling conventions laid out in \n        cipConventhions.h and writes to the command line the corresponding chest \n        region and chest type.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ConvertLabelMapValueToChestRegionChestTypeInputSpec
-    output_spec = ConvertLabelMapValueToChestRegionChestTypeOutputSpec
-    _cmd = " ConvertLabelMapValueToChestRegionChestType "
-    _outputs_filenames = {}
-
-
-class GenerateBinaryThinning3DInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Input binary mask', exists=True, argstr='--in "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output skeleton', argstr='--out "%s"')
-
-
-class GenerateBinaryThinning3DOutputSpec(TraitedSpec):
-    out = File(desc='Output skeleton', exists=True)
-
-
-class GenerateBinaryThinning3D(SEMLikeCommandLine):
-    """title: GenerateBinaryThinning3D
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program generates a skeleton from a binary mask
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = GenerateBinaryThinning3DInputSpec
-    output_spec = GenerateBinaryThinning3DOutputSpec
-    _cmd = " GenerateBinaryThinning3D "
-    _outputs_filenames = {'out':'out.nii'}
-
-
-class TransferFieldDataToFromPointDataInputSpec(CommandLineInputSpec):
-    input = File(desc='Input VTK polydata file name].', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output VTK polydata file name].', argstr='--output "%s"')
-    mf = traits.Bool(desc='Use this flag to maintain the field data. Setting it to false will eliminate the field data from the output. Only relevant if requesting to transfer field data to point data.', argstr='--mf ')
-    mp = traits.Bool(desc='Use this flag to maintain the point data. Only relevant if requesting to transfer point data to field data.', argstr='--mp ')
-    fp = traits.Bool(desc='Use this flag to transfer field data to point data.', argstr='--fp ')
-    pf = traits.Bool(desc='Use this flag to transfer point data to field data.', argstr='--pf ')
-    binary = traits.Bool(desc='Set to true to save data to binary.', argstr='--binary ')
-
-
-class TransferFieldDataToFromPointDataOutputSpec(TraitedSpec):
-    output = File(desc='Output VTK polydata file name].', exists=True)
-
-
-class TransferFieldDataToFromPointData(SEMLikeCommandLine):
-    """title: TransferFieldDataToFromPointData
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program can be used to transfer the contents of a VTK polydata's field data to point data and vice-versa. Generally, field data applies to a dataset as a whole and need not have a one-to-one correspondence with the points. However, this may be the case in some instances (esp. with the particles datasets). In those cases it may be helpful to have the data contained in field data arrays also stored in point data arrays (e.g. for rendering purposes). Field data will only be transferred provided that the number of tuples in the field data array is the same as the number of points.
-
-version: 0.0.1
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = TransferFieldDataToFromPointDataInputSpec
-    output_spec = TransferFieldDataToFromPointDataOutputSpec
-    _cmd = " TransferFieldDataToFromPointData "
-    _outputs_filenames = {'output':'output.vtk'}
-
-
-class LabelMapFromRegionAndTypePointsInputSpec(CommandLineInputSpec):
-    i = File(desc='Input CT file. Either an input CT file or an input label map must be\n      specified in order to acquire the size, spacing, and origin information needed to create', exists=True, argstr='--i "%s"')
-    l = File(desc='Label map file name. Either an input CT file or an input label map must be\n      specified in order to acquire the size, spacing, and origin information needed to create.', exists=True, argstr='--l "%s"')
-    r = traits.Str(desc='Region and type points file from which to create the label map.', argstr='--r "%s"')
-    o = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name.', argstr='--o "%s"')
-
-
-class LabelMapFromRegionAndTypePointsOutputSpec(TraitedSpec):
-    o = File(desc='Output label map file name.', exists=True)
-
-
-class LabelMapFromRegionAndTypePoints(SEMLikeCommandLine):
-    """title: LabelMapFromRegionAndTypePoints
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: Reads a region and types points file and creates a label map of the labels\n  at the specified coordinates using the CIP labeling conventions.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = LabelMapFromRegionAndTypePointsInputSpec
-    output_spec = LabelMapFromRegionAndTypePointsOutputSpec
-    _cmd = " LabelMapFromRegionAndTypePoints "
-    _outputs_filenames = {'o':'o.nii'}
-
-
-class ExecuteSystemCommandInputSpec(CommandLineInputSpec):
-    command = traits.Str(desc='System command to execute', argstr='--command "%s"')
-    output = traits.Int(desc='Result of the command (int)', argstr='--output %d')
-
-
-class ExecuteSystemCommandOutputSpec(TraitedSpec):
-    pass
-
-
-class ExecuteSystemCommand(SEMLikeCommandLine):
-    """title: ExecuteSystemCommand
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program just executes a system command. The purpose is to run backgraound operations from Python modules or another sources
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ExecuteSystemCommandInputSpec
-    output_spec = ExecuteSystemCommandOutputSpec
-    _cmd = " ExecuteSystemCommand "
-    _outputs_filenames = {}
+    input_spec = ClassifyFissureParticlesInputSpec
+    output_spec = ClassifyFissureParticlesOutputSpec
+    _cmd = " ClassifyFissureParticles "
+    _outputs_filenames = {'olo':'olo.vtk','oro':'oro.vtk','orh':'orh.vtk'}
 
 
 class ComputeAirwayWallFromImagesInputSpec(CommandLineInputSpec):
-    input = File(desc='Input airway image file name', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output csv file name', argstr='--output "%s"')
-    method = traits.Enum("FWHM", "ZC", "PC", desc='Method used for the wall computation. \n             FWHM   - Full Width at a Half Maximum \n             ZC - Zero Crossing of the second order derivative \n             PC - Phase Congruency Phase congruency is the recommended one.', argstr='--method "%s"')
-    numberOfRays = traits.Int(desc='Number of rays to cast from the airway lumen center to compute the airway wall', argstr='--numberOfRays %d')
-    wth = traits.Int(desc='Wall constrast threshold at the candidate edge point to qualify (positive value).', argstr='--wth %d')
-    gth = traits.Float(desc='Gradient threshold at the candidate edge point to qualify.', argstr='--gth %f')
-    pcth = traits.Float(desc='Phase congruency value threshold at the candidate edge point to qualify.', argstr='--pcth %f')
-    stdFactor = traits.Float(desc='Factor of the std that will be allowed. This factor can be used to reject wall detections that are outlier. Reducing the factor will less variance arond the mean value.', argstr='--stdFactor %f')
-    largeAirways = traits.Bool(desc='Adjust parameters to measure large airways (main bronchi and trachea).', argstr='--largeAirways ')
-    save = traits.Bool(desc='Save airway images (one per particle) for quality control purposes.', argstr='--save ')
-    saveDir = traits.Either(traits.Bool, Directory(), hash_files=False, desc='Directory to save airway images', argstr='--saveDir "%s"')
-    airwayPrefix = traits.Str(desc='Prefix for airway image file.', argstr='--airwayPrefix "%s"')
+    input = File(argstr='--input "%s"', desc='Input airway image file name', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output csv file name', hash_files=False)
+    method = traits.Enum("FWHM", "ZC", "PC", argstr='-m "%s"', desc='Method used for the wall computation. \n             FWHM   - Full Width at a Half Maximum \n             ZC - Zero Crossing of the second order derivative \n             PC - Phase Congruency Phase congruency is the recommended one.')
+    numberOfRays = traits.Int(argstr='--numberOfRays %d', desc='Number of rays to cast from the airway lumen center to compute the airway wall')
+    wth = traits.Int(argstr='--wth %d', desc='Wall constrast threshold at the candidate edge point to qualify (positive value).')
+    gth = traits.Float(argstr='--gth %f', desc='Gradient threshold at the candidate edge point to qualify.')
+    pcth = traits.Float(argstr='--pcth %f', desc='Phase congruency value threshold at the candidate edge point to qualify.')
+    stdFactor = traits.Float(argstr='--stdFactor %f', desc='Factor of the std that will be allowed. This factor can be used to reject wall detections that are outlier. Reducing the factor will less variance arond the mean value.')
+    largeAirways = traits.Bool(argstr='--largeAirways ', desc='Adjust parameters to measure large airways (main bronchi and trachea).')
+    save = traits.Bool(argstr='--save ', desc='Save airway images (one per particle) for quality control purposes.')
+    saveDir = traits.Either(traits.Bool, Directory(), argstr='--saveDir "%s"', desc='Directory to save airway images', hash_files=False)
+    airwayPrefix = traits.Str(argstr='--airwayPrefix "%s"', desc='Prefix for airway image file.')
 
 
 class ComputeAirwayWallFromImagesOutputSpec(TraitedSpec):
@@ -1411,101 +96,36 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {'output':'output','saveDir':'saveDir'}
 
 
-class ReadParticlesWriteConnectedParticlesInputSpec(CommandLineInputSpec):
-    vessel = File(desc='Vessel particles file name', exists=True, argstr='--vessel "%s"')
-    airway = File(desc='Airway particles file name', exists=True, argstr='--airway "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--out "%s"')
-    vis = traits.Bool(desc='Visualize the connected polydata', argstr='--vis ')
-    distThresh = traits.Float(desc='Particle distance threshold. If two particles are \n      farther apart than this threshold, they will not considered connected. Otherwise, a graph edge \n      will be formed between the particles where the edge weight is a function of the distance \n      between the particles. The weighted graph is then fed to a minimum spanning tree algorithm, the \n      output of which is used to establish directionality throught the particles for HMM analysis', argstr='--distThresh %f')
+class ComputeAirwayWallFromParticlesInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input particles file name', exists=True)
+    ict = File(argstr='--ict "%s"', desc='Input CT image', exists=True)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output particles file name', hash_files=False)
+    method = traits.Enum("FWHM", "ZC", "PC", argstr='-m "%s"', desc='Method used for the wall computation. \n             FWHM   - Full Width at a Half Maximum \n             ZC - Zero Crossing of the second order derivative \n             PC - Phase Congruency Phase congruency is the recommended one.')
+    numberOfRays = traits.Int(argstr='--numberOfRays %d', desc='Number of rays to cast from the airway lumen center to compute the airway wall')
+    wth = traits.Int(argstr='--wth %d', desc='Wall constrast threshold at the candidate edge point to qualify (positive value).')
+    gth = traits.Float(argstr='--gth %f', desc='Gradient threshold at the candidate edge point to qualify.')
+    pcth = traits.Float(argstr='--pcth %f', desc='Phase congruency value threshold at the candidate edge point to qualify.')
+    stdFactor = traits.Float(argstr='--stdFactor %f', desc='Factor of the std that will be allowed. This factor can be used to reject wall detections that are outlier. Reducing the factor will less variance arond the mean value.')
+    inPlane = traits.Bool(argstr='--inPlane ', desc='Compute airway wall in-plane ignoring airway longitudinal axis.')
+    centroidCentering = traits.Bool(argstr='--centroidCentering ', desc='Center airway point based on lumen centroid.')
+    fineCentering = traits.Bool(argstr='--fineCentering ', desc='Center airway point at lumen intensity minimum.')
+    largeAirways = traits.Bool(argstr='--largeAirways ', desc='Adjust parameters to measure large airways (main bronchi and trachea).')
+    save = traits.Bool(argstr='--save ', desc='Save airway images (one per particle) for quality control purposes.')
+    saveDir = traits.Either(traits.Bool, Directory(), argstr='--saveDir "%s"', desc='Directory to save airway images', hash_files=False)
+    airwayPrefix = traits.Str(argstr='--airwayPrefix "%s"', desc='Prefix for airway image file.')
 
 
-class ReadParticlesWriteConnectedParticlesOutputSpec(TraitedSpec):
-    out = File(desc='Output particles file name', exists=True)
+class ComputeAirwayWallFromParticlesOutputSpec(TraitedSpec):
+    op = File(desc='Output particles file name', exists=True)
+    saveDir = Directory(desc='Directory to save airway images', exists=True)
 
 
-class ReadParticlesWriteConnectedParticles(SEMLikeCommandLine):
-    """title: ReadParticlesWriteConnectedParticles
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program reads either an airway particles dataset or a \n  vessel particles dataset and uses Kruskall's min-spanning tree algorithm to define a \n  topology on the particles points. The output polydata is equivalent to the input polydata \n  but with polylines defined indicating the edges between particle points found by the min \n  spanning tree algorithm. The connected dataset is written to \n  file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ReadParticlesWriteConnectedParticlesInputSpec
-    output_spec = ReadParticlesWriteConnectedParticlesOutputSpec
-    _cmd = " ReadParticlesWriteConnectedParticles "
-    _outputs_filenames = {'out':'out.vtk'}
-
-
-class ReadWriteRegionAndTypePointsInputSpec(CommandLineInputSpec):
-    input = File(desc='Input region and type points file name (either csv or vtk).', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output region and type points file name (either csv or vtk).', argstr='--output "%s"')
-
-
-class ReadWriteRegionAndTypePointsOutputSpec(TraitedSpec):
-    output = File(desc='Output region and type points file name (either csv or vtk).', exists=True)
-
-
-class ReadWriteRegionAndTypePoints(SEMLikeCommandLine):
-    """title: ReadWriteRegionAndTypePoints
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program converts region and type points between csv and vtk file formats.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ReadWriteRegionAndTypePointsInputSpec
-    output_spec = ReadWriteRegionAndTypePointsOutputSpec
-    _cmd = " ReadWriteRegionAndTypePoints "
-    _outputs_filenames = {'output':'output'}
-
-
-class FilterVesselParticleDataInputSpec(CommandLineInputSpec):
-    ivp = File(desc='Input particles file name', exists=True, argstr='--ivp "%s"')
-    ovp = File(desc='Output particles file name', exists=True, argstr='--ovp "%s"')
-    dist = traits.Float(desc='Maximum inter-particle distance. Two particles must be at least this close \ntogether to be considered for connectivity ', argstr='--dist %f')
-    angle = traits.Float(desc='Particle angle threshold used to test the connectivity between two particles (in degrees). \nThe vector connecting two particles is computed. The angle formed between the connecting vector and the particle Hessian \neigenvector pointing in the direction of the vessel axis is then considered. For both particles, this angle must be below \nthe specified threshold for the particles to be connected', argstr='--angle %f')
-    ratio = traits.Float(desc='Scale ratio threshold in the interval [0,1]. This value indicates the degree to which \ntwo particles can differ in scale and still be considered for connectivity. The higher the value, \nthe more permisse the filter is with respect to scale differences', argstr='--ratio %f')
-    size = traits.Int(desc='Component size cardinality threshold. Only components with this many particles or more \nwill be retained in the output', argstr='--size %d')
-    maxSize = traits.Int(desc='Maximum component size. No component will be larger than the specified size', argstr='--maxSize %d')
-    maxScale = traits.Float(desc='Max allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.', argstr='--maxScale %f')
-    minScale = traits.Float(desc='Min  allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.', argstr='--minScale %f')
-
-
-class FilterVesselParticleDataOutputSpec(TraitedSpec):
-    pass
-
-
-class FilterVesselParticleData(SEMLikeCommandLine):
-    """title: FilterVesselParticleData
+class ComputeAirwayWallFromParticles(SEMLikeCommandLine):
+    """title: GenerateModel
 
 category: Chest Imaging Platform.Toolkit.Particles
 
-description: This program reads vessels particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother, have scale that is sufficiently similar, and sufficiently \ndefine a local cylinder (i.e. they are sufficiently parallel with the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
+description: This program extract the airway wall and computes multiple airway wall metrics from a particle's VTK files using multiple approaches. The output is another particle's' VTK file.
 
 version: 0.0.1
 
@@ -1520,15 +140,15 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
 
 """
 
-    input_spec = FilterVesselParticleDataInputSpec
-    output_spec = FilterVesselParticleDataOutputSpec
-    _cmd = " FilterVesselParticleData "
-    _outputs_filenames = {}
+    input_spec = ComputeAirwayWallFromParticlesInputSpec
+    output_spec = ComputeAirwayWallFromParticlesOutputSpec
+    _cmd = " ComputeAirwayWallFromParticles "
+    _outputs_filenames = {'op':'op.vtk','saveDir':'saveDir'}
 
 
 class ComputeCrossSectionalAreaInputSpec(CommandLineInputSpec):
-    inputFile = File(desc='e', exists=True, argstr='--inputFile "%s"')
-    outputFile = traits.Str(desc='Output CSV file', argstr='--outputFile "%s"')
+    inputFile = File(argstr='--inputFile "%s"', desc='e', exists=True)
+    outputFile = traits.Str(argstr='--outputFile "%s"', desc='Output CSV file')
 
 
 class ComputeCrossSectionalAreaOutputSpec(TraitedSpec):
@@ -1560,300 +180,140 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
-class RemoveParticlesFromParticlesDataSetInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Input particles file name', exists=True, argstr='--in "%s"')
-    removeFileName = File(desc='Particle data set file name indicating which particles should be removed from \nthe input data set', exists=True, argstr='--removeFileName "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particle data set file name. The particles in the output will consist \nof the particles in the data set specified with the -i flag minus the particles in \nthe data set specified with the -r flag.', argstr='--out "%s"')
+class ComputeDistanceMapInputSpec(CommandLineInputSpec):
+    labelMap = File(argstr='--labelMap "%s"', desc='Input label map file name', exists=True)
+    distanceMap = traits.Either(traits.Bool, File(), argstr='--distanceMap "%s"', desc='Output distance map file name', hash_files=False)
+    method = traits.Enum("Maurer", "Danielsson", argstr='--method "%s"', desc='Method. Either Maurer or Danielsson')
+    downsample = traits.Int(argstr='--downsample %d', desc='Downsample factor. The input label map will be \ndownsampled by the specified amount before the distance map is computed. The resulting \ndistance map will then be scaled up by the same amount before writing.')
+    positive = traits.Bool(argstr='--positive ', desc='Set this flag to indicate that the interior \nof the structure of interest should be assigned positive distance values.')
+    squaredDistance = traits.Bool(argstr='--squaredDistance ', desc='Set this flag to output the squared distance.')
 
 
-class RemoveParticlesFromParticlesDataSetOutputSpec(TraitedSpec):
-    out = File(desc='Output particle data set file name. The particles in the output will consist \nof the particles in the data set specified with the -i flag minus the particles in \nthe data set specified with the -r flag.', exists=True)
+class ComputeDistanceMapOutputSpec(TraitedSpec):
+    distanceMap = File(desc='Output distance map file name', exists=True)
 
 
-class RemoveParticlesFromParticlesDataSet(SEMLikeCommandLine):
-    """title: RemoveParticlesFromParticlesDataSet
+class ComputeDistanceMap(SEMLikeCommandLine):
+    """title: ComputeDistanceMap
 
-category: Chest Imaging Platform.Toolkit.Particles
+category: Chest Imaging Platform.Toolkit.Processing
 
-description: This program accepts two inputs: a particles dataset and another particles dataset\nindicating which particles should be removed from the first dataset. The output of the set of particles \nin the first dataset but not in the second.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = RemoveParticlesFromParticlesDataSetInputSpec
-    output_spec = RemoveParticlesFromParticlesDataSetOutputSpec
-    _cmd = " RemoveParticlesFromParticlesDataSet "
-    _outputs_filenames = {'out':'out.vtk'}
-
-
-class ConvertDicomInputSpec(CommandLineInputSpec):
-    dir = traits.Str(desc='Input dicom directory', argstr='--dir "%s"')
-    oct = traits.Either(traits.Bool, File(), hash_files=False, desc='Output image file name', argstr='--oct "%s"')
-
-
-class ConvertDicomOutputSpec(TraitedSpec):
-    oct = File(desc='Output image file name', exists=True)
-
-
-class ConvertDicom(SEMLikeCommandLine):
-    """title: CovertDicom
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This simple program takes as an argument a directory \ncontaining DICOM images, and produces a single file as \noutput. Single files are preferred for our operations as \nthey compactly contain the CT data.
+description: This program computes a distance map from an \ninput binary map. A donwsampling can be applied prior to the distance map computation \nto improve performance. The resulting \ndistance map will by upsampled by the same amount before writing.
 
 version: 0.0.1
 
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-   
-
-"""
-
-    input_spec = ConvertDicomInputSpec
-    output_spec = ConvertDicomOutputSpec
-    _cmd = " ConvertDicom "
-    _outputs_filenames = {'oct':'oct.nii'}
-
-
-class FitLobeSurfaceModelsToParticleDataInputSpec(CommandLineInputSpec):
-    ilfp = File(desc='Left lung fissure particles file name', exists=True, argstr='--ilfp "%s"')
-    ilvp = File(desc='Left lung vessel particles file name', exists=True, argstr='--ilvp "%s"')
-    ilap = File(desc='Left lung airway particles file name', exists=True, argstr='--ilap "%s"')
-    irfp = File(desc='Right lung fissure particles file name', exists=True, argstr='--irfp "%s"')
-    irvp = File(desc='Right lung vessel particles file name', exists=True, argstr='--irvp "%s"')
-    irap = File(desc='Right lung airway particles file name', exists=True, argstr='--irap "%s"')
-    ilsm = File(desc='Input left lobes surface model file name', exists=True, argstr='--ilsm "%s"')
-    irsm = File(desc='Input right lobes surface model file name', exists=True, argstr='--irsm "%s"')
-    olsm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output left lobes surface model file name', argstr='--olsm "%s"')
-    orsm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output right lobes surface model file name', argstr='--orsm "%s"')
-    var = traits.Float(desc='Shape variance threshold. This indicates how much of \n      the variance you want accounted for during the shape model fitting process', argstr='--var %f')
-    fd = traits.Float(desc='Fissure sigma distance value for the TPS to particles optimization', argstr='--fd %f')
-    vd = traits.Float(desc='Vessel sigma distance value for the TPS to particles optimization', argstr='--vd %f')
-    ad = traits.Float(desc='Airway sigma distance value for the TPS to particles optimization', argstr='--ad %f')
-    ft = traits.Float(desc='Fissure sigma theta value for the TPS to particles optimization', argstr='--ft %f')
-    vt = traits.Float(desc='Vessel sigma theta value for the TPS to particles optimization', argstr='--vt %f')
-    at = traits.Float(desc='Airway sigma theta value for the TPS to particles optimization', argstr='--at %f')
-    reg = traits.Float(desc='The higher this value, the more departures from the mean shape are penalized', argstr='--reg %f')
-    lw = traits.Bool(desc='Set to 1 to use stored mode weights for initialization. Set to 0 otherwise.', argstr='--lw ')
-    rw = traits.Bool(desc='Set to 1 to use stored mode weights for initialization. Set to 0 otherwise.', argstr='--rw ')
-    iters = traits.Int(desc='Number of iterations to perform for Nelder-Mead simplex model fitting', argstr='--iters %d')
-
-
-class FitLobeSurfaceModelsToParticleDataOutputSpec(TraitedSpec):
-    olsm = File(desc='Output left lobes surface model file name', exists=True)
-    orsm = File(desc='Output right lobes surface model file name', exists=True)
-
-
-class FitLobeSurfaceModelsToParticleData(SEMLikeCommandLine):
-    """title: FitFissureSurfaceModelToParticleData
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program is used to fit left and right lobe boundary shape models to \nparticles data. It is expected that the input shape model is generated with the 'GenerateLobeSurfaceModels' \nprogram. The output shape models have the same form as the input shape models, but they indicate how much to \nweight each of the primary modes of variation in order to achieve a good fit to the particles data.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
+documentation-url: https://chestimagingplatform.org/processing
 
 license: Slicer
 
 contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
 
 acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = FitLobeSurfaceModelsToParticleDataInputSpec
-    output_spec = FitLobeSurfaceModelsToParticleDataOutputSpec
-    _cmd = " FitLobeSurfaceModelsToParticleData "
-    _outputs_filenames = {'olsm':'olsm.csv','orsm':'orsm.csv'}
-
-
-class FilterAirwayParticleDataInputSpec(CommandLineInputSpec):
-    iap = File(desc='Input particles file name', exists=True, argstr='--iap "%s"')
-    oap = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--oap "%s"')
-    dist = traits.Float(desc='Maximum inter-particle distance. Two particles must be at least this close \ntogether to be considered for connectivity. , 	    ', argstr='--dist %f')
-    angle = traits.Float(desc='Particle angle threshold used to test the connectivity between two particles (in degrees). \nThe vector connecting two particles is computed. The angle formed between the connecting vector and the particle Hessian \neigenvector pointing in the direction of the airway axis is then considered. For both particles, this angle must be below \nthe specified threshold for the particles to be connected.', argstr='--angle %f')
-    ratio = traits.Float(desc='Scale ratio threshold in the interval [0,1]. This value indicates the degree to which \ntwo particles can differ in scale and still be considered for connectivity. The higher the value, the more permisse the filter is \nwith respect to scale differences.', argstr='--ratio %f')
-    maxSize = traits.Int(desc='Maximum component size. No component will be larger than the specified size ', argstr='--maxSize %d')
-    size = traits.Int(desc='Component size cardinality threshold. Only components with this many particles or more \nwill be retained in the output. ', argstr='--size %d')
-    maxScale = traits.Float(desc='Max allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.', argstr='--maxScale %f')
-    minScale = traits.Float(desc='Min allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.', argstr='--minScale %f')
-
-
-class FilterAirwayParticleDataOutputSpec(TraitedSpec):
-    oap = File(desc='Output particles file name', exists=True)
-
-
-class FilterAirwayParticleData(SEMLikeCommandLine):
-    """title: FilterAirwayParticleData
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program reads airway particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother, have scale that is sufficiently similar, and sufficiently \ndefine a local cylinder (i.e. they are sufficiently parallel with the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
     
 
 """
 
-    input_spec = FilterAirwayParticleDataInputSpec
-    output_spec = FilterAirwayParticleDataOutputSpec
-    _cmd = " FilterAirwayParticleData "
-    _outputs_filenames = {'oap':'oap.vtk'}
+    input_spec = ComputeDistanceMapInputSpec
+    output_spec = ComputeDistanceMapOutputSpec
+    _cmd = " ComputeDistanceMap "
+    _outputs_filenames = {'distanceMap':'distanceMap.nii'}
 
 
-class ExampleCLIInputSpec(CommandLineInputSpec):
-    input = File(desc='Input image', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output file name', argstr='--output "%s"')
-    variance = traits.Float(desc='Gaussian variance to apply in the filter', argstr='--variance %f')
-    maxKernelWidth = traits.Int(desc='Maximum kernel width', argstr='--maxKernelWidth %d')
+class ComputeFeatureStrengthInputSpec(CommandLineInputSpec):
+    inFileName = File(argstr='--inFileName "%s"', desc='Input CT file', exists=True)
+    outFileName = traits.Either(traits.Bool, File(), argstr='--outFileName "%s"', desc='Output Strenght map file name', hash_files=False)
+    outScaleFileName = traits.Either(traits.Bool, File(), argstr='--outScaleFileName "%s"', desc='Output Optimal scale file name', hash_files=False)
+    std = InputMultiPath(traits.Float, argstr='--std %s', desc='Gaussian smoothing standard deviation. 1 value: sigma, 3 values: sigmaMin, sigmaMax, numberOfSteps', sep=',')
+    ssm = traits.Enum("0", "1", argstr='--ssm %s', desc='Sigma step method. Choose one of: 0 - Equispapced sigma steps, 1 - Logarithmic sigma steps.')
+    rescaleOff = traits.Bool(argstr='--rescaleOff ', desc='Rescale the output in the range 0-1')
+    threads = traits.Int(argstr='--threads %d', desc='Number of threads used. Default all (0)')
+    method = traits.Enum("Frangi", "StrainEnergy", "ModifiedKrissian", "Descoteaux", "FrangiXiao", "DescoteauxXiao", argstr='--method "%s"', desc='Feature strength method.     \n                      Frangi           - Frangi method \n                      StrainEnergy     - Strain energy method \n                      ModifiedKrissian - feature strength based on Krissian paper (only for line-like structures) \n                      Descoteaux       - Descoteaux method (only for surface-like structures) \n                      FrangiXiao       - Frangi-Xiao (only for surface-like structures) \n                      DescoteauxXiao   - Descoteaux-Xiao (only for surface-like structures)')
+    feature = traits.Enum("RidgeLine", "ValleyLine", "RidgeSurface", "ValleySurface", argstr='--feature "%s"', desc='Feature to extract. \n                      RidgeLine     - Bright tubes. Vessel-like structures \n                      ValleyLine    - Dark tubes. Airway-like structures \n                      RidgeSurface  - Bright sheets. Fissure-like structures \n                      ValleySurface - Dark sheets. Cartilage-like structures ')
+    alpha = traits.Float(argstr='--alpha %f', desc='alpha param: distinguish sheets from lines')
+    beta = traits.Float(argstr='--beta %f', desc='beta param: blobness')
+    C = traits.Float(argstr='--C %f', desc='C param: noise leve')
+    alphase = traits.Float(argstr='--alphase %f', desc='alpha param in strain energy: brightness contrast ')
+    nu = traits.Float(argstr='--nu %f', desc='nu param in stain energy: structure strenght ')
+    kappa = traits.Float(argstr='--kappa %f', desc='kappa param in strain energy: sharpness of vesselness function ')
+    betase = traits.Float(argstr='--betase %f', desc='beta param in strain energy: step edge supression')
 
 
-class ExampleCLIOutputSpec(TraitedSpec):
-    output = File(desc='Output file name', exists=True)
+class ComputeFeatureStrengthOutputSpec(TraitedSpec):
+    outFileName = File(desc='Output Strenght map file name', exists=True)
+    outScaleFileName = File(desc='Output Optimal scale file name', exists=True)
 
 
-class ExampleCLI(SEMLikeCommandLine):
-    """title: ExampleCLI
+class ComputeFeatureStrength(SEMLikeCommandLine):
+    """title: ComputeFeatureStrength
 
-category: Chest Imaging Platform.Toolkit.Utils
+category: Chest Imaging Platform.Toolkit.Processing
 
-description: This is just an example CLI that may be used as a template. The CLI just applies a gaussian filter to the image
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-contributor: Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: 
-  
-
-"""
-
-    input_spec = ExampleCLIInputSpec
-    output_spec = ExampleCLIOutputSpec
-    _cmd = " ExampleCLI "
-    _outputs_filenames = {'output':'output.nii'}
-
-
-class ComputeAirwayWallFromParticlesInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input particles file name', exists=True, argstr='--ip "%s"')
-    ict = File(desc='Input CT image', exists=True, argstr='--ict "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--op "%s"')
-    method = traits.Enum("FWHM", "ZC", "PC", desc='Method used for the wall computation. \n             FWHM   - Full Width at a Half Maximum \n             ZC - Zero Crossing of the second order derivative \n             PC - Phase Congruency Phase congruency is the recommended one.', argstr='--method "%s"')
-    numberOfRays = traits.Int(desc='Number of rays to cast from the airway lumen center to compute the airway wall', argstr='--numberOfRays %d')
-    wth = traits.Int(desc='Wall constrast threshold at the candidate edge point to qualify (positive value).', argstr='--wth %d')
-    gth = traits.Float(desc='Gradient threshold at the candidate edge point to qualify.', argstr='--gth %f')
-    pcth = traits.Float(desc='Phase congruency value threshold at the candidate edge point to qualify.', argstr='--pcth %f')
-    stdFactor = traits.Float(desc='Factor of the std that will be allowed. This factor can be used to reject wall detections that are outlier. Reducing the factor will less variance arond the mean value.', argstr='--stdFactor %f')
-    inPlane = traits.Bool(desc='Compute airway wall in-plane ignoring airway longitudinal axis.', argstr='--inPlane ')
-    centroidCentering = traits.Bool(desc='Center airway point based on lumen centroid.', argstr='--centroidCentering ')
-    fineCentering = traits.Bool(desc='Center airway point at lumen intensity minimum.', argstr='--fineCentering ')
-    largeAirways = traits.Bool(desc='Adjust parameters to measure large airways (main bronchi and trachea).', argstr='--largeAirways ')
-    save = traits.Bool(desc='Save airway images (one per particle) for quality control purposes.', argstr='--save ')
-    saveDir = traits.Either(traits.Bool, Directory(), hash_files=False, desc='Directory to save airway images', argstr='--saveDir "%s"')
-    airwayPrefix = traits.Str(desc='Prefix for airway image file.', argstr='--airwayPrefix "%s"')
-
-
-class ComputeAirwayWallFromParticlesOutputSpec(TraitedSpec):
-    op = File(desc='Output particles file name', exists=True)
-    saveDir = Directory(desc='Directory to save airway images', exists=True)
-
-
-class ComputeAirwayWallFromParticles(SEMLikeCommandLine):
-    """title: GenerateModel
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program extract the airway wall and computes multiple airway wall metrics from a particle's VTK files using multiple approaches. The output is another particle's' VTK file.
+description: Compute the feature strength for an image.\n        A feature can be a ridge line (vessel), valley line (airway), \n       a ridge surface (fissure) or a valley surface
 
 version: 0.0.1
 
-documentation-url: https://chestimagingplatform.org/particles
+documentation-url: https://chestimagingplatform.org/processing
 
 license: Slicer
 
 contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
 
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ComputeFeatureStrengthInputSpec
+    output_spec = ComputeFeatureStrengthOutputSpec
+    _cmd = " ComputeFeatureStrength "
+    _outputs_filenames = {'outFileName':'outFileName.nii','outScaleFileName':'outScaleFileName.nii'}
+
+
+class ComputeFissureFeatureVectorsInputSpec(CommandLineInputSpec):
+    ct = File(argstr='--ct "%s"', desc='Input CT file to be enhanced.', exists=True)
+    lm = File(argstr='--lm "%s"', desc='Input lung label map file name. This label map will be used to determine whether \n      the feature vectors to compute are in the left or right lung.', exists=True)
+    vp = traits.Str(argstr='--vp "%s"', desc='Vessel particles to use for the enhancement. Particles are expected to be unfiltered \n      (filtering is done internally for consistency with other data sets).')
+    points = traits.Str(argstr='--points "%s"', desc='Particles file indicating at what locations to compute the feature vectors.')
+    rsm = traits.Str(argstr='--rsm "%s"', desc='Right lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create thin plate spline surfaces. These surfaces will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.')
+    lsm = traits.Str(argstr='--lsm "%s"', desc='Left lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create a thin plate spline surface. This surface will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.')
+    outt = traits.Str(argstr='--outt "%s"', desc='Comma-separated value (csv) file that will contain the true fissure feature vectors \n      for each point location indicated by the input polydata file.')
+    outf = traits.Str(argstr='--outf "%s"', desc='Comma-separated value (csv) file that will contain the false fissure feature vectors \n      for each point location indicated by the input polydata file.')
+
+
+class ComputeFissureFeatureVectorsOutputSpec(TraitedSpec):
+    pass
+
+
+class ComputeFissureFeatureVectors(SEMLikeCommandLine):
+    """title: ComputeFissureFeatureVectors
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program generates a collection of feature vectors at point locations \n  indicated by an input polydata file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
   
 
 """
 
-    input_spec = ComputeAirwayWallFromParticlesInputSpec
-    output_spec = ComputeAirwayWallFromParticlesOutputSpec
-    _cmd = " ComputeAirwayWallFromParticles "
-    _outputs_filenames = {'saveDir':'saveDir','op':'op.vtk'}
-
-
-class SegmentLungAirwaysInputSpec(CommandLineInputSpec):
-    seed = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), desc='One single seed point in the trachea has to be specified for the region growing algorithm', argstr='--seed "%s"...')
-    input = File(desc='Input volume to be filtered', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Airway Label', argstr='--output "%s"')
-    kernel = traits.Enum("STANDARD", "LUNG", "B70f", desc='Reconstruction kernel type used to reconstruct the input dataset. \n        STANDARD - compatible with smooth recon kernels like B20f, B30f, B, C, FC10, FC12 and STD depending on the vendor \n        LUNG     - compatible with sharp recon kernels like B50f, B60f, D, FC50, FC52 and LUNG \n        B70f     - compatible with ultrasharp recon kernels.', argstr='--kernel "%s"')
-    region = traits.Enum("WholeAirway", "Trachea", "RightAirway", "LeftAirway", desc=',         ', argstr='--region "%s"')
-
-
-class SegmentLungAirwaysOutputSpec(TraitedSpec):
-    output = File(desc='Airway Label', exists=True)
-
-
-class SegmentLungAirways(SEMLikeCommandLine):
-    """title: Segment Lung Airways
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program segments the airways starting from a chest CT image. \n  To create a list of fiducials, click on the tool bar icon of an arrow pointing to a \n  starburst fiducial to enter the 'place a new object mode' and then use the fiducials \n  module.
-
-version: 0.0.1
-
-documentation-url:  http://wiki.slicer.org/slicerWiki/index.php/Documentation/Nightly/Modules/AirwaySegmentation
-
-license: Slicer
-
-contributor: Applied Chest Imaging Laboratory, Brigham and Women's Hospital. University College of Cork (UCC).
-
-acknowledgements: This work is supported by NA-MIC, the Slicer Community and the University College Cork (UCC).<br>
-
-"""
-
-    input_spec = SegmentLungAirwaysInputSpec
-    output_spec = SegmentLungAirwaysOutputSpec
-    _cmd = " SegmentLungAirways "
-    _outputs_filenames = {'output':'output.nii'}
+    input_spec = ComputeFissureFeatureVectorsInputSpec
+    output_spec = ComputeFissureFeatureVectorsOutputSpec
+    _cmd = " ComputeFissureFeatureVectors "
+    _outputs_filenames = {}
 
 
 class ComputeIntensityStatisticsInputSpec(CommandLineInputSpec):
-    labelMapFileName = File(desc='Input label map file name', exists=True, argstr='--labelMapFileName "%s"')
-    ctFileName = File(desc='Input CT file name', exists=True, argstr='--ctFileName "%s"')
-    output = traits.Str(desc='Output CSV file', argstr='--output "%s"')
+    labelMapFileName = File(argstr='--labelMapFileName "%s"', desc='Input label map file name', exists=True)
+    ctFileName = File(argstr='--ctFileName "%s"', desc='Input CT file name', exists=True)
+    output = traits.Str(argstr='--output "%s"', desc='Output CSV file')
 
 
 class ComputeIntensityStatisticsOutputSpec(TraitedSpec):
@@ -1886,108 +346,31 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
-class GenerateDistanceMapFromLabelMapInputSpec(CommandLineInputSpec):
-    labelMap = traits.Str(desc='Input label map file name', argstr='--labelMap "%s"')
-    distanceMap = traits.Str(desc='Output distance map file name', argstr='--distanceMap "%s"')
-    downsample = traits.Float(desc='Downsample factor. The input label map will be \n            downsampled by the specified amount before the distance map is computed. The resulting \n            distance map will then be scaled up by the same amount before writing.', argstr='--downsample %f')
-    region = traits.Int(desc='Specify the chest region of the object the distance \n              map is to be computed with respect to. UNDEFINEDREGION by default', argstr='--region %d')
-    type = traits.Int(desc='Specify the chest type of the object the distance \n              map is to be computed with respect to. UNDEFINEDTYPE by default', argstr='--type %d')
-    interiorPositive = traits.Bool(desc='Set this flag to indicate that the interior \n              of the structure of interest should be assigned positive distance values', argstr='--interiorPositive ')
+class ComputeStrainFromDeformationFieldInputSpec(CommandLineInputSpec):
+    inputDeformation = File(argstr='--inputDeformation "%s"', desc='Input Deformation field file name', exists=True)
+    outputL1 = traits.Either(traits.Bool, File(), argstr='--outputL1 "%s"', desc='Output first (smallest) strain tensor eigenvalue', hash_files=False)
+    outputL2 = traits.Either(traits.Bool, File(), argstr='--outputL2 "%s"', desc='Output second (middle) strain tensor eigenvalue', hash_files=False)
+    outputL3 = traits.Either(traits.Bool, File(), argstr='--outputL3 "%s"', desc='Output thrid (largest) strain tensor eigenvalue', hash_files=False)
+    straintype = traits.Enum("Lagrangian", "Almansi", "Infinitesimal", argstr='--straintype "%s"', desc='Type of strain tensor (symmetric second order tensor)     \n            Lagrangian   - Green-Lagrangian definition that \n                           tracks a material point \n            Almansi      - Eulerian-Almansi definition that \n                           tracks a spatial point  \n            Infinitesimal- feature strength based on Krissian \n                            paper (only for line-like structures)')
+    deformationTensor = traits.Bool(argstr='--deformationTensor ', desc='Computes the deformation tensor instead of strain.')
 
 
-class GenerateDistanceMapFromLabelMapOutputSpec(TraitedSpec):
-    pass
+class ComputeStrainFromDeformationFieldOutputSpec(TraitedSpec):
+    outputL1 = File(desc='Output first (smallest) strain tensor eigenvalue', exists=True)
+    outputL2 = File(desc='Output second (middle) strain tensor eigenvalue', exists=True)
+    outputL3 = File(desc='Output thrid (largest) strain tensor eigenvalue', exists=True)
 
 
-class GenerateDistanceMapFromLabelMap(SEMLikeCommandLine):
-    """title: GenerateDistanceMapFromLabelMap
+class ComputeStrainFromDeformationField(SEMLikeCommandLine):
+    """title: ComputeStrainFromDeformationField
 
-category: Chest Imaging Platform.Toolkit.Processing
+category: Chest Imaging Platform.Toolkit.Registration
 
-description: This program can be used to compute a distance map from an \ninput label map (that adheres to the CIP label map conventions \nlaid out in cipConventions.h). The user must specify which \nstructure of interest the distance map should be computed with \nrespect to by indicating the chest region and/or chest type. If \nthe chest type is not specified, any voxel meeting the indicated \nchest type will be set to foreground and vice versa. The user also \nhas the option of downsampling the label map prior to distance map \ncomputation, which should speed computation time. The resulting \ndistance map will by upsampled by the same amount before writing.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-
-"""
-
-    input_spec = GenerateDistanceMapFromLabelMapInputSpec
-    output_spec = GenerateDistanceMapFromLabelMapOutputSpec
-    _cmd = " GenerateDistanceMapFromLabelMap "
-    _outputs_filenames = {}
-
-
-class GetTransformationKappa2DInputSpec(CommandLineInputSpec):
-    fixedCTFileName = File(desc='fixed CT File Name', exists=True, argstr='--fixedCTFileName "%s"')
-    movingCTFileName = File(desc='moving CT FileName', exists=True, argstr='--movingCTFileName "%s"')
-    inputTransform = InputMultiPath(traits.Str, desc='Input transform file name(s). The last transform entered will be applied first', sep=',', argstr='--inputTransform %s')
-    fixedLabelMapFileName = File(desc='fixed Image File Name', exists=True, argstr='--fixedLabelMapFileName "%s"')
-    movingLabelMapFileName = File(desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True, argstr='--movingLabelMapFileName "%s"')
-    outputXMLFile = traits.Either(traits.Bool, File(), hash_files=False, desc='The name of the output xml file. If not specified, no xml file will be output. ', argstr='--outputXMLFile "%s"')
-    SimilarityMetric = traits.Str(desc='Similarity metric to be used. Choice between: MI (for mutual \n          information), NMI (for normalized mutual information), and mean squares (msqr), \n      NormalizedCorrelationImageToImageMetric (nc), gradient difference  (gd). Default: MI', argstr='--SimilarityMetric "%s"')
-    movingImageID = traits.Str(desc='Moving Image subject ID. If not specified, the subject ID will be null.', argstr='--movingImageID "%s"')
-    fixedImageID = traits.Str(desc='Fixed Image subject ID. If not specified, the subject ID will be null.', argstr='--fixedImageID "%s"')
-    invertTransformations = InputMultiPath(traits.Int, desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',', argstr='--invertTransformations %s')
-
-
-class GetTransformationKappa2DOutputSpec(TraitedSpec):
-    outputXMLFile = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
-
-
-class GetTransformationKappa2D(SEMLikeCommandLine):
-    """title: GetTransformationKappa2D
-
-category: Chest Imaging Platform.Toolkit.Quantification
-
-description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+description:  This module computes a the strain tensor eigenvalues from a deformation field.
 
 version: 0.0.1
 
-documentation-url: https://chestimagingplatform.org/quantification
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GetTransformationKappa2DInputSpec
-    output_spec = GetTransformationKappa2DOutputSpec
-    _cmd = " GetTransformationKappa2D "
-    _outputs_filenames = {'outputXMLFile':'outputXMLFile.xml'}
-
-
-class RemapLabelMapInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map', argstr='--olm "%s"')
-    il = InputMultiPath(traits.Int, desc='Comma separated list of input labels to map. The elements \nin this list will have a one-to-one correspondence with the elements of the output labels', sep=',', argstr='--il %s')
-    ol = InputMultiPath(traits.Int, desc='Comma separated list of output labels to map. The elements \nin this list will have a one-to-one correspondence with the elements of the input labels', sep=',', argstr='--ol %s')
-
-
-class RemapLabelMapOutputSpec(TraitedSpec):
-    olm = File(desc='Output label map', exists=True)
-
-
-class RemapLabelMap(SEMLikeCommandLine):
-    """title: RemapLabelMap
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program is used to map label map values \nin an input volume to designated values in the output volume.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
+documentation-url: https://chestimagingplatform.org/registration-0
 
 license: Slicer
 
@@ -1998,216 +381,15 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
 
 """
 
-    input_spec = RemapLabelMapInputSpec
-    output_spec = RemapLabelMapOutputSpec
-    _cmd = " RemapLabelMap "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class MergeChestLabelMapsInputSpec(CommandLineInputSpec):
-    base = File(desc='All labels in the base image remain untouched except for the rules specified by the user applied \n      to the information in the overlay label map.', exists=True, argstr='--base "%s"')
-    overlay = File(desc='Contains labels that will be used together with the specified rules to update the base label map.', exists=True, argstr='--overlay "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map', argstr='--out "%s"')
-    union = traits.Bool(desc='Setting Union to be true results in the following behavior: for a given \n      voxel, if either the region or type is undefined for either of the base \n      or overlay label maps, then the merged voxel will get the defined \n      region/type. If there is a conflict in defined regions for a given voxel, \n      if one region is a subset of the other region, then the merged voxel \n      will get the region that is more specific. Otherwise, if there is a \n      region/type conflict that can''t be resolved, then the region/type in \n      the base image is used. This option is false by default, and if set to \n      true, will trump all other rules. ', argstr='--union ')
-    otypes = InputMultiPath(traits.Str, desc='Any voxel in the base (input) image with this type will be set to UNDEFINEDTYPE first, and then \n      the type specified will be set according to the locations of that type in the overlay image', sep=',', argstr='--otypes %s')
-    oregions = InputMultiPath(traits.Str, desc='Any voxel in the base (input) image with this region will be set to UNDEFINEDREGION first, and then \n      the region specified will be set according to the locations of that region in the overlay image', sep=',', argstr='--oregions %s')
-    opairs = InputMultiPath(traits.Str, desc='Any voxel in the base (input) image with this region-type pair combination will have \n      the type set to UNDEFINEDTYPE. The region will be untouched. All voxels in the overlay image having \n      the specifed pair will have their type grafted onto the base image. The list of comma separated string \n      values passed with this flag will be interpreted as a list of pairs, where the first member of the pair \n      will be interpreted as the region value, and the second element of the pair will be considered as the type.', sep=',', argstr='--opairs %s')
-    mtypes = InputMultiPath(traits.Str, desc='The type specified will be set according to the locations of that type in the overlay image ', sep=',', argstr='--mtypes %s')
-    mregions = InputMultiPath(traits.Str, desc='The region specified will be set according to the locations of that region in the overlay image', sep=',', argstr='--mregions %s')
-    mpairs = InputMultiPath(traits.Str, desc='All voxels having the specified region-type in the overlay image will be merged with the base image -- only the type will be \n      grafted onto the base image, however. The specified region serves to identify the voxels in the overlay image, but the value of the \n      region itself is not grafted', sep=',', argstr='--mpairs %s')
-
-
-class MergeChestLabelMapsOutputSpec(TraitedSpec):
-    out = File(desc='Output label map', exists=True)
-
-
-class MergeChestLabelMaps(SEMLikeCommandLine):
-    """title: MergeChestLabelMaps
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program will merge an overlay label map into a base label map. \n  The user must indicate which structures should be merged. Structures can be chest regions, \n  chest types, and or region-type pairs. Only the structures specified will be merged from the \n  overlay label map onto the base label map.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = MergeChestLabelMapsInputSpec
-    output_spec = MergeChestLabelMapsOutputSpec
-    _cmd = " MergeChestLabelMaps "
-    _outputs_filenames = {'out':'out.nii'}
-
-
-class ClassifyFissureParticlesInputSpec(CommandLineInputSpec):
-    lm = traits.Str(desc='Lung lobe label map. If specified, surface points along the right oblique, left oblique, and right horizontal boundaries will be extracted from the label map, and they will be used to define the thin plate surfaces that will be used to classify the fissure particles.', argstr='--lm "%s"')
-    ifp = File(desc='Particles file name', exists=True, argstr='--ifp "%s"')
-    ilsm = File(desc='Left lung shape model file name', exists=True, argstr='--ilsm "%s"')
-    irsm = File(desc='Right lung shape model file name', exists=True, argstr='--irsm "%s"')
-    olo = traits.Either(traits.Bool, File(), hash_files=False, desc='Left oblique classified particles file name', argstr='--olo "%s"')
-    oro = traits.Either(traits.Bool, File(), hash_files=False, desc='Right oblique classified particles file name', argstr='--oro "%s"')
-    orh = traits.Either(traits.Bool, File(), hash_files=False, desc='Right horizontal classified particles file name', argstr='--orh "%s"')
-    dist = traits.Float(desc='Distance weight for Fischer discriminant projection', argstr='--dist %f')
-    angle = traits.Float(desc='Angle weight for Fischer discriminant projection', argstr='--angle %f')
-    fischer_thresh = traits.Float(desc='Threshold for Fischer discriminant based classification', argstr='--fischer_thresh %f')
-    dist_thresh = traits.Float(desc='Optional. A particle will be classified as fissure if the Fischer linear discrimant classifier classifies it as such and if it is within this distance to the lobe surface model.', argstr='--dist_thresh %f')
-
-
-class ClassifyFissureParticlesOutputSpec(TraitedSpec):
-    olo = File(desc='Left oblique classified particles file name', exists=True)
-    oro = File(desc='Right oblique classified particles file name', exists=True)
-    orh = File(desc='Right horizontal classified particles file name', exists=True)
-
-
-class ClassifyFissureParticles(SEMLikeCommandLine):
-    """title: ClassifyFissureParticles
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program is used to classify fissure particles using Fischer's Linear \nDiscriminant. Left or right lung fissure particles are read in along with lobe boundary shape models \nfor the left or right lung. For each particle, its distance and angle with respect to the lobe boundaries \nare computed. The weighted sum of these quantities is then computed and compared to a threshold value, \nand a classification decision is made (either fissure or noise). If particles in the right lung are \nbeing considered, a particle is classified according to which entity it is most like (noise, right \nhorizontal or right oblique). The classified particles are then written to file.
-
-version: 0.0.1
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ClassifyFissureParticlesInputSpec
-    output_spec = ClassifyFissureParticlesOutputSpec
-    _cmd = " ClassifyFissureParticles "
-    _outputs_filenames = {'oro':'oro.vtk','orh':'orh.vtk','olo':'olo.vtk'}
-
-
-class GraphCutsOptimizationInputSpec(CommandLineInputSpec):
-    out = traits.Str(desc='String for output file (.txt)', argstr='--out "%s"')
-    adj = traits.Str(desc='Specify the txt file containing the adjacency matrix to compute GC', argstr='--adj "%s"')
-    source = traits.Str(desc='Txt file with w_source vector containing artery probabilities', argstr='--source "%s"')
-    sink = traits.Str(desc='Txt file with wW_sink vector containing vein probabilities', argstr='--sink "%s"')
-    m = traits.Enum("Swap", "Expansion", desc='Specify method to compute GC (Swap/Expansion)', argstr='--m "%s"')
-
-
-class GraphCutsOptimizationOutputSpec(TraitedSpec):
-    pass
-
-
-class GraphCutsOptimization(SEMLikeCommandLine):
-    """title: GraphCutsOptimization
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: Compute GraphCut Optimization.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GraphCutsOptimizationInputSpec
-    output_spec = GraphCutsOptimizationOutputSpec
-    _cmd = " GraphCutsOptimization "
-    _outputs_filenames = {}
-
-
-class ReadWriteImageDataInputSpec(CommandLineInputSpec):
-    ict = File(desc='Input CT file name', exists=True, argstr='--ict "%s"')
-    il = File(desc='Input label map file name', exists=True, argstr='--il "%s"')
-    oct = traits.Either(traits.Bool, File(), hash_files=False, desc='Output CT file name', argstr='--oct "%s"')
-    ol = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name', argstr='--ol "%s"')
-
-
-class ReadWriteImageDataOutputSpec(TraitedSpec):
-    oct = File(desc='Output CT file name', exists=True)
-    ol = File(desc='Output label map file name', exists=True)
-
-
-class ReadWriteImageData(SEMLikeCommandLine):
-    """title: ReadWriteImageData
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This simple program reads and writes images, either label maps or CT images. It is useful for renaming (obviating the need to manually modify headers.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ReadWriteImageDataInputSpec
-    output_spec = ReadWriteImageDataOutputSpec
-    _cmd = " ReadWriteImageData "
-    _outputs_filenames = {'ol':'ol.nii','oct':'oct.nii'}
-
-
-class MaskOutLabelMapStructuresInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='The label map from which to mask out structures..', exists=True, argstr='--in "%s"')
-    out = File(desc='The output label map with the specified structures masked out.', exists=True, argstr='--out "%s"')
-    regions = InputMultiPath(traits.Str, desc='Any voxel having specified chest regions will be masked out regardless of the chest type values. ', sep=',', argstr='--regions %s')
-    types = InputMultiPath(traits.Str, desc='Any voxel having specified chest types will be masked out regardless of the chest region values. ', sep=',', argstr='--types %s')
-    rt = InputMultiPath(traits.Str, desc='Any voxel having the specified chest region, chest type pair will be masked out.', sep=',', argstr='--rt %s')
-
-
-class MaskOutLabelMapStructuresOutputSpec(TraitedSpec):
-    pass
-
-
-class MaskOutLabelMapStructures(SEMLikeCommandLine):
-    """title: MaskOutLabelMapStructures
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program will remove the specified chest structures from the input label map.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = MaskOutLabelMapStructuresInputSpec
-    output_spec = MaskOutLabelMapStructuresOutputSpec
-    _cmd = " MaskOutLabelMapStructures "
-    _outputs_filenames = {}
+    input_spec = ComputeStrainFromDeformationFieldInputSpec
+    output_spec = ComputeStrainFromDeformationFieldOutputSpec
+    _cmd = " ComputeStrainFromDeformationField "
+    _outputs_filenames = {'outputL1':'outputL1.nii','outputL2':'outputL2.nii','outputL3':'outputL3.nii'}
 
 
 class ConvertChestRegionChestTypeToLabelMapValueInputSpec(CommandLineInputSpec):
-    region = traits.Str(desc='Region name', argstr='--region "%s"')
-    type = traits.Str(desc='Type name', argstr='--type "%s"')
+    region = traits.Str(argstr='--region "%s"', desc='Region name')
+    type = traits.Str(argstr='--type "%s"', desc='Type name')
 
 
 class ConvertChestRegionChestTypeToLabelMapValueOutputSpec(TraitedSpec):
@@ -2240,142 +422,55 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
-class LabelParticlesByChestRegionChestTypeInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input particles file name.', exists=True, argstr='--ip "%s"')
-    op = File(desc='Output particles file name.', exists=True, argstr='--op "%s"')
-    ilm = File(desc='Input label map file name. If specified the ''ChestRegion'' value will be determined from the label map', exists=True, argstr='--ilm "%s"')
-    cipr = traits.Str(desc='Chest region for particles labeling. UndefinedRegion by default', argstr='--cipr "%s"')
-    cipt = traits.Str(desc='Chest type for particles labeling. UndefinedType by default', argstr='--cipt "%s"')
+class ConvertDicomInputSpec(CommandLineInputSpec):
+    dir = traits.Str(argstr='--dir "%s"', desc='Input dicom directory')
+    oct = traits.Either(traits.Bool, File(), argstr='--oct "%s"', desc='Output image file name', hash_files=False)
 
 
-class LabelParticlesByChestRegionChestTypeOutputSpec(TraitedSpec):
-    pass
+class ConvertDicomOutputSpec(TraitedSpec):
+    oct = File(desc='Output image file name', exists=True)
 
 
-class LabelParticlesByChestRegionChestType(SEMLikeCommandLine):
-    """title: LabelParticlesByChestRegionChestType
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program is used to label particles datasets by chest region and chest type. The user must \nspecify the type of the input particles, but the chest region can either be determined by an input label map or be \nspecified at the command line.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = LabelParticlesByChestRegionChestTypeInputSpec
-    output_spec = LabelParticlesByChestRegionChestTypeOutputSpec
-    _cmd = " LabelParticlesByChestRegionChestType "
-    _outputs_filenames = {}
-
-
-class GetTransformationSimilarityMetricInputSpec(CommandLineInputSpec):
-    fct = File(desc='fixed CT File Name', exists=True, argstr='--fct "%s"')
-    mct = File(desc='moving CT FileName', exists=True, argstr='--mct "%s"')
-    itx = InputMultiPath(traits.Str, desc='Input transform file name(s). The last transform entered will be applied first', sep=',', argstr='--itx %s')
-    flm = File(desc='fixed labelmap File Name, will be used as mask', exists=True, argstr='--flm "%s"')
-    movingLabelMapFileName = File(desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True, argstr='--movingLabelMapFileName "%s"')
-    oxml = traits.Either(traits.Bool, File(), hash_files=False, desc='The name of the output xml file. If not specified, no xml file will be output. ', argstr='--oxml "%s"')
-    SimilarityMetric = traits.Str(desc='Similarity metric to be used. Choice between: MI (for mutual \n          information), NMI (for normalized mutual information), and mean squares (msqr), \n      NormalizedCorrelationImageToImageMetric (nc), gradient difference  (gd). Default: MI', argstr='--SimilarityMetric "%s"')
-    movingImageID = traits.Str(desc='Moving Image subject ID. If not specified, the subject ID will be null.', argstr='--movingImageID "%s"')
-    fixedImageID = traits.Str(desc='Fixed Image subject ID. If not specified, the subject ID will be null.', argstr='--fixedImageID "%s"')
-    inverttx = InputMultiPath(traits.Int, desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',', argstr='--inverttx %s')
-    dim = traits.Int(desc='Dimension of the image being resampled. Default: 3.', argstr='--dim %d')
-
-
-class GetTransformationSimilarityMetricOutputSpec(TraitedSpec):
-    oxml = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
-
-
-class GetTransformationSimilarityMetric(SEMLikeCommandLine):
-    """title: GetTransformationSimilarityMetric
-
-category: Chest Imaging Platform.Toolkit.Quantification
-
-description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/quantification
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GetTransformationSimilarityMetricInputSpec
-    output_spec = GetTransformationSimilarityMetricOutputSpec
-    _cmd = " GetTransformationSimilarityMetric "
-    _outputs_filenames = {'oxml':'oxml.xml'}
-
-
-class GenerateOtsuLungCastInputSpec(CommandLineInputSpec):
-    ict = File(desc='Input CT image file name', exists=True, argstr='--ict "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output lung mask file name', argstr='--olm "%s"')
-    lowerClip = traits.Int(desc='Lower clip value applied to input image before segmentation. Any value below the value specified with this flag will\nbe replaced with the value specified by -r flag.', argstr='--lowerClip %d')
-    lowerReplace = traits.Int(desc='Lower replacement value applied to input image before segmentation.', argstr='--lowerReplace %d')
-    upperClip = traits.Int(desc='Upper clip value applied to input image before segmentation.Any value above the value specified with this flag will be\nreplaced with the value specified by the -R flag. If the -R flag is not used, a default value of 1024 will be used as the replacement value.', argstr='--upperClip %d')
-    upperReplace = traits.Int(desc='Upper replacement value applied to input image before segmentation. Any value above the value specified with this flag will\nreplace the value specified using the -u flag. If no value is specified with the -u flag, the default of 1024 will be used.', argstr='--upperReplace %d')
-
-
-class GenerateOtsuLungCastOutputSpec(TraitedSpec):
-    olm = File(desc='Output lung mask file name', exists=True)
-
-
-class GenerateOtsuLungCast(SEMLikeCommandLine):
-    """title: GenerateOtsuLungCast
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program produces an Otsu lung cast. (Cast is meant\nto refer to it being a preliminary mask from which other\nmasks are derived / molded). The program simply interfaces\nwith the itkCIPOtsuLungCastImageFilter. Before invoking the\nfilter, however, the user has the option to clip the intensity\nvalues of the input image. It's generally recommend to clip\nanything below -1024 or above 1024 to 1024.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateOtsuLungCastInputSpec
-    output_spec = GenerateOtsuLungCastOutputSpec
-    _cmd = " GenerateOtsuLungCast "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class ReadVTKWriteNRRDsInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input VTK polydata file corresponding to particles data. The contents of this \nfile will be writtent to output files with file names corresponding to the polydata array names. Note that scale \nand 3D position information will be packaged together in one file, with the first three coordinates representing \nspatial location and the fourth component representing scale information. This output file will be designated \nas ''pass.nrrd''. This is consistent with how data is packaged by teem''s puller program that is the main engine \nfor producing particles data.', exists=True, argstr='--ip "%s"')
-    prefix = traits.Str(desc='All output NRRD files will have this prefix. The file names will be determined \nfrom the array names in input VTK polydata file, so a given output file will have the format: prefix + arrayName \n+ .nrrd.', argstr='--prefix "%s"')
-
-
-class ReadVTKWriteNRRDsOutputSpec(TraitedSpec):
-    pass
-
-
-class ReadVTKWriteNRRDs(SEMLikeCommandLine):
-    """title: ReadVTKWriteNRRDsK
+class ConvertDicom(SEMLikeCommandLine):
+    """title: CovertDicom
 
 category: Chest Imaging Platform.Toolkit.Utils
 
-description: This reads a VTK polydata file containing particles data \nand writes a corresponding collection of NRRD files containing array data.
+description: This simple program takes as an argument a directory \ncontaining DICOM images, and produces a single file as \noutput. Single files are preferred for our operations as \nthey compactly contain the CT data.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+   
+
+"""
+
+    input_spec = ConvertDicomInputSpec
+    output_spec = ConvertDicomOutputSpec
+    _cmd = " ConvertDicom "
+    _outputs_filenames = {'oct':'oct.nii'}
+
+
+class ConvertLabelMapValueToChestRegionChestTypeInputSpec(CommandLineInputSpec):
+    value = traits.Int(argstr='--value %d', desc='The unsigned short label map value')
+
+
+class ConvertLabelMapValueToChestRegionChestTypeOutputSpec(TraitedSpec):
+    pass
+
+
+class ConvertLabelMapValueToChestRegionChestType(SEMLikeCommandLine):
+    """title: ConvertLabelMapValueToChestRegionChestType
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This simple program takes an unsigned short label \n        map value that conforms to the labeling conventions laid out in \n        cipConventhions.h and writes to the command line the corresponding chest \n        region and chest type.
 
 version: 0.0.1
 
@@ -2385,29 +480,68 @@ license: Slicer
 
 contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
 
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
     
 
 """
 
-    input_spec = ReadVTKWriteNRRDsInputSpec
-    output_spec = ReadVTKWriteNRRDsOutputSpec
-    _cmd = " ReadVTKWriteNRRDs "
+    input_spec = ConvertLabelMapValueToChestRegionChestTypeInputSpec
+    output_spec = ConvertLabelMapValueToChestRegionChestTypeOutputSpec
+    _cmd = " ConvertLabelMapValueToChestRegionChestType "
     _outputs_filenames = {}
 
 
+class CreateVolumeFromSlicesInputSpec(CommandLineInputSpec):
+    filepattern = traits.Str(argstr='--filepattern "%s"', desc='Input dicom directory')
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output image file name', hash_files=False)
+    fslice = traits.Int(argstr='--fslice %d', desc='First Slice Value. Default=0')
+    lslice = traits.Int(argstr='--lslice %d', desc='Last Slice Value. Default=0')
+    spacing = InputMultiPath(traits.Float, argstr='--spacing %s', desc='Spacing of output volume. 3 values: spx,spy,spz', sep=',')
+    origin = InputMultiPath(traits.Float, argstr='--origin %s', desc='Origin for output volume. 3 values: ox,oy,oz', sep=',')
+
+
+class CreateVolumeFromSlicesOutputSpec(TraitedSpec):
+    output = File(desc='Output image file name', exists=True)
+
+
+class CreateVolumeFromSlices(SEMLikeCommandLine):
+    """title: CreateVoluemFromSlices
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This simple program takes as an argument a file pattern describing \ndescribing image files within a directory, and produces a single volume file as \noutput. This is useful to convert microCT image slices into volume. The pattern follows printf format
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+   
+
+"""
+
+    input_spec = CreateVolumeFromSlicesInputSpec
+    output_spec = CreateVolumeFromSlicesOutputSpec
+    _cmd = " CreateVolumeFromSlices "
+    _outputs_filenames = {'output':'output.nii'}
+
+
 class CropLungInputSpec(CommandLineInputSpec):
-    ict = File(desc='Input CT file', exists=True, argstr='--ict "%s"')
-    ilm = File(desc='Label map file name', exists=True, argstr='--ilm "%s"')
-    oct = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Cropped CT volume', argstr='--oct "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Ouput label map volume', argstr='--olm "%s"')
-    cipr = InputMultiPath(traits.Str, desc='Specify a region you want to crop (ex: WholeLung)', sep=',', argstr='--cipr %s')
-    cipt = InputMultiPath(traits.Str, desc='Specify a type you want to crop (ex:Airway)', sep=',', argstr='--cipt %s')
-    rpair = InputMultiPath(traits.Str, desc='Specify a region in a region type pair you want to crop. This flag should be used together with the typePair flag', sep=',', argstr='--rpair %s')
-    tpair = InputMultiPath(traits.Str, desc='Specify a type in a region type pair you want to crop. This flag should be used together with the regionPair flag', sep=',', argstr='--tpair %s')
-    padding = InputMultiPath(traits.Int, desc='Specify padding along region/type x,y,z bounding box', sep=',', argstr='--padding %s')
-    maskFlag = traits.Int(desc='Set to 0 if you don''t want the voxels outside the defined region-type to be set to a fixed value. Set to 1 otherwise (default=1)', argstr='--maskFlag %d')
-    value = traits.Int(desc='Value to set voxels outside the region that is cropped. (default=0)', argstr='--value %d')
+    ict = File(argstr='--ict "%s"', desc='Input CT file', exists=True)
+    ilm = File(argstr='--ilm "%s"', desc='Label map file name', exists=True)
+    oct = traits.Either(traits.Bool, File(), argstr='--oct "%s"', desc='Output Cropped CT volume', hash_files=False)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Ouput label map volume', hash_files=False)
+    cipr = InputMultiPath(traits.Str, argstr='--cipr %s', desc='Specify a region you want to crop (ex: WholeLung)', sep=',')
+    cipt = InputMultiPath(traits.Str, argstr='--cipt %s', desc='Specify a type you want to crop (ex:Airway)', sep=',')
+    rpair = InputMultiPath(traits.Str, argstr='--rpair %s', desc='Specify a region in a region type pair you want to crop. This flag should be used together with the typePair flag', sep=',')
+    tpair = InputMultiPath(traits.Str, argstr='--tpair %s', desc='Specify a type in a region type pair you want to crop. This flag should be used together with the regionPair flag', sep=',')
+    padding = InputMultiPath(traits.Int, argstr='--padding %s', desc='Specify padding along region/type x,y,z bounding box', sep=',')
+    maskFlag = traits.Int(argstr='--maskFlag %d', desc='Set to 0 if you don''t want the voxels outside the defined region-type to be set to a fixed value. Set to 1 otherwise (default=1)')
+    value = traits.Int(argstr='--value %d', desc='Value to set voxels outside the region that is cropped. (default=0)')
 
 
 class CropLungOutputSpec(TraitedSpec):
@@ -2441,23 +575,136 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {'oct':'oct.nii','olm':'olm.nii'}
 
 
-class RemoveChestTypeFromLabelMapUsingParticlesInputSpec(CommandLineInputSpec):
-    input = File(desc='Input CT filename.', exists=True, argstr='--input "%s"')
-    inLabelMap = File(desc='Input label map file name', exists=True, argstr='--inLabelMap "%s"')
-    particles = File(desc='Particles file name.', exists=True, argstr='--particles "%s"')
-    cipType = traits.Int(desc='The ChestType to be removed. This should correspond to the type of particles being read in. The passed value should be an unsigned short and should conform to the conventions layed out in cipConventions.h ', argstr='--cipType %d')
+class EnhanceFissuresInImageInputSpec(CommandLineInputSpec):
+    lm = File(argstr='--lm "%s"', desc='Input lung label map file name. Only CT voxels in the foreground region of this \n      label map will be enhanced.', exists=True)
+    ct = File(argstr='--ct "%s"', desc='Input CT file to be enhanced.', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output, fissure-enhanced CT file name.', hash_files=False)
+    rsm = traits.Str(argstr='--rsm "%s"', desc='Right lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create thin plate spline surfaces. These surfaces will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.')
+    lsm = traits.Str(argstr='--lsm "%s"', desc='Left lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create a thin plate spline surface. This surface will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.')
 
 
-class RemoveChestTypeFromLabelMapUsingParticlesOutputSpec(TraitedSpec):
+class EnhanceFissuresInImageOutputSpec(TraitedSpec):
+    out = File(desc='Output, fissure-enhanced CT file name.', exists=True)
+
+
+class EnhanceFissuresInImage(SEMLikeCommandLine):
+    """title: EnhanceFissuresInImage
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program enhances fissure image features using logistic regression \n  classifiers.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = EnhanceFissuresInImageInputSpec
+    output_spec = EnhanceFissuresInImageOutputSpec
+    _cmd = " EnhanceFissuresInImage "
+    _outputs_filenames = {'out':'out.nii'}
+
+
+class EvaluateLungLobeSegmentationResultsInputSpec(CommandLineInputSpec):
+    gtLabelMap = File(argstr='--gtLabelMap "%s"', desc='Ground truth lung lobe label map used to compute Dice scores. Specifying has no effect if the automatic lung lobe         label map is not also specified (with the --autoLabelMap flag)\"; std::string autoLabelMapFileNameDesc = \"Automatic lung lobe label map used to compute Dice scores. Specifying has no effect if the ground truth lobe label map is not also specified (with the --gtLabelMap flag)', exists=True)
+    autoLabelMap = File(argstr='--autoLabelMap "%s"', desc='NA', exists=True)
+    regionAndTypePointsFileName = File(argstr='-i "%s"', desc='Region and type points file name. If specified, the ground truth lobe boundary surfaces will be computed with respect to the fissure points indicated in this file. Point-wise surface descrepancies between the ground truth surface and the automaticly segmented lobe surfaces will be computed with the points specified in this file. Additionally, full surface discrepancy measures will also be computed.', exists=True)
+    lo = File(argstr='--lo "%s"', desc='NA', exists=True)
+    ro = File(argstr='--ro "%s"', desc='NA', exists=True)
+    rh = File(argstr='--rh "%s"', desc='NA', exists=True)
+    loGT = File(argstr='--loGT "%s"', desc='NA', exists=True)
+    roGT = File(argstr='--roGT "%s"', desc='NA', exists=True)
+    rhGT = File(argstr='--rhGT "%s"', desc='NA', exists=True)
+
+
+class EvaluateLungLobeSegmentationResultsOutputSpec(TraitedSpec):
     pass
 
 
-class RemoveChestTypeFromLabelMapUsingParticles(SEMLikeCommandLine):
-    """title: RemoveChestTypeFromLabelMapUsingParticles
+class EvaluateLungLobeSegmentationResults(SEMLikeCommandLine):
+    """title: EvaluateLungLobeSegmentationResults
+
+category: Chest Imaging Platform.Toolkit.Quantification
+
+description: This program calculates a similarity measure between 2 CT images in a region specified by a label map. It takes as input the 2 CT images and their corresponding label maps, and a transformation file, and appends the values of the similarity metric to an existing xml file if one is provided.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/quantification
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = EvaluateLungLobeSegmentationResultsInputSpec
+    output_spec = EvaluateLungLobeSegmentationResultsOutputSpec
+    _cmd = " EvaluateLungLobeSegmentationResults "
+    _outputs_filenames = {}
+
+
+class ExampleCLIInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input image', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output file name', hash_files=False)
+    variance = traits.Float(argstr='--variance %f', desc='Gaussian variance to apply in the filter')
+    maxKernelWidth = traits.Int(argstr='--maxKernelWidth %d', desc='Maximum kernel width')
+
+
+class ExampleCLIOutputSpec(TraitedSpec):
+    output = File(desc='Output file name', exists=True)
+
+
+class ExampleCLI(SEMLikeCommandLine):
+    """title: ExampleCLI
 
 category: Chest Imaging Platform.Toolkit.Utils
 
-description: This program masks out region/types from a input labelmap using the region-type information in a particle file.
+description: This is just an example CLI that may be used as a template. The CLI just applies a gaussian filter to the image
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+contributor: Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: 
+  
+
+"""
+
+    input_spec = ExampleCLIInputSpec
+    output_spec = ExampleCLIOutputSpec
+    _cmd = " ExampleCLI "
+    _outputs_filenames = {'output':'output.nii'}
+
+
+class ExecuteSystemCommandInputSpec(CommandLineInputSpec):
+    command = traits.Str(argstr='--command "%s"', desc='System command to execute')
+    output = traits.Int(argstr='--output %d', desc='Result of the command (int)')
+
+
+class ExecuteSystemCommandOutputSpec(TraitedSpec):
+    pass
+
+
+class ExecuteSystemCommand(SEMLikeCommandLine):
+    """title: ExecuteSystemCommand
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program just executes a system command. The purpose is to run backgraound operations from Python modules or another sources
 
 version: 0.0.1
 
@@ -2467,26 +714,753 @@ license: Slicer
 
 contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
 
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ExecuteSystemCommandInputSpec
+    output_spec = ExecuteSystemCommandOutputSpec
+    _cmd = " ExecuteSystemCommand "
+    _outputs_filenames = {}
+
+
+class ExtractChestLabelMapInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output label map file name', hash_files=False)
+    regions = InputMultiPath(traits.Str, argstr='--regions %s', desc='Specify a chest region/regions name you want to extract (ex: LeftUpperLobe)', sep=',')
+    types = InputMultiPath(traits.Str, argstr='--types %s', desc='Specify a chest type/types name you want to extract (ex: Airway)', sep=',')
+    regionPair = InputMultiPath(traits.Str, argstr='--regionPair %s', desc='Specify a region name in a region-type pair you want to extract', sep=',')
+    typePair = InputMultiPath(traits.Str, argstr='--typePair %s', desc='Specify a type name in a region-type pair you want to extract', sep=',')
+
+
+class ExtractChestLabelMapOutputSpec(TraitedSpec):
+    olm = File(desc='Output label map file name', exists=True)
+
+
+class ExtractChestLabelMap(SEMLikeCommandLine):
+    """title: ExtractChestLabelMap
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program takes in a lung label map and producs a lung \nlabel map; it assumes the labeling conventions coded in cipConventions.h. \nThe user specifies the regions and types he/she is \ninterested in.  All other regions/types are set to UndefinedType \nand UndefinedRegion.  Given that regions are hierarchical, a region \nthat is higher in the hierarchy will be preferred to one that is \nlower.  E.g., if the user specifies both WholeLung and \nLeftSuperiorLobe, the region in the LeftSuperiorLobe will be defined as \nsuch, and WholeLung will be used elsewhere. Precedence will be as \nfollows: types, regions, region-type pairs. In \nother words, if the user requests both LeftLung and Airway (not as a \npair), then an Airway voxel in the LeftLung will be mapped to LeftLung \nin the output. If the user additionally requests the Airway, LeftLung \npair, then the entire voxel will be preserved.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+
+"""
+
+    input_spec = ExtractChestLabelMapInputSpec
+    output_spec = ExtractChestLabelMapOutputSpec
+    _cmd = " ExtractChestLabelMap "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class ExtractFissureBoundaryFromLobeMapInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input CT file name', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output CT file name', hash_files=False)
+
+
+class ExtractFissureBoundaryFromLobeMapOutputSpec(TraitedSpec):
+    olm = File(desc='Output CT file name', exists=True)
+
+
+class ExtractFissureBoundaryFromLobeMap(SEMLikeCommandLine):
+    """title: Extract Fissures from Lobes
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: Label fissures from a lobe segmentantion following the CIP Chest conventions. The output labelmap contains the input labelmap with the fissure information encoded as a chest type.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ExtractFissureBoundaryFromLobeMapInputSpec
+    output_spec = ExtractFissureBoundaryFromLobeMapOutputSpec
+    _cmd = " ExtractFissureBoundaryFromLobeMap "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class ExtractParticlesFromChestRegionChestTypeInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name. This is an optional input. If no label map is specified, \nthe ''ChestRegion'' and ''ChestType'' arrays in the input will be used to extract the region or type specified \nwith the ''--cipr'' and ''--cipt'' flags, respectively ', exists=True)
+    ip = File(argstr='--ip "%s"', desc='Input particles file name', exists=True)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output particles file name', hash_files=False)
+    cipr = InputMultiPath(traits.Str, argstr='--cipr %s', desc='Chest regions from which to extract particles.', sep=',')
+    cipt = InputMultiPath(traits.Str, argstr='--cipt %s', desc='Chest types for which to extract particles. If specifying a label map this flag \nis not relevent.', sep=',')
+
+
+class ExtractParticlesFromChestRegionChestTypeOutputSpec(TraitedSpec):
+    op = File(desc='Output particles file name', exists=True)
+
+
+class ExtractParticlesFromChestRegionChestType(SEMLikeCommandLine):
+    """title: ExtractParticlesFromChestRegionChestType
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: 
+    
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ExtractParticlesFromChestRegionChestTypeInputSpec
+    output_spec = ExtractParticlesFromChestRegionChestTypeOutputSpec
+    _cmd = " ExtractParticlesFromChestRegionChestType "
+    _outputs_filenames = {'op':'op.vtk'}
+
+
+class FilterAirwayParticleDataInputSpec(CommandLineInputSpec):
+    iap = File(argstr='--iap "%s"', desc='Input particles file name', exists=True)
+    oap = traits.Either(traits.Bool, File(), argstr='--oap "%s"', desc='Output particles file name', hash_files=False)
+    dist = traits.Float(argstr='--dist %f', desc='Maximum inter-particle distance. Two particles must be at least this close \ntogether to be considered for connectivity. , 	    ')
+    angle = traits.Float(argstr='--angle %f', desc='Particle angle threshold used to test the connectivity between two particles (in degrees). \nThe vector connecting two particles is computed. The angle formed between the connecting vector and the particle Hessian \neigenvector pointing in the direction of the airway axis is then considered. For both particles, this angle must be below \nthe specified threshold for the particles to be connected.')
+    ratio = traits.Float(argstr='--ratio %f', desc='Scale ratio threshold in the interval [0,1]. This value indicates the degree to which \ntwo particles can differ in scale and still be considered for connectivity. The higher the value, the more permisse the filter is \nwith respect to scale differences.')
+    maxSize = traits.Int(argstr='--maxSize %d', desc='Maximum component size. No component will be larger than the specified size ')
+    size = traits.Int(argstr='--size %d', desc='Component size cardinality threshold. Only components with this many particles or more \nwill be retained in the output. ')
+    maxScale = traits.Float(argstr='--maxScale %f', desc='Max allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.')
+    minScale = traits.Float(argstr='--minScale %f', desc='Min allowable scale. No connection will be made between two particles if either of them \nhave a scale that exceeds this amount.')
+
+
+class FilterAirwayParticleDataOutputSpec(TraitedSpec):
+    oap = File(desc='Output particles file name', exists=True)
+
+
+class FilterAirwayParticleData(SEMLikeCommandLine):
+    """title: FilterAirwayParticleData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program reads airway particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother, have scale that is sufficiently similar, and sufficiently \ndefine a local cylinder (i.e. they are sufficiently parallel with the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = FilterAirwayParticleDataInputSpec
+    output_spec = FilterAirwayParticleDataOutputSpec
+    _cmd = " FilterAirwayParticleData "
+    _outputs_filenames = {'oap':'oap.vtk'}
+
+
+class FilterConnectedComponentsInputSpec(CommandLineInputSpec):
+    inFileName = File(argstr='--inFileName "%s"', desc='Input label map which we want to filter.', exists=True)
+    outFileName = traits.Either(traits.Bool, File(), argstr='--outFileName "%s"', desc='Output filtered label map file name.', hash_files=False)
+    sizeThreshold = traits.Int(argstr='--sizeThreshold %d', desc='Minimum number of voxels in the connected component. Connected componented with number of voxels below this value will be removed from the labelmap.')
+    regionVecInclude = InputMultiPath(traits.Int, argstr='--regionVecInclude %s', desc='Specify a region in a region-type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    typeVecInclude = InputMultiPath(traits.Int, argstr='--typeVecInclude %s', desc='Specify a region in a region-type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    typePairVecInclude = InputMultiPath(traits.Int, argstr='--typePairVecInclude %s', desc='Specify a type in a region type pair you want to include in the filtering process. This flag should be used together with the -regionPair flag. Cannot set both include and exclude criteria.', sep=',')
+    regionPairVecInclude = InputMultiPath(traits.Int, argstr='--regionPairVecInclude %s', desc='Specify a region in a region type pair you want to include in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    regionVecExclude = InputMultiPath(traits.Int, argstr='--regionVecExclude %s', desc='Specify a region in a region-type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    typeVecExclude = InputMultiPath(traits.Int, argstr='--typeVecExclude %s', desc='Specify a region in a region-type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    typePairVecExclude = InputMultiPath(traits.Int, argstr='--typePairVecExclude %s', desc='Specify a type in a region type pair you want to exclude in the filtering process. This flag should be used together with the -regionPair flag. Cannot set both include and exclude criteria.', sep=',')
+    regionPairVecExclude = InputMultiPath(traits.Int, argstr='--regionPairVecExclude %s', desc='Specify a region in a region type pair you want to exclude in the filtering process. This flag should be used together with the -typePair flag. Cannot set both include and exclude criteria.', sep=',')
+    ax = traits.Bool(argstr='--ax ', desc='Set if the connected components will be evaluted on one axial slice at a time.  ')
+    cor = traits.Bool(argstr='--cor ', desc='Set if the connected components will be evaluted on one coronal slice at a time.  ')
+    sag = traits.Bool(argstr='--sag ', desc='Set if the connected components will be evaluted on one saggital slice at a time. ')
+    vol = traits.Bool(argstr='--vol ', desc='Set if the connected components will be evaluted on a volumetric basis.  ')
+
+
+class FilterConnectedComponentsOutputSpec(TraitedSpec):
+    outFileName = File(desc='Output filtered label map file name.', exists=True)
+
+
+class FilterConnectedComponents(SEMLikeCommandLine):
+    """title: FilterConnectedComponents
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program filters out connected components that are smaller than a set size. It reads a labelmap and regions and types. For each region / type or pair in the inclusion set (or each pair not in the exclusion set) , it first finds all the connected components having the corresponding label value. It then proceeds to remove labels for all connected components having a voxel number that is less than a user input threshold.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = FilterConnectedComponentsInputSpec
+    output_spec = FilterConnectedComponentsOutputSpec
+    _cmd = " FilterConnectedComponents "
+    _outputs_filenames = {'outFileName':'outFileName.nii'}
+
+
+class FilterFissureParticleDataInputSpec(CommandLineInputSpec):
+    ifp = File(argstr='--ifp "%s"', desc='Input particles file name', exists=True)
+    ofp = traits.Either(traits.Bool, File(), argstr='--ofp "%s"', desc='Output particles file name', hash_files=False)
+    dist = traits.Float(argstr='--dist %f', desc='Maximum inter-particle distance. Two particles must be at least this close \ntogether to be considered for connectivity ')
+    angle = traits.Float(argstr='--angle %f', desc='Particle angle threshold (degrees). The vector connecting \ntwo particles is compared to their respective orientation vectors (indicating the approximate normal \nvector to the local sheet they potentially lie on). If the angle between either of these vectors and \nthe connecting vector is less than this threshold, the particles are considered to be disconnected')
+    size = traits.Int(argstr='--size %d', desc='Component size cardinality threshold. Only components with this many particles or more \nwill be retained in the output')
+    maxSize = traits.Int(argstr='--maxSize %d', desc='Maximum component size. No component will be larger than the specified size')
+
+
+class FilterFissureParticleDataOutputSpec(TraitedSpec):
+    ofp = File(desc='Output particles file name', exists=True)
+
+
+class FilterFissureParticleData(SEMLikeCommandLine):
+    """title: FilterFissureParticleData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program reads fissure particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother and sufficiently define a local sheet (i.e. they are sufficiently orthogonal to the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = FilterFissureParticleDataInputSpec
+    output_spec = FilterFissureParticleDataOutputSpec
+    _cmd = " FilterFissureParticleData "
+    _outputs_filenames = {'ofp':'ofp.vtk'}
+
+
+class FilterVesselParticleDataInputSpec(CommandLineInputSpec):
+    ivp = File(argstr='--ivp "%s"', desc='Input particles file name', exists=True)
+    ovp = File(argstr='--ovp "%s"', desc='Output particles file name', exists=True)
+    dist = traits.Float(argstr='--dist %f', desc='Maximum inter-particle distance. Two particles must be at least this close \n                together to be considered for connectivity ')
+    angle = traits.Float(argstr='--angle %f', desc='Particle angle threshold used to test the connectivity between two particles (in degrees). \n                The vector connecting two particles is computed. The angle formed between the connecting vector and the particle Hessian \n                eigenvector pointing in the direction of the vessel axis is then considered. For both particles, this angle must be below \n                the specified threshold for the particles to be connected')
+    ratio = traits.Float(argstr='--ratio %f', desc='Scale ratio threshold in the interval [0,1]. This value indicates the degree to which \n                two particles can differ in scale and still be considered for connectivity. The higher the value, \n                the more permisse the filter is with respect to scale differences')
+    size = traits.Int(argstr='--size %d', desc='Component size cardinality threshold. Only components with this many particles or more \n                will be retained in the output')
+    maxSize = traits.Int(argstr='--maxSize %d', desc='Maximum component size. No component will be larger than the specified size')
+    maxScale = traits.Float(argstr='--maxScale %f', desc='Max allowable scale. No connection will be made between two particles if either of them \n                have a scale that exceeds this amount.')
+    minScale = traits.Float(argstr='--minScale %f', desc='Min  allowable scale. No connection will be made between two particles if either of them \n                have a scale that exceeds this amount.')
+    radiusName = traits.Str(argstr='--radiusName "%s"', desc='Name of the array containing the radius size. If not specified, the particles scale will be used.')
+
+
+class FilterVesselParticleDataOutputSpec(TraitedSpec):
+    pass
+
+
+class FilterVesselParticleData(SEMLikeCommandLine):
+    """title: FilterVesselParticleData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program reads vessels particles and filters them \nbased on connected components analysis. Particles are placed in \nthe same component provided they are sufficiently close to one \nanother, have scale that is sufficiently similar, and sufficiently \ndefine a local cylinder (i.e. they are sufficiently parallel with the \nvector connecting the two paticle spatial locations). Only \ncomponents that have cardinality greater than or equal to that \nspecified by the user will be retained in the output. Furthermore, \nthe output particles will have a defined 'unmergedComponents' \narray that indicates the component label assigned to each particle.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = FilterVesselParticleDataInputSpec
+    output_spec = FilterVesselParticleDataOutputSpec
+    _cmd = " FilterVesselParticleData "
+    _outputs_filenames = {}
+
+
+class FindPatchMatchInputSpec(CommandLineInputSpec):
+    ict = File(argstr='--ict "%s"', desc='Input CT file. The program will slide the patch over \nthis image and look for coordinates that correspond to exact overlap.', exists=True)
+    patch = File(argstr='--patch "%s"', desc='Input patch file. The program will slide this patch over \nthe image and look for coordinates that correspond to exact overlap.', exists=True)
+
+
+class FindPatchMatchOutputSpec(TraitedSpec):
+    pass
+
+
+class FindPatchMatch(SEMLikeCommandLine):
+    """title: FindPatchMatch
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: Perform an exhaustive search through an image and identify the \ncoordinates that correspond to an exact match with the input image. I, J, K Coordinates of exact \nmatch correspond to the position of the patch's origin and are written to the command line.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+   
+
+"""
+
+    input_spec = FindPatchMatchInputSpec
+    output_spec = FindPatchMatchOutputSpec
+    _cmd = " FindPatchMatch "
+    _outputs_filenames = {}
+
+
+class FitBSplineToDeformationFieldInputSpec(CommandLineInputSpec):
+    inputDeformation = File(argstr='--inputDeformation "%s"', desc='Input Deformation field file name', exists=True)
+    outputBSpline = traits.Either(traits.Bool, File(), argstr='--outputBSpline "%s"', desc='Output Bspline transfomration (.tfm)', hash_files=False)
+    nnodes = traits.Int(argstr='--nnodes %d', desc='Number of nodes for the BSpline.')
+
+
+class FitBSplineToDeformationFieldOutputSpec(TraitedSpec):
+    outputBSpline = File(desc='Output Bspline transfomration (.tfm)', exists=True)
+
+
+class FitBSplineToDeformationField(SEMLikeCommandLine):
+    """title: FitBSplineToDeformationField
+
+category: Chest Imaging Platform.Toolkit.Registration
+
+description:  This module fits a Bspline transformation to a non-linear displacement field.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/registration-0
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = FitBSplineToDeformationFieldInputSpec
+    output_spec = FitBSplineToDeformationFieldOutputSpec
+    _cmd = " FitBSplineToDeformationField "
+    _outputs_filenames = {'outputBSpline':'outputBSpline.mat'}
+
+
+class FitLobeSurfaceModelsToParticleDataInputSpec(CommandLineInputSpec):
+    ilfp = File(argstr='--ilfp "%s"', desc='Left lung fissure particles file name', exists=True)
+    ilvp = File(argstr='--ilvp "%s"', desc='Left lung vessel particles file name', exists=True)
+    ilap = File(argstr='--ilap "%s"', desc='Left lung airway particles file name', exists=True)
+    irfp = File(argstr='--irfp "%s"', desc='Right lung fissure particles file name', exists=True)
+    irvp = File(argstr='--irvp "%s"', desc='Right lung vessel particles file name', exists=True)
+    irap = File(argstr='--irap "%s"', desc='Right lung airway particles file name', exists=True)
+    ilsm = File(argstr='--ilsm "%s"', desc='Input left lobes surface model file name', exists=True)
+    irsm = File(argstr='--irsm "%s"', desc='Input right lobes surface model file name', exists=True)
+    olsm = traits.Either(traits.Bool, File(), argstr='--olsm "%s"', desc='Output left lobes surface model file name', hash_files=False)
+    orsm = traits.Either(traits.Bool, File(), argstr='--orsm "%s"', desc='Output right lobes surface model file name', hash_files=False)
+    var = traits.Float(argstr='--var %f', desc='Shape variance threshold. This indicates how much of \n      the variance you want accounted for during the shape model fitting process')
+    fd = traits.Float(argstr='--fd %f', desc='Fissure sigma distance value for the TPS to particles optimization')
+    vd = traits.Float(argstr='--vd %f', desc='Vessel sigma distance value for the TPS to particles optimization')
+    ad = traits.Float(argstr='--ad %f', desc='Airway sigma distance value for the TPS to particles optimization')
+    ft = traits.Float(argstr='--ft %f', desc='Fissure sigma theta value for the TPS to particles optimization')
+    vt = traits.Float(argstr='--vt %f', desc='Vessel sigma theta value for the TPS to particles optimization')
+    at = traits.Float(argstr='--at %f', desc='Airway sigma theta value for the TPS to particles optimization')
+    reg = traits.Float(argstr='--reg %f', desc='The higher this value, the more departures from the mean shape are penalized')
+    lw = traits.Bool(argstr='--lw ', desc='Set to 1 to use stored mode weights for initialization. Set to 0 otherwise.')
+    rw = traits.Bool(argstr='--rw ', desc='Set to 1 to use stored mode weights for initialization. Set to 0 otherwise.')
+    iters = traits.Int(argstr='--iters %d', desc='Number of iterations to perform for Nelder-Mead simplex model fitting')
+
+
+class FitLobeSurfaceModelsToParticleDataOutputSpec(TraitedSpec):
+    olsm = File(desc='Output left lobes surface model file name', exists=True)
+    orsm = File(desc='Output right lobes surface model file name', exists=True)
+
+
+class FitLobeSurfaceModelsToParticleData(SEMLikeCommandLine):
+    """title: FitFissureSurfaceModelToParticleData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program is used to fit left and right lobe boundary shape models to \nparticles data. It is expected that the input shape model is generated with the 'GenerateLobeSurfaceModels' \nprogram. The output shape models have the same form as the input shape models, but they indicate how much to \nweight each of the primary modes of variation in order to achieve a good fit to the particles data.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = FitLobeSurfaceModelsToParticleDataInputSpec
+    output_spec = FitLobeSurfaceModelsToParticleDataOutputSpec
+    _cmd = " FitLobeSurfaceModelsToParticleData "
+    _outputs_filenames = {'olsm':'olsm.csv','orsm':'orsm.csv'}
+
+
+class GenerateAtlasConvexHullInputSpec(CommandLineInputSpec):
+    leftAtlas = File(argstr='--leftAtlas "%s"', desc='Left lung atlas file name', exists=True)
+    rightAtlas = File(argstr='--rightAtlas "%s"', desc='Right lung atlas file name', exists=True)
+    output = File(argstr='--output "%s"', desc='Output convex hull file name', exists=True)
+    numRotations = traits.Int(argstr='--numRotations %d', desc='Number of rotations. This quanity relates to the accuracy of the final \n      convex hull. Increasing the number of rotations increases accuracy. If this quantity changes, \n      so should the resolution degrees parameter (specified by the -dr flag). E.g. if number of \n      rotations increases by a factor of two, degrees resolution should decrease by a factor \n      of two.')
+    degrees = traits.Float(argstr='--degrees %f', desc='Degrees resolution. This quanity relates to the accuracy of the \n      final convex hull. Decreasing the degrees resolution increases accuracy. If this quantity \n      changes, so should the number of rotations parameter (specified by the -nr flag). E.g. if \n      number of rotations increases by a factor of two, degrees resolution should decrease by \n      a factor of two')
+    sample = traits.Float(argstr='--sample %f', desc='Down sample factor')
+    probability = traits.Float(argstr='--probability %f', desc='Probability threshold in the interval [0,1]. This parameter \n      controls the level at which the atlas is thresholded prior to convex hull \n      creation')
+
+
+class GenerateAtlasConvexHullOutputSpec(TraitedSpec):
+    pass
+
+
+class GenerateAtlasConvexHull(SEMLikeCommandLine):
+    """title: GenerateAtlasConvexHull
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: his program reads atlas lung images and generates a convex hull image \n  corresponding to them. It is assumed that the atlas exists as two separate atlases: one for \n  the left lung and one for the right. It is also assumed that the the maximum value in each \n  corresponds to a probability of 1 and the value 0 corresponds to a probability of 0. The \n  algorithm proceeds by reading in the left atlas and thresholding according to a specified \n  probability threhold (a float-valued quantity ranging from 0 to 1). The right atlas is read \n  in and similarly thresholded. The union of the two images is created, and the resulting \n  image is downsampled for faster processing. After downsampling, the convex hull is created. \n  The convex hull is represented as a binary image (0 = background, 1 = foreground). The \n  convex hull is upsampled so that it has the same extent as the original image, and it is \n  then written to file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = GenerateAtlasConvexHullInputSpec
+    output_spec = GenerateAtlasConvexHullOutputSpec
+    _cmd = " GenerateAtlasConvexHull "
+    _outputs_filenames = {}
+
+
+class GenerateBinaryThinning3DInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Input binary mask', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output skeleton', hash_files=False)
+
+
+class GenerateBinaryThinning3DOutputSpec(TraitedSpec):
+    out = File(desc='Output skeleton', exists=True)
+
+
+class GenerateBinaryThinning3D(SEMLikeCommandLine):
+    """title: GenerateBinaryThinning3D
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description: This program generates a skeleton from a binary mask
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/segmentation
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = GenerateBinaryThinning3DInputSpec
+    output_spec = GenerateBinaryThinning3DOutputSpec
+    _cmd = " GenerateBinaryThinning3D "
+    _outputs_filenames = {'out':'out.nii'}
+
+
+class GenerateDistanceMapFromLabelMapInputSpec(CommandLineInputSpec):
+    labelMap = traits.Str(argstr='--labelMap "%s"', desc='Input label map file name')
+    distanceMap = traits.Str(argstr='--distanceMap "%s"', desc='Output distance map file name')
+    downsample = traits.Float(argstr='--downsample %f', desc='Downsample factor. The input label map will be \n            downsampled by the specified amount before the distance map is computed. The resulting \n            distance map will then be scaled up by the same amount before writing.')
+    region = traits.Int(argstr='--region %d', desc='Specify the chest region of the object the distance \n              map is to be computed with respect to. UNDEFINEDREGION by default')
+    type = traits.Int(argstr='--type %d', desc='Specify the chest type of the object the distance \n              map is to be computed with respect to. UNDEFINEDTYPE by default')
+    interiorPositive = traits.Bool(argstr='--interiorPositive ', desc='Set this flag to indicate that the interior \n              of the structure of interest should be assigned positive distance values')
+
+
+class GenerateDistanceMapFromLabelMapOutputSpec(TraitedSpec):
+    pass
+
+
+class GenerateDistanceMapFromLabelMap(SEMLikeCommandLine):
+    """title: GenerateDistanceMapFromLabelMap
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program can be used to compute a distance map from an \ninput label map (that adheres to the CIP label map conventions \nlaid out in cipConventions.h). The user must specify which \nstructure of interest the distance map should be computed with \nrespect to by indicating the chest region and/or chest type. If \nthe chest type is not specified, any voxel meeting the indicated \nchest type will be set to foreground and vice versa. The user also \nhas the option of downsampling the label map prior to distance map \ncomputation, which should speed computation time. The resulting \ndistance map will by upsampled by the same amount before writing.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+
+"""
+
+    input_spec = GenerateDistanceMapFromLabelMapInputSpec
+    output_spec = GenerateDistanceMapFromLabelMapOutputSpec
+    _cmd = " GenerateDistanceMapFromLabelMap "
+    _outputs_filenames = {}
+
+
+class GenerateImageSubVolumesInputSpec(CommandLineInputSpec):
+    lm = File(argstr='--lm "%s"', desc='Label map file name', exists=True)
+    ct = File(argstr='--ct "%s"', desc='CT file name', exists=True)
+    ctPre = traits.Str(argstr='--ctPre "%s"', desc='CT sub-volume file name prefix. Each sub-volume extracted will be written to file. The file name used will be this prefix plus a numerical identifier followed by the .nhdr file extension.')
+    lmPre = traits.Str(argstr='--lmPre "%s"', desc='Label map sub-volume file name prefix. This is an optional argument and will have no effect unless the --wls flag is set to 1. Each sub-volume extracted will be written to file. The file name used will be this prefix plus a numerical identifier followed by the .nhdr file extension.')
+    wls = traits.Bool(argstr='--wls ', desc='Boolean flag to indicate whether label map sub-volumes should be written in addition to the CT sub-volumes. Default: False.')
+    roi = traits.Int(argstr='--roi %d', desc='Length in voxels of sub-volume edge to extract. ')
+    overlap = traits.Int(argstr='--overlap %d', desc='Length in voxels of overlap between sub-volume regions. ')
+
+
+class GenerateImageSubVolumesOutputSpec(TraitedSpec):
+    pass
+
+
+class GenerateImageSubVolumes(SEMLikeCommandLine):
+    """title: GenerateImageSubVolumes
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program accepts as input a CT image and a corresponding label map. It produces a collection of subvolumes of the CT image and (optionally) of the label map image. The user specifies the size of the sub-volume to extract and can optionally supply an overlap value (the amount of overlap between sub-volumes). Sub-volumes over a given region of the image will only be extracted provided that there is at least one foreground label map voxel in that region. The user only specifies an output prefix; each of the subvolumes written will have a numerical suffix attached to it.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
 acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
   
 
 """
 
-    input_spec = RemoveChestTypeFromLabelMapUsingParticlesInputSpec
-    output_spec = RemoveChestTypeFromLabelMapUsingParticlesOutputSpec
-    _cmd = " RemoveChestTypeFromLabelMapUsingParticles "
+    input_spec = GenerateImageSubVolumesInputSpec
+    output_spec = GenerateImageSubVolumesOutputSpec
+    _cmd = " GenerateImageSubVolumes "
     _outputs_filenames = {}
 
 
+class GenerateLesionSegmentationInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Input CT image', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output level set of the segmented nodule. The nodule boundary is set at the -0.5 level', hash_files=False)
+    fulloutput = traits.Bool(argstr='--fulloutput ', desc='Resample the output levelset to match the input image.')
+    seeds = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), argstr='--seeds "%s"...', desc='Seed points on module (LPS coordinates)')
+    maximumRadius = traits.Float(argstr='--maximumRadius %f', desc='Maximum radius of the lesion in mm. This can be used as an alternate way of specifiying the bounds.')
+    ROI = InputMultiPath(traits.Float, argstr='--ROI %s', desc='Bounds of the ROI if any: 6 parameters in LPS coordinates', sep=',')
+    outputROI = traits.Bool(argstr='--outputROI ')
+    roiImage = traits.Either(traits.Bool, File(), argstr='--roiImage "%s"', hash_files=False)
+    sigma = InputMultiPath(traits.Float, argstr='--sigma %s', desc='Manually specify sigma. This is an array with 3 values in physical units. This defaults to the maximumsspacing in the dataset, if unspecified', sep=',')
+    partSolid = traits.Bool(argstr='--partSolid ', desc='Specify whether the lesion is part-solid. Default solid lesion.')
+
+
+class GenerateLesionSegmentationOutputSpec(TraitedSpec):
+    out = File(desc='Output level set of the segmented nodule. The nodule boundary is set at the -0.5 level', exists=True)
+    roiImage = File(exists=True)
+
+
+class GenerateLesionSegmentation(SEMLikeCommandLine):
+    """title: Lesion Segmentation
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description: This program segmenta a nodular lesion for quantiative assesment
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/segmentation
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateLesionSegmentationInputSpec
+    output_spec = GenerateLesionSegmentationOutputSpec
+    _cmd = " GenerateLesionSegmentation "
+    _outputs_filenames = {'out':'out.nii','roiImage':'roiImage.nii'}
+
+
+class GenerateLobeSurfaceModelsInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map to serve as starting point for lung lobe \nsegmentation .The level of lung segmentation ''grunularity'' should be at the left lung right lung split \nlevel. In other words, a mask divided into thirds (left and right) will work fine, as will one for which \nonly the left and right lung are labeled', exists=True)
+    irlm = File(argstr='--irlm "%s"', desc='Reference image label map corresponding to the reference points. \nThis is the image to which all other image data in the training set is registered to.', exists=True)
+    dir = traits.Str(argstr='--dir "%s"', desc='Directory containing resources needed to build the shape model. \nThis directory is expected to contain a collection of file pairs: a transform file and a \nregion and type points file. Each pair corresponds to a single case. The transform file \nindicates how to transform the case so that it aligns with a reference case and is expected \nto have the extension ''_TO_10002K_INSP_STD_BWH_COPD_transform.txt''. The region and type \npoints file contains physical coordinates along the right horizontal, right oblique, and left oblique \nlobe boundaries. It is expected to have the extension ''_regionAndTypePoints.csv''. For a given pair \nthe prefix is expected to be the same.')
+    orsm = traits.Either(traits.Bool, File(), argstr='--orsm "%s"', desc='Output right oblique and right horizontal shape model file name. The first \nhalf of the entries in the saved fill will correspond to the right oblique boundary surface. \nThe second half of the entries will correspond to the right horizontal boundary surface.', hash_files=False)
+    olsm = traits.Either(traits.Bool, File(), argstr='--olsm "%s"', desc='Output left lung shape model file name. This file will contain the shape model \ndescribing the boundary between the left upper and left lower lobes.', hash_files=False)
+    ot = traits.Str(argstr='--ot "%s"', desc='Output reference image to input label map transform file name.')
+    max = traits.Float(argstr='--max %f', desc='Maximum step length for registration')
+    min = traits.Float(argstr='--min %f', desc='Minimum step length for registration')
+    transScale = traits.Float(argstr='--transScale %f', desc='Translation scale for affine registration')
+    down = traits.Float(argstr='--down %f', desc='Downsample factor to apply before registration,       ')
+    numIters = traits.Int(argstr='--numIters %d', desc='Number of iterations')
+
+
+class GenerateLobeSurfaceModelsOutputSpec(TraitedSpec):
+    orsm = File(desc='Output right oblique and right horizontal shape model file name. The first \nhalf of the entries in the saved fill will correspond to the right oblique boundary surface. \nThe second half of the entries will correspond to the right horizontal boundary surface.', exists=True)
+    olsm = File(desc='Output left lung shape model file name. This file will contain the shape model \ndescribing the boundary between the left upper and left lower lobes.', exists=True)
+
+
+class GenerateLobeSurfaceModels(SEMLikeCommandLine):
+    """title: GenerateLobeSurfaceModels
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program is used to generate fissure shape models based \non a training set. The basic approach is as follows: a reference image \nis read and then registered to the label map for which the user \nwants to produce fissure models. Additionally, a set of training \ndata is read in. These data sets consist of fissure indices and a \ntransform file that indicates the mapping between the training data \nlabel map and the reference label map. Once the reference image is \nregistered to the input image, the resulting transform in \nconjunction with the training data transform is used to map the \ntraining fissure points to the input image's coordinate frame. This \nis done repeatedly for all the training data sets. Once all the \nfissure points are in the coordinate frame of the input image, PCA \nis performed to get the mean and modes of the fissure points. This \ndata is then printed to file. \n\nThe output file format is as follows: the first line contains the \norigin of the input image. The second line contains the spacing of \nthe input image. The third line indicates the number of modes, \nN. The fourth line is the mean vector. The entries are for the \ncontinuous index z-values of the control points. The next N lines \ncontain the mode variances and a weight value. Upon generation of \nthe shape model file, the weight value will be 0. Later in the lobe \nsegmentation process, this value can be overwritten with a weight \nhas been found by fitting to particles data. The next N lines are \nthe modes themselves -- again, the modes represent the variation of \nthe control points in the z-direction (the range of our TPS \nfunction). The length of each mode (and mean) vector is m, where m \nindicates the number of control points. Finally, the next m lines \nindicate the control point indices (the domain locations). Note \nthat the z-value for these entries is 0. This is to emphasize that \nthey are in the domain -- the x-y plane. Two shape model files can \nbe saved: one for the left lung and one for the right lung. In the \nright lung PCA is performed over the right oblique and right horizontal \nsurfaces taken together. In the corresponding saved file, the first \nhalf of the points represent the right oblique surface, and the \nsecond half of the points represent the right horizontal surface. \nNote that the right oblique and right horizontal surfaces share the \nsame points in the domain.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateLobeSurfaceModelsInputSpec
+    output_spec = GenerateLobeSurfaceModelsOutputSpec
+    _cmd = " GenerateLobeSurfaceModels "
+    _outputs_filenames = {'orsm':'orsm.csv','olsm':'olsm.csv'}
+
+
+class GenerateMedianFilteredImageInputSpec(CommandLineInputSpec):
+    radius = traits.Float(argstr='--radius %f', desc='Median filter radius')
+    ict = File(argstr='--ict "%s"', desc='Input CT file name', exists=True)
+    oct = traits.Either(traits.Bool, File(), argstr='--oct "%s"', desc='Output CT file name', hash_files=False)
+    CTDirectory = Directory(argstr='--CTDirectory "%s"', desc='Directory image series', exists=True)
+
+
+class GenerateMedianFilteredImageOutputSpec(TraitedSpec):
+    oct = File(desc='Output CT file name', exists=True)
+
+
+class GenerateMedianFilteredImage(SEMLikeCommandLine):
+    """title: GenerateMedianFilteredImage
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: Median Filter of a CT volume
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateMedianFilteredImageInputSpec
+    output_spec = GenerateMedianFilteredImageOutputSpec
+    _cmd = " GenerateMedianFilteredImage "
+    _outputs_filenames = {'oct':'oct.nii'}
+
+
+class GenerateModelInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Input mask file name', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output model file name', hash_files=False)
+    smooth = traits.Int(argstr='--smooth %d', desc='Number of smoothing iterations.')
+    label = traits.Int(argstr='--label %d', desc='Foreground label in the label map to be used for generating the model.')
+    reduc = traits.Float(argstr='--reduc %f', desc='Target reduction fraction for decimation')
+
+
+class GenerateModelOutputSpec(TraitedSpec):
+    out = File(desc='Output model file name', exists=True)
+
+
+class GenerateModel(SEMLikeCommandLine):
+    """title: GenerateModel
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program generates a 3D model given an input label map mask using the discrete marching cubes algorithm.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = GenerateModelInputSpec
+    output_spec = GenerateModelOutputSpec
+    _cmd = " GenerateModel "
+    _outputs_filenames = {'out':'out.vtk'}
+
+
 class GenerateNLMFilteredImageInputSpec(CommandLineInputSpec):
-    inputFile = File(desc='Input CT file name', exists=True, argstr='--inputFile "%s"')
-    outputFile = traits.Either(traits.Bool, File(), hash_files=False, desc='Output CT file name', argstr='--outputFile "%s"')
-    CTDirectory = Directory(desc='Directory image series', exists=True, argstr='--CTDirectory "%s"')
-    sigma = traits.Float(desc='Noise power. If it is underestimated, the algorithm fails to remove the noise. If it is overestimated, over-blurring is likely to occur.', argstr='--sigma %f')
-    rs = InputMultiPath(traits.Int, desc='The algorithm search for similar voxels in a neighborhood of this radius (radii larger than 5,5,5 are very slow, and the results can be only marginally better. Small radii may fail to effectively remove the noise).', sep=',', argstr='--rs %s')
-    rc = InputMultiPath(traits.Int, desc='Similarity between blocks is computed as the difference between mean values and gradients. These parameters are computed fitting a hyperplane with LS inside a neighborhood of this size', sep=',', argstr='--rc %s')
-    hp = traits.Float(desc='This parameter is related to noise; the larger the parameter, the more aggressive the filtering. Should be near 1, and only values between 0.8 and 1.2 are allowed', argstr='--hp %f')
-    ps = traits.Float(desc='To accelerate computations, preselection is used: if the normalized difference is above this threshold, the voxel will be discarded (non used for average)', argstr='--ps %f')
+    inputFile = File(argstr='--inputFile "%s"', desc='Input CT file name', exists=True)
+    outputFile = traits.Either(traits.Bool, File(), argstr='--outputFile "%s"', desc='Output CT file name', hash_files=False)
+    CTDirectory = Directory(argstr='--CTDirectory "%s"', desc='Directory image series', exists=True)
+    sigma = traits.Float(argstr='--sigma %f', desc='Noise power. If it is underestimated, the algorithm fails to remove the noise. If it is overestimated, over-blurring is likely to occur.')
+    rs = InputMultiPath(traits.Int, argstr='--rs %s', desc='The algorithm search for similar voxels in a neighborhood of this radius (radii larger than 5,5,5 are very slow, and the results can be only marginally better. Small radii may fail to effectively remove the noise).', sep=',')
+    rc = InputMultiPath(traits.Int, argstr='--rc %s', desc='Similarity between blocks is computed as the difference between mean values and gradients. These parameters are computed fitting a hyperplane with LS inside a neighborhood of this size', sep=',')
+    hp = traits.Float(argstr='--hp %f', desc='This parameter is related to noise; the larger the parameter, the more aggressive the filtering. Should be near 1, and only values between 0.8 and 1.2 are allowed')
+    ps = traits.Float(argstr='--ps %f', desc='To accelerate computations, preselection is used: if the normalized difference is above this threshold, the voxel will be discarded (non used for average)')
 
 
 class GenerateNLMFilteredImageOutputSpec(TraitedSpec):
@@ -2520,585 +1494,60 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {'outputFile':'outputFile.nii'}
 
 
-class LabelAirwayParticlesByGenerationInputSpec(CommandLineInputSpec):
-    inPart = File(desc='Input particles file name', exists=True, argstr='--inPart "%s"')
-    outPart = traits.Either(traits.Bool, File(), hash_files=False, desc='Output particles file name', argstr='--outPart "%s"')
-    atlas = InputMultiPath(traits.Str, desc='Airway generation labeled atlas file name. \n      An airway generation labeled atlas is a particles data set that has point data array point named \n      ''ChestType'' that, for each particle, has a correctly labeled airway generation label. \n      Labeling must conform to the standards set forth in ''cipConventions.h''. \n      The atlas must be in the same coordinate frame as the input dataset that \n      is to be labeled. Multiple atlases may be specified. These atlases are \n      used to compute the emission probabilities (see descriptions of the HMM \n      algorithm) using kernel density estimation.', sep=',', argstr='--atlas %s')
-    distThresh = traits.Float(desc='Particle distance threshold. If two particles are \n      farther apart than this threshold, they will not considered connected. Otherwise, a graph edge \n      will be formed between the particles where the edge weight is a function of the distance \n      between the particles. The weighted graph is then fed to a minimum spanning tree algorithm, the \n      output of which is used to establish directionality throught the particles for HMM analysis.', argstr='--distThresh %f')
-    kdeROI = traits.Float(desc='The spherical radius region of interest \n      over which contributions to the kernel density estimation are made. Only atlas particles that \n      are within this physical distance will contribute to the estimate. By default, all atlas \n      particles will contribute to the estimate.', argstr='--kdeROI %f')
-    root = traits.Int(desc='The particle ID of the airway tree root if known.', argstr='--root %d')
-    results = traits.Bool(desc='Print results. Setting this flag assumes that the input particles \n      have been labeled. This option can be used for debugging and for quality assessment.', argstr='--results ')
-    kdeMode = traits.Bool(desc='Set to 1 to use KDE-based classification for airway label assignment. \n      This is equivalent to only using the emission probabilities from the overall HMTM model.', argstr='--kdeMode ')
+class GenerateOtsuLungCastInputSpec(CommandLineInputSpec):
+    ict = File(argstr='--ict "%s"', desc='Input CT image file name', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output lung mask file name', hash_files=False)
+    lowerClip = traits.Int(argstr='--lowerClip %d', desc='Lower clip value applied to input image before segmentation. Any value below the value specified with this flag will\nbe replaced with the value specified by -r flag.')
+    lowerReplace = traits.Int(argstr='--lowerReplace %d', desc='Lower replacement value applied to input image before segmentation.')
+    upperClip = traits.Int(argstr='--upperClip %d', desc='Upper clip value applied to input image before segmentation.Any value above the value specified with this flag will be\nreplaced with the value specified by the -R flag. If the -R flag is not used, a default value of 1024 will be used as the replacement value.')
+    upperReplace = traits.Int(argstr='--upperReplace %d', desc='Upper replacement value applied to input image before segmentation. Any value above the value specified with this flag will\nreplace the value specified using the -u flag. If no value is specified with the -u flag, the default of 1024 will be used.')
 
 
-class LabelAirwayParticlesByGenerationOutputSpec(TraitedSpec):
-    outPart = File(desc='Output particles file name', exists=True)
+class GenerateOtsuLungCastOutputSpec(TraitedSpec):
+    olm = File(desc='Output lung mask file name', exists=True)
 
 
-class LabelAirwayParticlesByGeneration(SEMLikeCommandLine):
-    """title: LabelAirwayParticlesByGeneration
+class GenerateOtsuLungCast(SEMLikeCommandLine):
+    """title: GenerateOtsuLungCast
 
-category: Chest Imaging Platform.Toolkit.Particles
+category: Chest Imaging Platform.Toolkit.Segmentation
 
-description: This program takes an input airway particles dataset \n  and assigns airway generation labels to each particle. The assigned labels are \n  coded in the ChestType point data arrays in the output particles data set. \n  The algorithm uses a Hidden Markov Model framework work to perform the generation \n  labeling.
+description: This program produces an Otsu lung cast. (Cast is meant\nto refer to it being a preliminary mask from which other\nmasks are derived / molded). The program simply interfaces\nwith the itkCIPOtsuLungCastImageFilter. Before invoking the\nfilter, however, the user has the option to clip the intensity\nvalues of the input image. It's generally recommend to clip\nanything below -1024 or above 1024 to 1024.
 
 version: 0.0.1
 
-documentation-url: https://chestimagingplatform.org/particles
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = LabelAirwayParticlesByGenerationInputSpec
-    output_spec = LabelAirwayParticlesByGenerationOutputSpec
-    _cmd = " LabelAirwayParticlesByGeneration "
-    _outputs_filenames = {'outPart':'outPart.vtk'}
-
-
-class GenerateAtlasConvexHullInputSpec(CommandLineInputSpec):
-    leftAtlas = File(desc='Left lung atlas file name', exists=True, argstr='--leftAtlas "%s"')
-    rightAtlas = File(desc='Right lung atlas file name', exists=True, argstr='--rightAtlas "%s"')
-    output = File(desc='Output convex hull file name', exists=True, argstr='--output "%s"')
-    numRotations = traits.Int(desc='Number of rotations. This quanity relates to the accuracy of the final \n      convex hull. Increasing the number of rotations increases accuracy. If this quantity changes, \n      so should the resolution degrees parameter (specified by the -dr flag). E.g. if number of \n      rotations increases by a factor of two, degrees resolution should decrease by a factor \n      of two.', argstr='--numRotations %d')
-    degrees = traits.Float(desc='Degrees resolution. This quanity relates to the accuracy of the \n      final convex hull. Decreasing the degrees resolution increases accuracy. If this quantity \n      changes, so should the number of rotations parameter (specified by the -nr flag). E.g. if \n      number of rotations increases by a factor of two, degrees resolution should decrease by \n      a factor of two', argstr='--degrees %f')
-    sample = traits.Float(desc='Down sample factor', argstr='--sample %f')
-    probability = traits.Float(desc='Probability threshold in the interval [0,1]. This parameter \n      controls the level at which the atlas is thresholded prior to convex hull \n      creation', argstr='--probability %f')
-
-
-class GenerateAtlasConvexHullOutputSpec(TraitedSpec):
-    pass
-
-
-class GenerateAtlasConvexHull(SEMLikeCommandLine):
-    """title: GenerateAtlasConvexHull
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: his program reads atlas lung images and generates a convex hull image \n  corresponding to them. It is assumed that the atlas exists as two separate atlases: one for \n  the left lung and one for the right. It is also assumed that the the maximum value in each \n  corresponds to a probability of 1 and the value 0 corresponds to a probability of 0. The \n  algorithm proceeds by reading in the left atlas and thresholding according to a specified \n  probability threhold (a float-valued quantity ranging from 0 to 1). The right atlas is read \n  in and similarly thresholded. The union of the two images is created, and the resulting \n  image is downsampled for faster processing. After downsampling, the convex hull is created. \n  The convex hull is represented as a binary image (0 = background, 1 = foreground). The \n  convex hull is upsampled so that it has the same extent as the original image, and it is \n  then written to file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
+documentation-url: https://chestimagingplatform.org/segmentation
 
 license: Slicer
 
 contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
 
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = GenerateAtlasConvexHullInputSpec
-    output_spec = GenerateAtlasConvexHullOutputSpec
-    _cmd = " GenerateAtlasConvexHull "
-    _outputs_filenames = {}
-
-
-class ResampleLabelMapInputSpec(CommandLineInputSpec):
-    labelMapFile = File(desc='Label map file name to resample', exists=True, argstr='--labelMapFile "%s"')
-    inputTransform = InputMultiPath(traits.Str, desc='Input transform file name(s). The last transform entered will be applied first', sep=',', argstr='--inputTransform %s')
-    resampledFile = traits.Either(traits.Bool, File(), hash_files=False, desc='Resampled label map (output) file name', argstr='--resampledFile "%s"')
-    destinationFile = File(desc='Label map file name to resampDestinatin file name. This should be a header file that contains the necessary information (image spacing, origin, and size) for the resampling process.', exists=True, argstr='--destinationFile "%s"')
-    invertTransformation = traits.Bool(desc='Uses the inverse transformation if set to True. Default: False.', argstr='--invertTransformation ')
-    dimension = traits.Int(desc='Dimension of the image being resampled. Default: 3.', argstr='--dimension %d')
-
-
-class ResampleLabelMapOutputSpec(TraitedSpec):
-    resampledFile = File(desc='Resampled label map (output) file name', exists=True)
-
-
-class ResampleLabelMap(SEMLikeCommandLine):
-    """title: ResampleLabelMap
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program resamples a label map using an affine transform (read from file)
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ResampleLabelMapInputSpec
-    output_spec = ResampleLabelMapOutputSpec
-    _cmd = " ResampleLabelMap "
-    _outputs_filenames = {'resampledFile':'resampledFile.nii'}
-
-
-class GenerateStenciledLabelMapFromParticlesInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input label map file name. Used to retrieve spacing, origin, and dimensions for \ncreating output label map', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name', argstr='--olm "%s"')
-    ip = File(desc='Input particles file name', exists=True, argstr='--ip "%s"')
-    sigma = traits.Float(desc='The CT scanner point spread function sigma. 0.0 by default.', argstr='--sigma %f')
-    radius = traits.Float(desc='Stencil radius in mm.', argstr='--radius %f')
-    height = traits.Float(desc='Cylinder stencil height in mm. Default is 1mm. This should typically be set to the \ninter-particle distance.', argstr='--height %f')
-    vessel = traits.Bool(desc='Set this flag to indicate that in the input particles correspond to vessels.', argstr='--vessel ')
-    airway = traits.Bool(desc='Set this flag to indicate that in the input particles correspond to airways.', argstr='--airway ')
-    fissure = traits.Bool(desc='Set this flag to indicate that in the input particles correspond to fissures.', argstr='--fissure ')
-    sphere = traits.Bool(desc='Set this flag to indicate that the sphere stencil should be used.', argstr='--sphere ')
-    cylinder = traits.Bool(desc='Set this flag to indicate that the cylinder stencil should be used.', argstr='--cylinder ')
-    scale = traits.Bool(desc='Setting this flag will cause the stencil pattern to be scaled according to particle \nscale. If set, any radius value specified using the -r flag will be ignored. Scaling will be performed using predetermined \nequations relating particle scale and CT point spread function sigma (set using the -ctSigma flag).', argstr='--scale ')
-    dnn_radius = traits.Bool(desc='Setting this flag will cause the stencil pattern to be scaled according to particle \ndnn radius. If set, any radius value specified using the -r flag will be ignored. Scaling will be performed using predetermined \nequations relating particle dnn_radius and CT point spread function sigma (set using the -ctSigma flag).', argstr='--dnn_radius ')
-    dnn_radius_name = traits.Str(desc='Name of the particles array containing dnn radius information. If not specified, \nno information will be used for generating the stencil.', argstr='--dnn_radius_name "%s"')
-
-
-class GenerateStenciledLabelMapFromParticlesOutputSpec(TraitedSpec):
-    olm = File(desc='Output label map file name', exists=True)
-
-
-class GenerateStenciledLabelMapFromParticles(SEMLikeCommandLine):
-    """title: GenerateStenciledLabelMapFromParticles
-
-category: Chest Imaging Platform.Toolkit.Particles
-
-description: This program reads a particles dataset and creates a stenciled label map corresponding to them. An input label map is used simply to get spacing, origin, and dimensions of the output label map. Particles can correspond to vessels, airways, or fissures. Currently, sphere and cylinder stencils are supported. The user has the option of scaling the stencil pattern using the particle scale. Scaling in this case means scaling the radius for both the sphere and cylinder stencils. The height of the cylinder stencil remains fixed.
-
-version: 0.0.1
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes \nof Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not \nnecessarily represent the official views of the National Institutes of Health.
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
   
 
 """
 
-    input_spec = GenerateStenciledLabelMapFromParticlesInputSpec
-    output_spec = GenerateStenciledLabelMapFromParticlesOutputSpec
-    _cmd = " GenerateStenciledLabelMapFromParticles "
+    input_spec = GenerateOtsuLungCastInputSpec
+    output_spec = GenerateOtsuLungCastOutputSpec
+    _cmd = " GenerateOtsuLungCast "
     _outputs_filenames = {'olm':'olm.nii'}
-
-
-class ReadDicomWriteTagsInputSpec(CommandLineInputSpec):
-    root = traits.Str(desc='Root directory containing the other dicom directories', argstr='--root "%s"')
-    outFileName = traits.Str(desc='Output csv file containing dicom tag information', argstr='--outFileName "%s"')
-    series = traits.Int(desc='Use this flag to specifiy the series number', argstr='--series %d')
-    dirList = InputMultiPath(traits.Str, desc='Specifiy as many input directories as desired using this flag.\n            Note that if a root dicom directory is specified using the -r flag, any\n            directory specified using the -i will be eliminated from consideration\n            and overwritten using the root directory', sep=',', argstr='--dirList %s')
-
-
-class ReadDicomWriteTagsOutputSpec(TraitedSpec):
-    pass
-
-
-class ReadDicomWriteTags(SEMLikeCommandLine):
-    """title: ReadDicomWriteTags
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program reads a CT (DICOM) image, extracts tags of\n        interest and their values and then prints them file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-    
-
-"""
-
-    input_spec = ReadDicomWriteTagsInputSpec
-    output_spec = ReadDicomWriteTagsOutputSpec
-    _cmd = " ReadDicomWriteTags "
-    _outputs_filenames = {}
-
-
-class ComputeFissureFeatureVectorsInputSpec(CommandLineInputSpec):
-    ct = File(desc='Input CT file to be enhanced.', exists=True, argstr='--ct "%s"')
-    lm = File(desc='Input lung label map file name. This label map will be used to determine whether \n      the feature vectors to compute are in the left or right lung.', exists=True, argstr='--lm "%s"')
-    vp = traits.Str(desc='Vessel particles to use for the enhancement. Particles are expected to be unfiltered \n      (filtering is done internally for consistency with other data sets).', argstr='--vp "%s"')
-    points = traits.Str(desc='Particles file indicating at what locations to compute the feature vectors.', argstr='--points "%s"')
-    rsm = traits.Str(desc='Right lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create thin plate spline surfaces. These surfaces will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.', argstr='--rsm "%s"')
-    lsm = traits.Str(desc='Left lung lobe boundaries shape model file name. The mean points of the shape model will \n      be used to create a thin plate spline surface. This surface will be used to compute certain features. A right \n      shape model file OR a left shape model file (but not both) must be specified.', argstr='--lsm "%s"')
-    outt = traits.Str(desc='Comma-separated value (csv) file that will contain the true fissure feature vectors \n      for each point location indicated by the input polydata file.', argstr='--outt "%s"')
-    outf = traits.Str(desc='Comma-separated value (csv) file that will contain the false fissure feature vectors \n      for each point location indicated by the input polydata file.', argstr='--outf "%s"')
-
-
-class ComputeFissureFeatureVectorsOutputSpec(TraitedSpec):
-    pass
-
-
-class ComputeFissureFeatureVectors(SEMLikeCommandLine):
-    """title: ComputeFissureFeatureVectors
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program generates a collection of feature vectors at point locations \n  indicated by an input polydata file.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = ComputeFissureFeatureVectorsInputSpec
-    output_spec = ComputeFissureFeatureVectorsOutputSpec
-    _cmd = " ComputeFissureFeatureVectors "
-    _outputs_filenames = {}
-
-
-class GenerateLesionSegmentationInputSpec(CommandLineInputSpec):
-    opt_in = File(desc='Input CT image', exists=True, argstr='--in "%s"')
-    out = traits.Either(traits.Bool, File(), hash_files=False, desc='Output level set of the segmented nodule. The nodule boundary is set at the -0.5 level', argstr='--out "%s"')
-    fulloutput = traits.Bool(desc='Resample the output levelset to match the input image.', argstr='--fulloutput ')
-    seeds = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), desc='Seed points on module (LPS coordinates)', argstr='--seeds "%s"...')
-    maximumRadius = traits.Float(desc='Maximum radius of the lesion in mm. This can be used as an alternate way of specifiying the bounds.', argstr='--maximumRadius %f')
-    ROI = InputMultiPath(traits.Float, desc='Bounds of the ROI if any: 6 parameters in LPS coordinates', sep=',', argstr='--ROI %s')
-    outputROI = traits.Bool(argstr='--outputROI ')
-    roiImage = traits.Either(traits.Bool, File(), hash_files=False, argstr='--roiImage "%s"')
-    sigma = InputMultiPath(traits.Float, desc='Manually specify sigma. This is an array with 3 values in physical units. This defaults to the maximumsspacing in the dataset, if unspecified', sep=',', argstr='--sigma %s')
-    partSolid = traits.Bool(desc='Specify whether the lesion is part-solid. Default solid lesion.', argstr='--partSolid ')
-
-
-class GenerateLesionSegmentationOutputSpec(TraitedSpec):
-    out = File(desc='Output level set of the segmented nodule. The nodule boundary is set at the -0.5 level', exists=True)
-    roiImage = File(exists=True)
-
-
-class GenerateLesionSegmentation(SEMLikeCommandLine):
-    """title: Lesion Segmentation
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program segmenta a nodular lesion for quantiative assesment
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateLesionSegmentationInputSpec
-    output_spec = GenerateLesionSegmentationOutputSpec
-    _cmd = " GenerateLesionSegmentation "
-    _outputs_filenames = {'roiImage':'roiImage.nii','out':'out.nii'}
-
-
-class GenerateImageSubVolumesInputSpec(CommandLineInputSpec):
-    lm = File(desc='Label map file name', exists=True, argstr='--lm "%s"')
-    ct = File(desc='CT file name', exists=True, argstr='--ct "%s"')
-    ctPre = traits.Str(desc='CT sub-volume file name prefix. Each sub-volume extracted will be written to file. The file name used will be this prefix plus a numerical identifier followed by the .nhdr file extension.', argstr='--ctPre "%s"')
-    lmPre = traits.Str(desc='Label map sub-volume file name prefix. This is an optional argument and will have no effect unless the --wls flag is set to 1. Each sub-volume extracted will be written to file. The file name used will be this prefix plus a numerical identifier followed by the .nhdr file extension.', argstr='--lmPre "%s"')
-    wls = traits.Bool(desc='Boolean flag to indicate whether label map sub-volumes should be written in addition to the CT sub-volumes. Default: False.', argstr='--wls ')
-    roi = traits.Int(desc='Length in voxels of sub-volume edge to extract. ', argstr='--roi %d')
-    overlap = traits.Int(desc='Length in voxels of overlap between sub-volume regions. ', argstr='--overlap %d')
-
-
-class GenerateImageSubVolumesOutputSpec(TraitedSpec):
-    pass
-
-
-class GenerateImageSubVolumes(SEMLikeCommandLine):
-    """title: GenerateImageSubVolumes
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: This program accepts as input a CT image and a corresponding label map. It produces a collection of subvolumes of the CT image and (optionally) of the label map image. The user specifies the size of the sub-volume to extract and can optionally supply an overlap value (the amount of overlap between sub-volumes). Sub-volumes over a given region of the image will only be extracted provided that there is at least one foreground label map voxel in that region. The user only specifies an output prefix; each of the subvolumes written will have a numerical suffix attached to it.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateImageSubVolumesInputSpec
-    output_spec = GenerateImageSubVolumesOutputSpec
-    _cmd = " GenerateImageSubVolumes "
-    _outputs_filenames = {}
-
-
-class GenerateSimpleLungMaskInputSpec(CommandLineInputSpec):
-    input = File(desc='Input Chest CT volume', exists=True, argstr='--input "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output Lung Mask', argstr='--output "%s"')
-    lowDose = traits.Bool(desc=' Enable if this is a low dose-noisy scan', argstr='--lowDose ')
-
-
-class GenerateSimpleLungMaskOutputSpec(TraitedSpec):
-    output = File(desc='Output Lung Mask', exists=True)
-
-
-class GenerateSimpleLungMask(SEMLikeCommandLine):
-    """title: Generate Simple Lung Mask
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description:  Generate Simple Lung Mask
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the author \n    and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateSimpleLungMaskInputSpec
-    output_spec = GenerateSimpleLungMaskOutputSpec
-    _cmd = " GenerateSimpleLungMask "
-    _outputs_filenames = {'output':'output.nii'}
-
-
-class RegisterLungAtlasInputSpec(CommandLineInputSpec):
-    ct = File(desc='CT file name', exists=True, argstr='--ct "%s"')
-    mesh = File(desc='Convex hull mesh file name', exists=True, argstr='--mesh "%s"')
-    trans = traits.Str(desc='Output transform file name', argstr='--trans "%s"')
-    bone = traits.Int(desc='Threshold value for bone. Any voxel having HU intensity greater than or equal to this value will be considered bone and will be added to the fixed point set. ', argstr='--bone %d')
-    iterations = traits.Int(desc='Number of iterations', argstr='--iterations %d')
-
-
-class RegisterLungAtlasOutputSpec(TraitedSpec):
-    pass
-
-
-class RegisterLungAtlas(SEMLikeCommandLine):
-    """title: RegisterLungAtlas
-
-category: Chest Imaging Platform.Toolkit.Registration
-
-description: This program is used to register a lung atlas convex hull mesh to the bones (ribs) in CT image. It used the iterativeclosest point algorithm with an affine transform to perform the registration. The input CT image is thresholded at a specified level: all voxels (physical points) above the threshold are added to the target point set. We assume that the ribs will be the bony objects that the mesh points will attract to. The final transform is written to file for image resampling using other tools.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/registration
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = RegisterLungAtlasInputSpec
-    output_spec = RegisterLungAtlasOutputSpec
-    _cmd = " RegisterLungAtlas "
-    _outputs_filenames = {}
-
-
-class SegmentLungLobesInputSpec(CommandLineInputSpec):
-    ilm = File(desc='Input lung label map file name. Left and right lungs must be uniquely labeled.', exists=True, argstr='--ilm "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output label map file name with the lung lobe segmented.', argstr='--olm "%s"')
-    ilsm = traits.Str(desc='File name of shape model describing the boundary between the lobes \nin the left lung.', argstr='--ilsm "%s"')
-    irsm = traits.Str(desc='File name of shape model describing the boundaries between the lobes \nin the right lung.', argstr='--irsm "%s"')
-    rhf = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), desc='Fiducals along right horizontal fissure', argstr='--rhf "%s"...')
-    rof = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), desc='Fiducials along right oblique fissure', argstr='--rof "%s"...')
-    lof = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), desc='Fiducials along left oblique fissure', argstr='--lof "%s"...')
-    coordSytem = traits.Enum("RAS", "LPS", "Index", desc='Point coordinate system.     \n        RAS   - Right-Anterior-Superior \n        LPS   - Left-Posterior-Superior \n        Index - Image index coordinates.,       ', argstr='--coordSytem "%s"')
-    lofp = traits.Str(desc='Left oblique particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the left oblique fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.', argstr='--lofp "%s"')
-    rofp = traits.Str(desc='Right oblique particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the right oblique fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.', argstr='--rofp "%s"')
-    rhfp = traits.Str(desc='Right horizontal particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the right horizontal fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.', argstr='--rhfp "%s"')
-    irtp = traits.Str(desc='Region and type points file indicating a set of points that lying on the lobe boundaries. \nIf specified, these points will be used in addition to any particle points supplied in order to form a full set of \npoints along the lobe boundaries through which interpolating surfaces will be fit.', argstr='--irtp "%s"')
-    opt_lambda = traits.Float(desc='Thin plate spline smoothing parameter.', argstr='--lambda %f')
-    rms = traits.Bool(desc='Setting this flag will cause the mean of the right shape model \n      to be used instead of the fit shape model.', argstr='--rms ')
-    lms = traits.Bool(desc='Setting this flag will cause the mean of the left shape model \nto be used instead of the fit shape model.', argstr='--lms ')
-
-
-class SegmentLungLobesOutputSpec(TraitedSpec):
-    olm = File(desc='Output label map file name with the lung lobe segmented.', exists=True)
-
-
-class SegmentLungLobes(SEMLikeCommandLine):
-    """title: Segment Lung Lobes
-
-category: Chest Imaging Platform.Toolkit.Segmentation
-
-description: This program reads a label map image (where the labels \ncorrespond to the conventions laid out cipChestConventions.h) as \nwell as particles defining the lobe boundaries and produces a \nlabel map with the lung lobes identified. The input is assumed to \nhave the left and right lungs uniquely labeled. The user can pass \nparticles for the left lung only (left oblique fissure particles), \nright lung only (both right oblique and right horizontal fissure \nparticles) or both. Thin plate splines are used to define the \ninterpolation boundaries between the lobes. It is assumed that the \ninput particles datasets are 'clean' in the sense that each \nparticle corresponds to (or is very likely to correspond to) the \nfissure it represents.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/segmentation
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = SegmentLungLobesInputSpec
-    output_spec = SegmentLungLobesOutputSpec
-    _cmd = " SegmentLungLobes "
-    _outputs_filenames = {'olm':'olm.nii'}
-
-
-class CreateVolumeFromSlicesInputSpec(CommandLineInputSpec):
-    filepattern = traits.Str(desc='Input dicom directory', argstr='--filepattern "%s"')
-    output = traits.Either(traits.Bool, File(), hash_files=False, desc='Output image file name', argstr='--output "%s"')
-    fslice = traits.Int(desc='First Slice Value. Default=0', argstr='--fslice %d')
-    lslice = traits.Int(desc='Last Slice Value. Default=0', argstr='--lslice %d')
-    spacing = InputMultiPath(traits.Float, desc='Spacing of output volume. 3 values: spx,spy,spz', sep=',', argstr='--spacing %s')
-    origin = InputMultiPath(traits.Float, desc='Origin for output volume. 3 values: ox,oy,oz', sep=',', argstr='--origin %s')
-
-
-class CreateVolumeFromSlicesOutputSpec(TraitedSpec):
-    output = File(desc='Output image file name', exists=True)
-
-
-class CreateVolumeFromSlices(SEMLikeCommandLine):
-    """title: CreateVoluemFromSlices
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This simple program takes as an argument a file pattern describing \ndescribing image files within a directory, and produces a single volume file as \noutput. This is useful to convert microCT image slices into volume. The pattern follows printf format
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-   
-
-"""
-
-    input_spec = CreateVolumeFromSlicesInputSpec
-    output_spec = CreateVolumeFromSlicesOutputSpec
-    _cmd = " CreateVolumeFromSlices "
-    _outputs_filenames = {'output':'output.nii'}
-
-
-class GenerateMedianFilteredImageInputSpec(CommandLineInputSpec):
-    radius = traits.Float(desc='Median filter radius', argstr='--radius %f')
-    ict = File(desc='Input CT file name', exists=True, argstr='--ict "%s"')
-    oct = traits.Either(traits.Bool, File(), hash_files=False, desc='Output CT file name', argstr='--oct "%s"')
-    CTDirectory = Directory(desc='Directory image series', exists=True, argstr='--CTDirectory "%s"')
-
-
-class GenerateMedianFilteredImageOutputSpec(TraitedSpec):
-    oct = File(desc='Output CT file name', exists=True)
-
-
-class GenerateMedianFilteredImage(SEMLikeCommandLine):
-    """title: GenerateMedianFilteredImage
-
-category: Chest Imaging Platform.Toolkit.Processing
-
-description: Median Filter of a CT volume
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/processing
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = GenerateMedianFilteredImageInputSpec
-    output_spec = GenerateMedianFilteredImageOutputSpec
-    _cmd = " GenerateMedianFilteredImage "
-    _outputs_filenames = {'oct':'oct.nii'}
-
-
-class TransferRegionAndTypeIndicesToFromPointsInputSpec(CommandLineInputSpec):
-    ip = File(desc='Input region and type points file name (csv).', exists=True, argstr='--ip "%s"')
-    ii = File(desc='Input region and type indices file name (csv).', exists=True, argstr='--ii "%s"')
-    op = traits.Either(traits.Bool, File(), hash_files=False, desc='Output region and type points file name (csv).', argstr='--op "%s"')
-    oi = traits.Either(traits.Bool, File(), hash_files=False, desc='Output region and type indices file name (csv).', argstr='--oi "%s"')
-    ict = File(desc='Input reference CT file needed for origin and spacing information', exists=True, argstr='--ict "%s"')
-
-
-class TransferRegionAndTypeIndicesToFromPointsOutputSpec(TraitedSpec):
-    op = File(desc='Output region and type points file name (csv).', exists=True)
-    oi = File(desc='Output region and type indices file name (csv).', exists=True)
-
-
-class TransferRegionAndTypeIndicesToFromPoints(SEMLikeCommandLine):
-    """title: TransferRegionAndTypeIndicesToFromPoints
-
-category: Chest Imaging Platform.Toolkit.Utils
-
-description: This program converts region and type indices files to region and type \npoints files and vice-versa.
-
-version: 0.0.1
-
-documentation-url: https://chestimagingplatform.org/utils
-
-license: Slicer
-
-contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
-
-acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
-  
-
-"""
-
-    input_spec = TransferRegionAndTypeIndicesToFromPointsInputSpec
-    output_spec = TransferRegionAndTypeIndicesToFromPointsOutputSpec
-    _cmd = " TransferRegionAndTypeIndicesToFromPoints "
-    _outputs_filenames = {'oi':'oi','op':'op'}
 
 
 class GenerateOverlayImagesInputSpec(CommandLineInputSpec):
-    lm = File(desc='Input label map file name.', exists=True, argstr='--lm "%s"')
-    ct = File(desc='Input CT file name', exists=True, argstr='--ct "%s"')
-    overlays = InputMultiPath(traits.Str, desc='Names of the overlay images to produce. The images will be spaced \nevenly across the bounding box in the direction orthogonal to the plane of interest', sep=',', argstr='--overlays %s')
-    prefix = traits.Str(desc='The prefix is only relevant for use with --all. Use this flag to indicate \nthe file name prefix to be used for the output overlays. Appended to the prefix will be an integer \nvalue indicating the overlay number. E.g. a prefex of ''foo'' will produce result in the first overlay \nfile name ''foo0000.png'' (four digits are used to represent the file number).', argstr='--prefix "%s"')
-    axial = traits.Bool(desc='Set to 1 if axial overlay images are desired (1 by default).', argstr='--axial ')
-    coronal = traits.Bool(desc='Set to 1 if coronal overlay images are desired (0 by default).', argstr='--coronal ')
-    sagittal = traits.Bool(desc='Set to 1 if sagittal overlay images are desired (0 by default).', argstr='--sagittal ')
-    bookEnds = traits.Bool(desc='Set to 1 in order to make overlays relative to the bounding box endpoints instead of \nthe bounding box interior.', argstr='--bookEnds ')
-    all = traits.Bool(desc='Use of this flag will produce an overlay image for every slice that has foreground\nregion. If using this flag, you should also use --prefix in order to specify the output overlays.', argstr='--all ')
-    window = traits.Int(desc='The window width setting in Hounsfield units for window-leveling.', argstr='--window %d')
-    level = traits.Int(desc='The level setting in Hounsfield units for window-leveling.', argstr='--level %d')
-    opacity = traits.Float(desc='A real number between 0 and 1 indicating the opacity of the overlay (default is 0.5).', argstr='--opacity %f')
-    region = traits.Str(desc='The chest region over which to compute the bounding box which in turn defines \nwhere to take the slice planes from for the overlays. By default this value is set to UNDEFINEDREGION. If both \nthe chest region and chest type are left undefined, the entire foreground region will we considered when \ncomputing the bounding box.', argstr='--region "%s"')
-    type = traits.Str(desc='The chest type over which to compute the bounding box which in turn defines \nwhere to take the slice planes from for the overlays. By default this value is set to UNDEFINEDTYPE. If both \nthe chest region and chest type are left undefined, the entire foreground region will we considered when \ncomputing the bounding box.', argstr='--type "%s"')
+    lm = File(argstr='--lm "%s"', desc='Input label map file name.', exists=True)
+    ct = File(argstr='--ct "%s"', desc='Input CT file name', exists=True)
+    overlays = InputMultiPath(traits.Str, argstr='--overlays %s', desc='Names of the overlay images to produce. The images will be spaced \nevenly across the bounding box in the direction orthogonal to the plane of interest', sep=',')
+    prefix = traits.Str(argstr='--prefix "%s"', desc='The prefix is only relevant for use with --all. Use this flag to indicate \nthe file name prefix to be used for the output overlays. Appended to the prefix will be an integer \nvalue indicating the overlay number. E.g. a prefex of ''foo'' will produce result in the first overlay \nfile name ''foo0000.png'' (four digits are used to represent the file number).')
+    axial = traits.Bool(argstr='--axial ', desc='Set to 1 if axial overlay images are desired (1 by default).')
+    coronal = traits.Bool(argstr='--coronal ', desc='Set to 1 if coronal overlay images are desired (0 by default).')
+    sagittal = traits.Bool(argstr='--sagittal ', desc='Set to 1 if sagittal overlay images are desired (0 by default).')
+    bookEnds = traits.Bool(argstr='-b ', desc='Set to 1 in order to make overlays relative to the bounding box endpoints instead of \nthe bounding box interior.')
+    all = traits.Bool(argstr='--all ', desc='Use of this flag will produce an overlay image for every slice that has foreground\nregion. If using this flag, you should also use --prefix in order to specify the output overlays.')
+    window = traits.Int(argstr='--window %d', desc='The window width setting in Hounsfield units for window-leveling.')
+    level = traits.Int(argstr='--level %d', desc='The level setting in Hounsfield units for window-leveling.')
+    opacity = traits.Float(argstr='--opacity %f', desc='A real number between 0 and 1 indicating the opacity of the overlay (default is 0.5).')
+    region = traits.Str(argstr='--region "%s"', desc='The chest region over which to compute the bounding box which in turn defines \nwhere to take the slice planes from for the overlays. By default this value is set to UNDEFINEDREGION. If both \nthe chest region and chest type are left undefined, the entire foreground region will we considered when \ncomputing the bounding box.')
+    type = traits.Str(argstr='--type "%s"', desc='The chest type over which to compute the bounding box which in turn defines \nwhere to take the slice planes from for the overlays. By default this value is set to UNDEFINEDTYPE. If both \nthe chest region and chest type are left undefined, the entire foreground region will we considered when \ncomputing the bounding box.')
 
 
 class GenerateOverlayImagesOutputSpec(TraitedSpec):
@@ -3131,9 +1580,617 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
+class GenerateParenchymaPhenotypesInputSpec(CommandLineInputSpec):
+    ic = File(argstr='--ic "%s"', desc='Input CT file name', exists=True)
+    ipl = File(argstr='--ipl "%s"', desc='Input partial lung label map file name', exists=True)
+    ill = File(argstr='--ill "%s"', desc='Input lung lobe label map file name', exists=True)
+    oh = traits.Either(traits.Bool, File(), argstr='--oh "%s"', desc='Output histogram file name', hash_files=False)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output phenotypes file name', hash_files=False)
+    min = traits.Int(argstr='--min %d', desc=' Value at low end of histogram.')
+    max = traits.Int(argstr='--max %d', desc=' Value at high end of histogram.')
+
+
+class GenerateParenchymaPhenotypesOutputSpec(TraitedSpec):
+    oh = File(desc='Output histogram file name', exists=True)
+    op = File(desc='Output phenotypes file name', exists=True)
+
+
+class GenerateParenchymaPhenotypes(SEMLikeCommandLine):
+    """title: GenerateParenchymaPhenotypes
+
+category: Chest Imaging Platform.Toolkit.Quantification
+
+description: This program is used to compute regional histograms and typical parenchyma phenotypes for emphysema assessment and other parenchymal abnormalities.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/quantification
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = GenerateParenchymaPhenotypesInputSpec
+    output_spec = GenerateParenchymaPhenotypesOutputSpec
+    _cmd = " GenerateParenchymaPhenotypes "
+    _outputs_filenames = {'oh':'oh','op':'op'}
+
+
+class GeneratePartialLungLabelMapInputSpec(CommandLineInputSpec):
+    ict = File(argstr='--ict "%s"', desc='CT image file name', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output segmentation file name', hash_files=False)
+    hm = File(argstr='--hm "%s"', desc='Help mask file name. The helper mask is a crude lung segmentation that \ncan be supplied to assist the segmentation for difficult cases.', exists=True)
+    lcv = traits.Int(argstr='--lcv %d', desc='Lower clip value applied to input image before segmentation. \nEverything below the clip value will be assigned the replacement value.')
+    lrv = traits.Int(argstr='--lrv %d', desc='Lower replacement value applied to input image before segmentation. \nEverything below the clip value will be assigned the replacement value.')
+    ucv = traits.Int(argstr='--ucv %d', desc='Upper clip value applied to input image before segmentation. \nEverything above the clip value will be assigned the replacement value.')
+    urv = traits.Int(argstr='--urv %d', desc='Upper replacement value applied to input image before segmentation. \nEverything above the clip value will be assigned the replacement value.')
+    lsr = traits.Int(argstr='--lsr %d', desc='Radius used to split the left and right lungs. Large values lead \nto more aggressive splitting, and may slightly degrade the segmentation quality around \nthe splitting region.')
+    al = traits.Int(argstr='--al %d', desc='Lower intensity thresold for airways')
+    au = traits.Int(argstr='--au %d', desc='Upper intensity thresold for airways')
+    av = traits.Float(argstr='--av %f', desc='The maximum total volume of the airway tree segmentation in mm^3')
+    ff = traits.Bool(argstr='--ff ', desc='Indicates if scan is feet first.')
+
+
+class GeneratePartialLungLabelMapOutputSpec(TraitedSpec):
+    olm = File(desc='Output segmentation file name', exists=True)
+
+
+class GeneratePartialLungLabelMap(SEMLikeCommandLine):
+    """title: GeneratePartialLungLabelMap
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description: Segment a CT image into lung regions with an approximate aiway segmentation.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/segmentation
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GeneratePartialLungLabelMapInputSpec
+    output_spec = GeneratePartialLungLabelMapOutputSpec
+    _cmd = " GeneratePartialLungLabelMap "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class GenerateSimpleLungMaskInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input Chest CT volume', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output Lung Mask', hash_files=False)
+    lowDose = traits.Bool(argstr='--lowDose ', desc=' Enable if this is a low dose-noisy scan')
+
+
+class GenerateSimpleLungMaskOutputSpec(TraitedSpec):
+    output = File(desc='Output Lung Mask', exists=True)
+
+
+class GenerateSimpleLungMask(SEMLikeCommandLine):
+    """title: Generate Simple Lung Mask
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description:  Generate Simple Lung Mask
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/segmentation
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the author \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateSimpleLungMaskInputSpec
+    output_spec = GenerateSimpleLungMaskOutputSpec
+    _cmd = " GenerateSimpleLungMask "
+    _outputs_filenames = {'output':'output.nii'}
+
+
+class GenerateStatisticsForAirwayGenerationLabelingInputSpec(CommandLineInputSpec):
+    input = InputMultiPath(traits.Str, argstr='--input %s', desc='Input particles file names.', sep=',')
+    ref = File(argstr='--ref "%s"', desc='Specify a (labeled) reference particle dataset to compute statistics for emission probabilities. For each particle in this dataset, every other particle in the files specified with the -i flag will be considered. If the two particles have the same generation label and are within the distance specified by the --ed flag, then the scale difference, angle, and distance between the particles will be computed and used to compute the class conditional probabilities for that generation. This is an optional argument. Note that if it is specified, the same file should not also appear as an input specified with the -i flag.', exists=True)
+    emissionProbsFileName = traits.Either(traits.Bool, File(), argstr='-e "%s"', desc='csv file in which to write the computed emission probability statistics.', hash_files=False)
+    ntp = traits.Either(traits.Bool, File(), argstr='--ntp "%s"', desc='csv file in which to write the computed transition probability scale and angle statics.', hash_files=False)
+    tp = traits.Either(traits.Bool, File(), argstr='--tp "%s"', desc='csv file in which to write the transition probabilities. The output will be an 11x11 matrix. The rows indicate the ''from'' generation and the columns represent the ''to'' generation. The probabilities are computed simply by counting the number of times a given transition occurs and then normalizing.', hash_files=False)
+    distThresh = traits.Float(argstr='--distThresh %f', desc='Particle distance threshold for constructing minimum spanning tree. Particles further apart than this distance will not have an edge placed between them in the weighted graph passed to the min spanning tree algorithm')
+    ed = traits.Float(argstr='--ed %f', desc='The radius of the epsilon ball used when considering if a particle should be considered for computing the class-conditional emission probabilities. Only necessary if a reference particle dataset is specified with the --ed flag.')
+
+
+class GenerateStatisticsForAirwayGenerationLabelingOutputSpec(TraitedSpec):
+    emissionProbsFileName = File(desc='csv file in which to write the computed emission probability statistics.', exists=True)
+    ntp = File(desc='csv file in which to write the computed transition probability scale and angle statics.', exists=True)
+    tp = File(desc='csv file in which to write the transition probabilities. The output will be an 11x11 matrix. The rows indicate the ''from'' generation and the columns represent the ''to'' generation. The probabilities are computed simply by counting the number of times a given transition occurs and then normalizing.', exists=True)
+
+
+class GenerateStatisticsForAirwayGenerationLabeling(SEMLikeCommandLine):
+    """title: GenerateStatisticsForAirwayGenerationLabeling
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program computes statistics needed as inputs to the LabelAirwayParticlesByGeneration program. It computes these statistics over (possibly) multiple, labeled input airway particles datasets. The user must specify information needed to construct the minimum spanning tree (which encodes topology over the particles). This information should be the same that is used for the LabelAirwayParticlesByGeneration program.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health \n    under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateStatisticsForAirwayGenerationLabelingInputSpec
+    output_spec = GenerateStatisticsForAirwayGenerationLabelingOutputSpec
+    _cmd = " GenerateStatisticsForAirwayGenerationLabeling "
+    _outputs_filenames = {'emissionProbsFileName':'emissionProbsFileName.csv','ntp':'ntp.csv','tp':'tp.csv'}
+
+
+class GenerateStenciledLabelMapFromParticlesInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name. Used to retrieve spacing, origin, and dimensions for \ncreating output label map', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output label map file name', hash_files=False)
+    ip = File(argstr='--ip "%s"', desc='Input particles file name', exists=True)
+    sigma = traits.Float(argstr='--sigma %f', desc='The CT scanner point spread function sigma. 0.0 by default.')
+    radius = traits.Float(argstr='--radius %f', desc='Stencil radius in mm.')
+    height = traits.Float(argstr='--height %f', desc='Cylinder stencil height in mm. Default is 1mm. This should typically be set to the \ninter-particle distance.')
+    vessel = traits.Bool(argstr='--vessel ', desc='Set this flag to indicate that in the input particles correspond to vessels.')
+    airway = traits.Bool(argstr='--airway ', desc='Set this flag to indicate that in the input particles correspond to airways.')
+    fissure = traits.Bool(argstr='--fissure ', desc='Set this flag to indicate that in the input particles correspond to fissures.')
+    sphere = traits.Bool(argstr='--sphere ', desc='Set this flag to indicate that the sphere stencil should be used.')
+    cylinder = traits.Bool(argstr='--cylinder ', desc='Set this flag to indicate that the cylinder stencil should be used.')
+    scale = traits.Bool(argstr='--scale ', desc='Setting this flag will cause the stencil pattern to be scaled according to particle \nscale. If set, any radius value specified using the -r flag will be ignored. Scaling will be performed using predetermined \nequations relating particle scale and CT point spread function sigma (set using the -ctSigma flag).')
+    dnn_radius = traits.Bool(argstr='--dnn_radius ', desc='Setting this flag will cause the stencil pattern to be scaled according to particle \ndnn radius. If set, any radius value specified using the -r flag will be ignored. Scaling will be performed using predetermined \nequations relating particle dnn_radius and CT point spread function sigma (set using the -ctSigma flag).')
+    dnn_radius_name = traits.Str(argstr='--dnn_radius_name "%s"', desc='Name of the particles array containing dnn radius information. If not specified, \nno information will be used for generating the stencil.')
+
+
+class GenerateStenciledLabelMapFromParticlesOutputSpec(TraitedSpec):
+    olm = File(desc='Output label map file name', exists=True)
+
+
+class GenerateStenciledLabelMapFromParticles(SEMLikeCommandLine):
+    """title: GenerateStenciledLabelMapFromParticles
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program reads a particles dataset and creates a stenciled label map corresponding to them. An input label map is used simply to get spacing, origin, and dimensions of the output label map. Particles can correspond to vessels, airways, or fissures. Currently, sphere and cylinder stencils are supported. The user has the option of scaling the stencil pattern using the particle scale. Scaling in this case means scaling the radius for both the sphere and cylinder stencils. The height of the cylinder stencil remains fixed.
+
+version: 0.0.1
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes \nof Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not \nnecessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GenerateStenciledLabelMapFromParticlesInputSpec
+    output_spec = GenerateStenciledLabelMapFromParticlesOutputSpec
+    _cmd = " GenerateStenciledLabelMapFromParticles "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class GetStructuresInLabelMapInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input label map file name.', exists=True)
+
+
+class GetStructuresInLabelMapOutputSpec(TraitedSpec):
+    pass
+
+
+class GetStructuresInLabelMap(SEMLikeCommandLine):
+    """title: GetStructuresInLabelMap
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program reads in a label map image and writes to the command line a list of the chest-region chest-type pairs that are present.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GetStructuresInLabelMapInputSpec
+    output_spec = GetStructuresInLabelMapOutputSpec
+    _cmd = " GetStructuresInLabelMap "
+    _outputs_filenames = {}
+
+
+class GetTransformationKappaInputSpec(CommandLineInputSpec):
+    fct = File(argstr='--fct "%s"', desc='fixed CT File Name', exists=True)
+    mct = File(argstr='--mct "%s"', desc='moving CT FileName', exists=True)
+    itx = InputMultiPath(traits.Str, argstr='--itx %s', desc='Input transform file name(s). The last transform entered will be applied first', sep=',')
+    flm = File(argstr='--flm "%s"', desc='fixed Image File Name', exists=True)
+    mlm = File(argstr='--mlm "%s"', desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True)
+    oxml = traits.Either(traits.Bool, File(), argstr='--oxml "%s"', desc='The name of the output xml file. If not specified, no xml file will be output. ', hash_files=False)
+    movingImageID = traits.Str(argstr='--movingImageID "%s"', desc='Moving Image subject ID. If not specified, the subject ID will be null.')
+    fixedImageID = traits.Str(argstr='--fixedImageID "%s"', desc='Fixed Image subject ID. If not specified, the subject ID will be null.')
+    invertTransformations = InputMultiPath(traits.Int, argstr='--invertTransformations %s', desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',')
+    dimension = traits.Int(argstr='--dimension %d', desc='Dimension of the image being resampled. Default: 3.')
+
+
+class GetTransformationKappaOutputSpec(TraitedSpec):
+    oxml = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
+
+
+class GetTransformationKappa(SEMLikeCommandLine):
+    """title: GetTransformationKappa
+
+category: Chest Imaging Platform.Toolkit.Quantification
+
+description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/quantification
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GetTransformationKappaInputSpec
+    output_spec = GetTransformationKappaOutputSpec
+    _cmd = " GetTransformationKappa "
+    _outputs_filenames = {'oxml':'oxml.xml'}
+
+
+class GetTransformationKappa2DInputSpec(CommandLineInputSpec):
+    fixedCTFileName = File(argstr='--fixedCTFileName "%s"', desc='fixed CT File Name', exists=True)
+    movingCTFileName = File(argstr='--movingCTFileName "%s"', desc='moving CT FileName', exists=True)
+    inputTransform = InputMultiPath(traits.Str, argstr='--inputTransform %s', desc='Input transform file name(s). The last transform entered will be applied first', sep=',')
+    fixedLabelMapFileName = File(argstr='--fixedLabelMapFileName "%s"', desc='fixed Image File Name', exists=True)
+    movingLabelMapFileName = File(argstr='--movingLabelMapFileName "%s"', desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True)
+    outputXMLFile = traits.Either(traits.Bool, File(), argstr='--outputXMLFile "%s"', desc='The name of the output xml file. If not specified, no xml file will be output. ', hash_files=False)
+    SimilarityMetric = traits.Str(argstr='--SimilarityMetric "%s"', desc='Similarity metric to be used. Choice between: MI (for mutual \n          information), NMI (for normalized mutual information), and mean squares (msqr), \n      NormalizedCorrelationImageToImageMetric (nc), gradient difference  (gd). Default: MI')
+    movingImageID = traits.Str(argstr='--movingImageID "%s"', desc='Moving Image subject ID. If not specified, the subject ID will be null.')
+    fixedImageID = traits.Str(argstr='--fixedImageID "%s"', desc='Fixed Image subject ID. If not specified, the subject ID will be null.')
+    invertTransformations = InputMultiPath(traits.Int, argstr='--invertTransformations %s', desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',')
+
+
+class GetTransformationKappa2DOutputSpec(TraitedSpec):
+    outputXMLFile = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
+
+
+class GetTransformationKappa2D(SEMLikeCommandLine):
+    """title: GetTransformationKappa2D
+
+category: Chest Imaging Platform.Toolkit.Quantification
+
+description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/quantification
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GetTransformationKappa2DInputSpec
+    output_spec = GetTransformationKappa2DOutputSpec
+    _cmd = " GetTransformationKappa2D "
+    _outputs_filenames = {'outputXMLFile':'outputXMLFile.xml'}
+
+
+class GetTransformationSimilarityMetricInputSpec(CommandLineInputSpec):
+    fct = File(argstr='--fct "%s"', desc='fixed CT File Name', exists=True)
+    mct = File(argstr='--mct "%s"', desc='moving CT FileName', exists=True)
+    itx = InputMultiPath(traits.Str, argstr='--itx %s', desc='Input transform file name(s). The last transform entered will be applied first', sep=',')
+    flm = File(argstr='--flm "%s"', desc='fixed labelmap File Name, will be used as mask', exists=True)
+    movingLabelMapFileName = File(argstr='--movingLabelMapFileName "%s"', desc='moving LabelMap FileName. The similarity measure will only be computed inside the labelmap region.', exists=True)
+    oxml = traits.Either(traits.Bool, File(), argstr='--oxml "%s"', desc='The name of the output xml file. If not specified, no xml file will be output. ', hash_files=False)
+    SimilarityMetric = traits.Str(argstr='--SimilarityMetric "%s"', desc='Similarity metric to be used. Choice between: MI (for mutual \n          information), NMI (for normalized mutual information), and mean squares (msqr), \n      NormalizedCorrelationImageToImageMetric (nc), gradient difference  (gd). Default: MI')
+    movingImageID = traits.Str(argstr='--movingImageID "%s"', desc='Moving Image subject ID. If not specified, the subject ID will be null.')
+    fixedImageID = traits.Str(argstr='--fixedImageID "%s"', desc='Fixed Image subject ID. If not specified, the subject ID will be null.')
+    inverttx = InputMultiPath(traits.Int, argstr='--inverttx %s', desc='Uses the inverse transformation for each transformation index specified (comma separated). Default: null (all transformations non-inverted).', sep=',')
+    dim = traits.Int(argstr='--dim %d', desc='Dimension of the image being resampled. Default: 3.')
+
+
+class GetTransformationSimilarityMetricOutputSpec(TraitedSpec):
+    oxml = File(desc='The name of the output xml file. If not specified, no xml file will be output. ', exists=True)
+
+
+class GetTransformationSimilarityMetric(SEMLikeCommandLine):
+    """title: GetTransformationSimilarityMetric
+
+category: Chest Imaging Platform.Toolkit.Quantification
+
+description: This program calculates a similarity measure between 2 CT images in \n  a region specified by a label map. It takes as input the 2 CT images and their corresponding \n  label maps, and a transformation file, and appends the values of the similarity metric to an \n  existing xml file if one is provided.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/quantification
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GetTransformationSimilarityMetricInputSpec
+    output_spec = GetTransformationSimilarityMetricOutputSpec
+    _cmd = " GetTransformationSimilarityMetric "
+    _outputs_filenames = {'oxml':'oxml.xml'}
+
+
+class GraphCutsOptimizationInputSpec(CommandLineInputSpec):
+    out = traits.Str(argstr='--out "%s"', desc='String for output file (.txt)')
+    adj = traits.Str(argstr='--adj "%s"', desc='Specify the txt file containing the adjacency matrix to compute GC')
+    source = traits.Str(argstr='--source "%s"', desc='Txt file with w_source vector containing artery probabilities')
+    sink = traits.Str(argstr='--sink "%s"', desc='Txt file with wW_sink vector containing vein probabilities')
+    m = traits.Enum("Swap", "Expansion", argstr='--m "%s"', desc='Specify method to compute GC (Swap/Expansion)')
+
+
+class GraphCutsOptimizationOutputSpec(TraitedSpec):
+    pass
+
+
+class GraphCutsOptimization(SEMLikeCommandLine):
+    """title: GraphCutsOptimization
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: Compute GraphCut Optimization.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = GraphCutsOptimizationInputSpec
+    output_spec = GraphCutsOptimizationOutputSpec
+    _cmd = " GraphCutsOptimization "
+    _outputs_filenames = {}
+
+
+class LabelAirwayParticlesByGenerationInputSpec(CommandLineInputSpec):
+    inPart = File(argstr='--inPart "%s"', desc='Input particles file name', exists=True)
+    outPart = traits.Either(traits.Bool, File(), argstr='--outPart "%s"', desc='Output particles file name', hash_files=False)
+    atlas = InputMultiPath(traits.Str, argstr='--atlas %s', desc='Airway generation labeled atlas file name. \n      An airway generation labeled atlas is a particles data set that has point data array point named \n      ''ChestType'' that, for each particle, has a correctly labeled airway generation label. \n      Labeling must conform to the standards set forth in ''cipConventions.h''. \n      The atlas must be in the same coordinate frame as the input dataset that \n      is to be labeled. Multiple atlases may be specified. These atlases are \n      used to compute the emission probabilities (see descriptions of the HMM \n      algorithm) using kernel density estimation.', sep=',')
+    distThresh = traits.Float(argstr='--distThresh %f', desc='Particle distance threshold. If two particles are \n      farther apart than this threshold, they will not considered connected. Otherwise, a graph edge \n      will be formed between the particles where the edge weight is a function of the distance \n      between the particles. The weighted graph is then fed to a minimum spanning tree algorithm, the \n      output of which is used to establish directionality throught the particles for HMM analysis.')
+    kdeROI = traits.Float(argstr='--kdeROI %f', desc='The spherical radius region of interest \n      over which contributions to the kernel density estimation are made. Only atlas particles that \n      are within this physical distance will contribute to the estimate. By default, all atlas \n      particles will contribute to the estimate.')
+    root = traits.Int(argstr='--root %d', desc='The particle ID of the airway tree root if known.')
+    results = traits.Bool(argstr='--results ', desc='Print results. Setting this flag assumes that the input particles \n      have been labeled. This option can be used for debugging and for quality assessment.')
+    kdeMode = traits.Bool(argstr='--kdeMode ', desc='Set to 1 to use KDE-based classification for airway label assignment. \n      This is equivalent to only using the emission probabilities from the overall HMTM model.')
+
+
+class LabelAirwayParticlesByGenerationOutputSpec(TraitedSpec):
+    outPart = File(desc='Output particles file name', exists=True)
+
+
+class LabelAirwayParticlesByGeneration(SEMLikeCommandLine):
+    """title: LabelAirwayParticlesByGeneration
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program takes an input airway particles dataset \n  and assigns airway generation labels to each particle. The assigned labels are \n  coded in the ChestType point data arrays in the output particles data set. \n  The algorithm uses a Hidden Markov Model framework work to perform the generation \n  labeling.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = LabelAirwayParticlesByGenerationInputSpec
+    output_spec = LabelAirwayParticlesByGenerationOutputSpec
+    _cmd = " LabelAirwayParticlesByGeneration "
+    _outputs_filenames = {'outPart':'outPart.vtk'}
+
+
+class LabelMapFromRegionAndTypePointsInputSpec(CommandLineInputSpec):
+    i = File(argstr='--i "%s"', desc='Input CT file. Either an input CT file or an input label map must be\n      specified in order to acquire the size, spacing, and origin information needed to create', exists=True)
+    l = File(argstr='--l "%s"', desc='Label map file name. Either an input CT file or an input label map must be\n      specified in order to acquire the size, spacing, and origin information needed to create.', exists=True)
+    r = traits.Str(argstr='--r "%s"', desc='Region and type points file from which to create the label map.')
+    o = traits.Either(traits.Bool, File(), argstr='--o "%s"', desc='Output label map file name.', hash_files=False)
+
+
+class LabelMapFromRegionAndTypePointsOutputSpec(TraitedSpec):
+    o = File(desc='Output label map file name.', exists=True)
+
+
+class LabelMapFromRegionAndTypePoints(SEMLikeCommandLine):
+    """title: LabelMapFromRegionAndTypePoints
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: Reads a region and types points file and creates a label map of the labels\n  at the specified coordinates using the CIP labeling conventions.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = LabelMapFromRegionAndTypePointsInputSpec
+    output_spec = LabelMapFromRegionAndTypePointsOutputSpec
+    _cmd = " LabelMapFromRegionAndTypePoints "
+    _outputs_filenames = {'o':'o.nii'}
+
+
+class LabelParticlesByChestRegionChestTypeInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input particles file name.', exists=True)
+    op = File(argstr='--op "%s"', desc='Output particles file name.', exists=True)
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name. If specified the ''ChestRegion'' value will be determined from the label map', exists=True)
+    cipr = traits.Str(argstr='--cipr "%s"', desc='Chest region for particles labeling. UndefinedRegion by default')
+    cipt = traits.Str(argstr='--cipt "%s"', desc='Chest type for particles labeling. UndefinedType by default')
+
+
+class LabelParticlesByChestRegionChestTypeOutputSpec(TraitedSpec):
+    pass
+
+
+class LabelParticlesByChestRegionChestType(SEMLikeCommandLine):
+    """title: LabelParticlesByChestRegionChestType
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program is used to label particles datasets by chest region and chest type. The user must \nspecify the type of the input particles, but the chest region can either be determined by an input label map or be \nspecified at the command line.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = LabelParticlesByChestRegionChestTypeInputSpec
+    output_spec = LabelParticlesByChestRegionChestTypeOutputSpec
+    _cmd = " LabelParticlesByChestRegionChestType "
+    _outputs_filenames = {}
+
+
+class MaskOutLabelMapStructuresInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='The label map from which to mask out structures..', exists=True)
+    out = File(argstr='--out "%s"', desc='The output label map with the specified structures masked out.', exists=True)
+    regions = InputMultiPath(traits.Str, argstr='--regions %s', desc='Any voxel having specified chest regions will be masked out regardless of the chest type values. ', sep=',')
+    types = InputMultiPath(traits.Str, argstr='--types %s', desc='Any voxel having specified chest types will be masked out regardless of the chest region values. ', sep=',')
+    rt = InputMultiPath(traits.Str, argstr='--rt %s', desc='Any voxel having the specified chest region, chest type pair will be masked out.', sep=',')
+
+
+class MaskOutLabelMapStructuresOutputSpec(TraitedSpec):
+    pass
+
+
+class MaskOutLabelMapStructures(SEMLikeCommandLine):
+    """title: MaskOutLabelMapStructures
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program will remove the specified chest structures from the input label map.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = MaskOutLabelMapStructuresInputSpec
+    output_spec = MaskOutLabelMapStructuresOutputSpec
+    _cmd = " MaskOutLabelMapStructures "
+    _outputs_filenames = {}
+
+
+class MergeChestLabelMapsInputSpec(CommandLineInputSpec):
+    base = File(argstr='--base "%s"', desc='All labels in the base image remain untouched except for the rules specified by the user applied \n      to the information in the overlay label map.', exists=True)
+    overlay = File(argstr='--overlay "%s"', desc='Contains labels that will be used together with the specified rules to update the base label map.', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output label map', hash_files=False)
+    union = traits.Bool(argstr='--union ', desc='Setting Union to be true results in the following behavior: for a given \n      voxel, if either the region or type is undefined for either of the base \n      or overlay label maps, then the merged voxel will get the defined \n      region/type. If there is a conflict in defined regions for a given voxel, \n      if one region is a subset of the other region, then the merged voxel \n      will get the region that is more specific. Otherwise, if there is a \n      region/type conflict that can''t be resolved, then the region/type in \n      the base image is used. This option is false by default, and if set to \n      true, will trump all other rules. ')
+    otypes = InputMultiPath(traits.Str, argstr='--otypes %s', desc='Any voxel in the base (input) image with this type will be set to UNDEFINEDTYPE first, and then \n      the type specified will be set according to the locations of that type in the overlay image', sep=',')
+    oregions = InputMultiPath(traits.Str, argstr='--oregions %s', desc='Any voxel in the base (input) image with this region will be set to UNDEFINEDREGION first, and then \n      the region specified will be set according to the locations of that region in the overlay image', sep=',')
+    opairs = InputMultiPath(traits.Str, argstr='--opairs %s', desc='Any voxel in the base (input) image with this region-type pair combination will have \n      the type set to UNDEFINEDTYPE. The region will be untouched. All voxels in the overlay image having \n      the specifed pair will have their type grafted onto the base image. The list of comma separated string \n      values passed with this flag will be interpreted as a list of pairs, where the first member of the pair \n      will be interpreted as the region value, and the second element of the pair will be considered as the type.', sep=',')
+    mtypes = InputMultiPath(traits.Str, argstr='--mtypes %s', desc='The type specified will be set according to the locations of that type in the overlay image ', sep=',')
+    mregions = InputMultiPath(traits.Str, argstr='--mregions %s', desc='The region specified will be set according to the locations of that region in the overlay image', sep=',')
+    mpairs = InputMultiPath(traits.Str, argstr='--mpairs %s', desc='All voxels having the specified region-type in the overlay image will be merged with the base image -- only the type will be \n      grafted onto the base image, however. The specified region serves to identify the voxels in the overlay image, but the value of the \n      region itself is not grafted', sep=',')
+
+
+class MergeChestLabelMapsOutputSpec(TraitedSpec):
+    out = File(desc='Output label map', exists=True)
+
+
+class MergeChestLabelMaps(SEMLikeCommandLine):
+    """title: MergeChestLabelMaps
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program will merge an overlay label map into a base label map. \n  The user must indicate which structures should be merged. Structures can be chest regions, \n  chest types, and or region-type pairs. Only the structures specified will be merged from the \n  overlay label map onto the base label map.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = MergeChestLabelMapsInputSpec
+    output_spec = MergeChestLabelMapsOutputSpec
+    _cmd = " MergeChestLabelMaps "
+    _outputs_filenames = {'out':'out.nii'}
+
+
 class MergeParticleDataSetsInputSpec(CommandLineInputSpec):
-    opt_in = InputMultiPath(File(exists=True), desc='Input particles file names', argstr='--in "%s"...')
-    o = File(desc='Output particles file name', exists=True, argstr='--o "%s"')
+    opt_in = InputMultiPath(File(exists=True), argstr='--in "%s"...', desc='Input particles file names')
+    o = File(argstr='--o "%s"', desc='Output particles file name', exists=True)
 
 
 class MergeParticleDataSetsOutputSpec(TraitedSpec):
@@ -3166,13 +2223,690 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
+class PerformMorphologicalInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name.', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output label map file name.', hash_files=False)
+    cl = traits.Bool(argstr='--cl ', desc='If specified, morphological closing will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.')
+    dilate = traits.Bool(argstr='--dilate ', desc='If specified, morphological dilation will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.')
+    erode = traits.Bool(argstr='--erode ', desc='If specified, morphological erosion will be performed. Default: False. Only \none morphological operation can be specified. Operations are considered in the following \norder: dilate, erode, open, close. E.g., if dilation is specified, only it will be \nperformed regardless of whether the other operations have requested.')
+    op = traits.Bool(argstr='--op ', desc='If specified, morphological opening will be performed. Default: False. Only one \nmorphological operation can be specified. Operations are considered in the following order: \ndilate, erode, open, close. E.g., if dilation is specified, only it will be performed \nregardless of whether the other operations have requested.')
+    radx = traits.Int(argstr='--radx %d', desc='Radius of morphology kernel in the x-direction.')
+    rady = traits.Int(argstr='--rady %d', desc='Radius of morphology kernel in the y-direction.')
+    radz = traits.Int(argstr='--radz %d', desc='Radius of morphology kernel in the xzdirection.')
+    region = InputMultiPath(traits.Str, argstr='--region %s', desc='Users must specify chest-region chest-type pairs. Only \nlabels corresponding to the pairs will be operated on. Use this flag to specify \nthe string indicator of the chest region of a given pair. Each time this flag is \nused, the -t or --type flag should also be used to specify the corresponding \ntype', sep=',')
+    type = InputMultiPath(traits.Str, argstr='--type %s', desc='Users must specify chest-region chest-type pairs; only \nlabels corresponding to the pairs will be operated on. Use this flag to specify \nthe string indicator of the chest type of a given pair. Each time this flag is \nused, the -r or --region flag should also be used to specify the corresponding \nregion', sep=',')
+    all = traits.Bool(argstr='--all ', desc='If specified, all chest-region chest-type pairs present \nin the input label map will be processed. Any region-type pairs specified using \nthe -r (--region) and -t (--type) flags will be ignored. (0 by default).')
+
+
+class PerformMorphologicalOutputSpec(TraitedSpec):
+    olm = File(desc='Output label map file name.', exists=True)
+
+
+class PerformMorphological(SEMLikeCommandLine):
+    """title: PerformMorphological
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program performs morphological operations such as dilation , erosion, opening and closing.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = PerformMorphologicalInputSpec
+    output_spec = PerformMorphologicalOutputSpec
+    _cmd = " PerformMorphological "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class PerturbParticlesInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input particles file name.', exists=True)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output particles file name.', hash_files=False)
+    mag = traits.Float(argstr='--mag %f', desc='Random offsets are drawn from the uniform distribution. This parameter controls the magnitude of the translation by scaling the uniform distribution by the specified amount. ')
+    seed = traits.Int(argstr='--seed %d', desc='Seed for random offset initialization')
+
+
+class PerturbParticlesOutputSpec(TraitedSpec):
+    op = File(desc='Output particles file name.', exists=True)
+
+
+class PerturbParticles(SEMLikeCommandLine):
+    """title: PerturbParticles
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program can used to perturb a particles dataset. This kind of operation can be useful \nfor experimentation purposes. Currently, the program simply translates the particles dataset by a random offset in \nthe x, y, and z directions. The user can control the magnitude of the random offset that is used.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = PerturbParticlesInputSpec
+    output_spec = PerturbParticlesOutputSpec
+    _cmd = " PerturbParticles "
+    _outputs_filenames = {'op':'op.vtk'}
+
+
+class QualityControlInputSpec(CommandLineInputSpec):
+    ict = File(argstr='--ict "%s"', desc='Input CT image file name. Only needs to be specified if you intend to create lung lobe QC images', exists=True)
+    ilm = File(argstr='--ilm "%s"', desc='Input label map file name', exists=True)
+    lung = traits.Either(traits.Bool, File(), argstr='--lung "%s"', desc='Lung projection image output image file name', hash_files=False)
+    airway = traits.Either(traits.Bool, File(), argstr='--airway "%s"', desc='Airway projection output image file name', hash_files=False)
+    leftlobe = InputMultiPath(traits.Str, argstr='--leftlobe %s', desc='Left lung lobe images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name when using this flag.', sep=',')
+    rightlobe = InputMultiPath(traits.Str, argstr='--rightlobe %s', desc='Right lung lobe images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name when using this flag.', sep=',')
+    leftct = InputMultiPath(traits.Str, argstr='--leftct %s', desc='Left lung CT images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name. These are meant to correspond to the images specified with the -e flag so that overlay images and non overlay images can be compared', sep=',')
+    rightct = InputMultiPath(traits.Str, argstr='--rightct %s', desc='Right lung CT images. Multiple can be supplied, and the number of supplied images will determine how many equally spaced output images will be generated. You must also supply a CT image file name. These are meant to correspond to the images specified with the -r flag so that overlay images and non overlay images can be compared', sep=',')
+
+
+class QualityControlOutputSpec(TraitedSpec):
+    lung = File(desc='Lung projection image output image file name', exists=True)
+    airway = File(desc='Airway projection output image file name', exists=True)
+
+
+class QualityControl(SEMLikeCommandLine):
+    """title: QualityControl
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program can be used to produce quality control projection (2D) images for multiple forms of input label map images. Currently supported use cases include label map images designating lung labelings by thirds, whole lung labelings, airway labelings, and lung lobe labelings.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = QualityControlInputSpec
+    output_spec = QualityControlOutputSpec
+    _cmd = " QualityControl "
+    _outputs_filenames = {'lung':'lung.nii','airway':'airway.nii'}
+
+
+class ReadDicomWriteTagsInputSpec(CommandLineInputSpec):
+    root = traits.Str(argstr='--root "%s"', desc='Root directory containing the other dicom directories')
+    outFileName = traits.Str(argstr='--outFileName "%s"', desc='Output csv file containing dicom tag information')
+    series = traits.Int(argstr='--series %d', desc='Use this flag to specifiy the series number')
+    dirList = InputMultiPath(traits.Str, argstr='--dirList %s', desc='Specifiy as many input directories as desired using this flag.\n            Note that if a root dicom directory is specified using the -r flag, any\n            directory specified using the -i will be eliminated from consideration\n            and overwritten using the root directory', sep=',')
+
+
+class ReadDicomWriteTagsOutputSpec(TraitedSpec):
+    pass
+
+
+class ReadDicomWriteTags(SEMLikeCommandLine):
+    """title: ReadDicomWriteTags
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program reads a CT (DICOM) image, extracts tags of\n        interest and their values and then prints them file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ReadDicomWriteTagsInputSpec
+    output_spec = ReadDicomWriteTagsOutputSpec
+    _cmd = " ReadDicomWriteTags "
+    _outputs_filenames = {}
+
+
+class ReadNRRDsWriteVTKInputSpec(CommandLineInputSpec):
+    inFileName = InputMultiPath(File(exists=True), argstr='--inFileName "%s"...', desc='Specify an input NRRD file name followed by a string (using the -a or --arrayName flags) \n                designating the name of the array in the output vtk file. Can specify multiple inputs. Note that a file name specified \n                with this flag must immediately be followed by a corresponding array name using the -a or --arrayName flags. \n                Files that are 1xN are assumed to have scalar data, 3xN are assumed to have vector data, and 9xN are assumed to \n                have matrix data. A 4xN file is assumed to contain spatial coordinates for the first 3 components and a scale \n                component for the 4th. Note that in this case, the string value assigned to this file is just a placeholder -- \n                the scale data will be placed in matrix with name ''scale''. 7xN files are assumed to have the following format: \n                mask xx xy xz yy yz zz, so a matrix is constructed using the components in the following order: [1 2 3 2 4 5 3 5 6] \n                (zero-based indexing).')
+    arrayName = InputMultiPath(traits.Str, argstr='--arrayName "%s"...', desc='Array names corresponding to files immediately preceding invocation of this flag (specified \nwith the -i or --inFileName flags). Array names follow conventinos laid out in the ACIL wiki for particles polydata point \ndata arrays')
+    outFileName = traits.Str(argstr='--outFileName "%s"', desc='Ouput vtk file name. All particles information will be stored in this file.')
+    irad = traits.Float(argstr='--irad %f', desc='Store interparticle radius. This metadata information is stored as field data in an array name \"irad\".')
+    srad = traits.Float(argstr='--srad %f', desc='Store scale radius. This metadata information is stored as field data in an array name \"srad\".')
+    spacing = InputMultiPath(traits.Float, argstr='--spacing %s', desc='Spacing of the volume data that generated the particles. This metadata info is stored as a field data in an array named \"spacing\"', sep=',')
+    liveth = traits.Float(argstr='--liveth %f', desc='Live threshold parameter that generated the particle''s result. This metadata info is stored as a field data in an array named \"liveth\"')
+    seedth = traits.Float(argstr='--seedth %f', desc='Seed treshold parameter that generated the particle''s result. This metadata info is stored as a field data in an array named \"seedth\"')
+    binary = traits.Bool(argstr='--binary ', desc='Ouput vtk file name in binary format.')
+    cipr = traits.Str(argstr='--cipr "%s"', desc='Chest region for particles labeling. UndefinedRegion by default')
+    cipt = traits.Str(argstr='--cipt "%s"', desc='Chest type for particles labeling. UndefinedType by default')
+
+
+class ReadNRRDsWriteVTKOutputSpec(TraitedSpec):
+    pass
+
+
+class ReadNRRDsWriteVTK(SEMLikeCommandLine):
+    """title: ReadNRRDsWriteVTK
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program reads a number of NRRD files and collects the data in those files into \na single VTK polydata file for writing. The input data files typically contain particles information.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ReadNRRDsWriteVTKInputSpec
+    output_spec = ReadNRRDsWriteVTKOutputSpec
+    _cmd = " ReadNRRDsWriteVTK "
+    _outputs_filenames = {}
+
+
+class ReadParticlesWriteConnectedParticlesInputSpec(CommandLineInputSpec):
+    vessel = File(argstr='--vessel "%s"', desc='Vessel particles file name', exists=True)
+    airway = File(argstr='--airway "%s"', desc='Airway particles file name', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output particles file name', hash_files=False)
+    vis = traits.Bool(argstr='--vis ', desc='Visualize the connected polydata')
+    distThresh = traits.Float(argstr='--distThresh %f', desc='Particle distance threshold. If two particles are \n      farther apart than this threshold, they will not considered connected. Otherwise, a graph edge \n      will be formed between the particles where the edge weight is a function of the distance \n      between the particles. The weighted graph is then fed to a minimum spanning tree algorithm, the \n      output of which is used to establish directionality throught the particles for HMM analysis')
+
+
+class ReadParticlesWriteConnectedParticlesOutputSpec(TraitedSpec):
+    out = File(desc='Output particles file name', exists=True)
+
+
+class ReadParticlesWriteConnectedParticles(SEMLikeCommandLine):
+    """title: ReadParticlesWriteConnectedParticles
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program reads either an airway particles dataset or a \n  vessel particles dataset and uses Kruskall's min-spanning tree algorithm to define a \n  topology on the particles points. The output polydata is equivalent to the input polydata \n  but with polylines defined indicating the edges between particle points found by the min \n  spanning tree algorithm. The connected dataset is written to \n  file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n    Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n    and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ReadParticlesWriteConnectedParticlesInputSpec
+    output_spec = ReadParticlesWriteConnectedParticlesOutputSpec
+    _cmd = " ReadParticlesWriteConnectedParticles "
+    _outputs_filenames = {'out':'out.vtk'}
+
+
+class ReadVTKWriteNRRDsInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input VTK polydata file corresponding to particles data. The contents of this \nfile will be writtent to output files with file names corresponding to the polydata array names. Note that scale \nand 3D position information will be packaged together in one file, with the first three coordinates representing \nspatial location and the fourth component representing scale information. This output file will be designated \nas ''pass.nrrd''. This is consistent with how data is packaged by teem''s puller program that is the main engine \nfor producing particles data.', exists=True)
+    prefix = traits.Str(argstr='--prefix "%s"', desc='All output NRRD files will have this prefix. The file names will be determined \nfrom the array names in input VTK polydata file, so a given output file will have the format: prefix + arrayName \n+ .nrrd.')
+
+
+class ReadVTKWriteNRRDsOutputSpec(TraitedSpec):
+    pass
+
+
+class ReadVTKWriteNRRDs(SEMLikeCommandLine):
+    """title: ReadVTKWriteNRRDsK
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This reads a VTK polydata file containing particles data \nand writes a corresponding collection of NRRD files containing array data.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ReadVTKWriteNRRDsInputSpec
+    output_spec = ReadVTKWriteNRRDsOutputSpec
+    _cmd = " ReadVTKWriteNRRDs "
+    _outputs_filenames = {}
+
+
+class ReadVidaWriteCIPInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Input label map file name in Vida format', exists=True)
+    ref = File(argstr='--ref "%s"', desc='Input label map for transferring proper origin and \n              spacing information to the converted labelmap', exists=True)
+    out = File(argstr='--out "%s"', desc='Output label map file name in CIP format', exists=True)
+    region = traits.Int(argstr='--region %d', desc='The CIP chest region of the structure contained in the Vida label map')
+    type = traits.Int(argstr='--type %d', desc='The CIP chest type of the structure contained in the Vida label map')
+
+
+class ReadVidaWriteCIPOutputSpec(TraitedSpec):
+    pass
+
+
+class ReadVidaWriteCIP(SEMLikeCommandLine):
+    """title: ReadVidaWriteCIP
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program converts VIDA labelmap information to CIP labelmap following the CIP chest conventions.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ReadVidaWriteCIPInputSpec
+    output_spec = ReadVidaWriteCIPOutputSpec
+    _cmd = " ReadVidaWriteCIP "
+    _outputs_filenames = {}
+
+
+class ReadWriteImageDataInputSpec(CommandLineInputSpec):
+    ict = File(argstr='--ict "%s"', desc='Input CT file name', exists=True)
+    il = File(argstr='--il "%s"', desc='Input label map file name', exists=True)
+    oct = traits.Either(traits.Bool, File(), argstr='--oct "%s"', desc='Output CT file name', hash_files=False)
+    ol = traits.Either(traits.Bool, File(), argstr='--ol "%s"', desc='Output label map file name', hash_files=False)
+
+
+class ReadWriteImageDataOutputSpec(TraitedSpec):
+    oct = File(desc='Output CT file name', exists=True)
+    ol = File(desc='Output label map file name', exists=True)
+
+
+class ReadWriteImageData(SEMLikeCommandLine):
+    """title: ReadWriteImageData
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This simple program reads and writes images, either label maps or CT images. It is useful for renaming (obviating the need to manually modify headers.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = ReadWriteImageDataInputSpec
+    output_spec = ReadWriteImageDataOutputSpec
+    _cmd = " ReadWriteImageData "
+    _outputs_filenames = {'oct':'oct.nii','ol':'ol.nii'}
+
+
+class ReadWriteRegionAndTypePointsInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input region and type points file name (either csv or vtk).', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output region and type points file name (either csv or vtk).', hash_files=False)
+
+
+class ReadWriteRegionAndTypePointsOutputSpec(TraitedSpec):
+    output = File(desc='Output region and type points file name (either csv or vtk).', exists=True)
+
+
+class ReadWriteRegionAndTypePoints(SEMLikeCommandLine):
+    """title: ReadWriteRegionAndTypePoints
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program converts region and type points between csv and vtk file formats.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ReadWriteRegionAndTypePointsInputSpec
+    output_spec = ReadWriteRegionAndTypePointsOutputSpec
+    _cmd = " ReadWriteRegionAndTypePoints "
+    _outputs_filenames = {'output':'output'}
+
+
+class RegionTypeLocationsToROIVolumeInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input region and type points file name (csv).', exists=True)
+    ii = File(argstr='--ii "%s"', desc='Input region and type indices file name (csv).', exists=True)
+    ict = File(argstr='--ict "%s"', desc='Input CT image used to define output image size, spacing, and origin.', exists=True)
+    ov = traits.Either(traits.Bool, File(), argstr='--ov "%s"', desc='Output volume with regions of interest.', hash_files=False)
+    seg = traits.Bool(argstr='--seg ', desc='By default the output volume will be a label map. Use this flag to indicate \nthat it should be a segmentation instead.')
+    xr = traits.Int(argstr='--xr %d', desc='ROI radius in x-direction.')
+    yr = traits.Int(argstr='--yr %d', desc='ROI radius in y-direction.')
+    zr = traits.Int(argstr='--zr %d', desc='ROI radius in z-direction.')
+
+
+class RegionTypeLocationsToROIVolumeOutputSpec(TraitedSpec):
+    ov = File(desc='Output volume with regions of interest.', exists=True)
+
+
+class RegionTypeLocationsToROIVolume(SEMLikeCommandLine):
+    """title: RegionTypeLocationsToROIVolume
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program reads a chest-region chest-type locations file (and a reference \nCT image) and produces an ROI volume, either a segmentation or a label map. This output volume will \ncontain regions of interest centered at the points in the region and type locations covering an extent \n(ROI) with dimensions speficied by the user. If the output volume is desired to be a label map, then the \nROIs will have values corresponding to the chest-region chest-type values. If the output is desired to \nbe a segmentation, the ROIs will be assigned unique numbers at random.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RegionTypeLocationsToROIVolumeInputSpec
+    output_spec = RegionTypeLocationsToROIVolumeOutputSpec
+    _cmd = " RegionTypeLocationsToROIVolume "
+    _outputs_filenames = {'ov':'ov.nii'}
+
+
+class RegisterCTInputSpec(CommandLineInputSpec):
+    fct = File(argstr='--fct "%s"', desc='fixed Image File Name', exists=True)
+    mct = File(argstr='--mct "%s"', desc='moving Image FileName', exists=True)
+    otx = traits.Either(traits.Bool, File(), argstr='--otx "%s"', desc='Output transform file name', hash_files=False)
+    oct = traits.Either(traits.Bool, File(), argstr='--oct "%s"', desc='output Resampled CT FileName', hash_files=False)
+    mlm = File(argstr='--mlm "%s"', desc='moving LabelMap FileName', exists=True)
+    movingImageID = traits.Str(argstr='--movingImageID "%s"', desc='Moving Image subject ID. If not specified, the subject ID will be automatically extracted from the file path')
+    fixedImageID = traits.Str(argstr='--fixedImageID "%s"', desc='Fixed Image subject ID. If not specified, the subject ID will be automatically extracted from the file path')
+    registrationID = traits.Str(argstr='--registrationID "%s"', desc='unique Id for the registration process.')
+    degrees = traits.Float(argstr='--degrees %f', desc='downsampleFactor')
+    max = traits.Float(argstr='--max %f', desc='maxStepLength')
+    min = traits.Float(argstr='--min %f', desc='minStepLength')
+    numberOfIterations = traits.Int(argstr='--numberOfIterations %d', desc='Number of iterations. ')
+    translationScale = traits.Float(argstr='--translationScale %f', desc='translationScale')
+    ciprVec = InputMultiPath(traits.Int, argstr='--ciprVec %s', desc='Specify a region in a region-type pair you want to crop. This flag should be used together with the -typePair flag', sep=',')
+    typeVec = InputMultiPath(traits.Int, argstr='--typeVec %s', desc='Specify a region in a region-type pair you want to crop. This flag should be used together with the -typePair flag', sep=',')
+    typePairVec = InputMultiPath(traits.Int, argstr='--typePairVec %s', desc='Specify a type in a region type pair you want to crop. This flag should be used together with the egionPair flag', sep=',')
+    regionPairVec = InputMultiPath(traits.Int, argstr='--regionPairVec %s', desc='Specify a region in a region type pair you want to crop. This flag should be used together with the -typePair flag', sep=',')
+    dim = traits.Int(argstr='--dim %d', desc='Dimension of the image being resampled. Default: 3.')
+
+
+class RegisterCTOutputSpec(TraitedSpec):
+    otx = File(desc='Output transform file name', exists=True)
+    oct = File(desc='output Resampled CT FileName', exists=True)
+
+
+class RegisterCT(SEMLikeCommandLine):
+    """title: RegisterCT
+
+category: Chest Imaging Platform.Toolkit.Registration
+
+description: This program registers an input label map to a target label map. It takes as input the 2 label maps and generates either a transform file or outputs the values of the transformation matrix and header information to a file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/registration
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RegisterCTInputSpec
+    output_spec = RegisterCTOutputSpec
+    _cmd = " RegisterCT "
+    _outputs_filenames = {'otx':'otx.mat','oct':'oct.nii'}
+
+
+class RegisterLabelMapsInputSpec(CommandLineInputSpec):
+    flm = File(argstr='--flm "%s"', desc='fixed Labelmap File Name', exists=True)
+    mlm = File(argstr='--mlm "%s"', desc='moving Labelmap FileName', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output Resampled label map file name', hash_files=False)
+    otx = traits.Either(traits.Bool, File(), argstr='--otx "%s"', desc='Output transform file name', hash_files=False)
+    movingImageID = traits.Str(argstr='--movingImageID "%s"', desc='Moving Image subject ID. If not specified, the subject ID will be automatically extracted from the file path')
+    fixedImageID = traits.Str(argstr='--fixedImageID "%s"', desc='Fixed Image subject ID. If not specified, the subject ID will be automatically extracted from the file path')
+    registrationID = traits.Str(argstr='--registrationID "%s"', desc='unique Id for the registration process.')
+    down = traits.Float(argstr='--down %f', desc='downsampleFactor')
+    max = traits.Float(argstr='--max %f', desc='maxStepLength')
+    min = traits.Float(argstr='--min %f', desc='minStepLength')
+    numberOfIterations = traits.Int(argstr='--numberOfIterations %d', desc='Number of iterations. ')
+    translationScale = traits.Float(argstr='--translationScale %f', desc='translationScale')
+    dim = traits.Int(argstr='--dim %d', desc='Dimension of the image being resampled. Default: 3.')
+
+
+class RegisterLabelMapsOutputSpec(TraitedSpec):
+    olm = File(desc='Output Resampled label map file name', exists=True)
+    otx = File(desc='Output transform file name', exists=True)
+
+
+class RegisterLabelMaps(SEMLikeCommandLine):
+    """title: RegisterLabelMaps
+
+category: Chest Imaging Platform.Toolkit.Registration
+
+description: This program Registers an input label map to a target label map. It takes as input the 2 label maps and generates either a transform file or outputs the values of the transformation matrix and header information to a file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/registration
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RegisterLabelMapsInputSpec
+    output_spec = RegisterLabelMapsOutputSpec
+    _cmd = " RegisterLabelMaps "
+    _outputs_filenames = {'olm':'olm.nii','otx':'otx.mat'}
+
+
+class RegisterLungAtlasInputSpec(CommandLineInputSpec):
+    ct = File(argstr='--ct "%s"', desc='CT file name', exists=True)
+    mesh = File(argstr='--mesh "%s"', desc='Convex hull mesh file name', exists=True)
+    trans = traits.Str(argstr='--trans "%s"', desc='Output transform file name')
+    bone = traits.Int(argstr='--bone %d', desc='Threshold value for bone. Any voxel having HU intensity greater than or equal to this value will be considered bone and will be added to the fixed point set. ')
+    iterations = traits.Int(argstr='--iterations %d', desc='Number of iterations')
+
+
+class RegisterLungAtlasOutputSpec(TraitedSpec):
+    pass
+
+
+class RegisterLungAtlas(SEMLikeCommandLine):
+    """title: RegisterLungAtlas
+
+category: Chest Imaging Platform.Toolkit.Registration
+
+description: This program is used to register a lung atlas convex hull mesh to the bones (ribs) in CT image. It used the iterativeclosest point algorithm with an affine transform to perform the registration. The input CT image is thresholded at a specified level: all voxels (physical points) above the threshold are added to the target point set. We assume that the ribs will be the bony objects that the mesh points will attract to. The final transform is written to file for image resampling using other tools.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/registration
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RegisterLungAtlasInputSpec
+    output_spec = RegisterLungAtlasOutputSpec
+    _cmd = " RegisterLungAtlas "
+    _outputs_filenames = {}
+
+
+class RemapLabelMapInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input label map', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output label map', hash_files=False)
+    il = InputMultiPath(traits.Int, argstr='--il %s', desc='Comma separated list of input labels to map. The elements \nin this list will have a one-to-one correspondence with the elements of the output labels', sep=',')
+    ol = InputMultiPath(traits.Int, argstr='--ol %s', desc='Comma separated list of output labels to map. The elements \nin this list will have a one-to-one correspondence with the elements of the input labels', sep=',')
+
+
+class RemapLabelMapOutputSpec(TraitedSpec):
+    olm = File(desc='Output label map', exists=True)
+
+
+class RemapLabelMap(SEMLikeCommandLine):
+    """title: RemapLabelMap
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program is used to map label map values \nin an input volume to designated values in the output volume.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RemapLabelMapInputSpec
+    output_spec = RemapLabelMapOutputSpec
+    _cmd = " RemapLabelMap "
+    _outputs_filenames = {'olm':'olm.nii'}
+
+
+class RemoveChestTypeFromLabelMapUsingParticlesInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input CT filename.', exists=True)
+    inLabelMap = File(argstr='--inLabelMap "%s"', desc='Input label map file name', exists=True)
+    particles = File(argstr='--particles "%s"', desc='Particles file name.', exists=True)
+    cipType = traits.Int(argstr='--cipType %d', desc='The ChestType to be removed. This should correspond to the type of particles being read in. The passed value should be an unsigned short and should conform to the conventions layed out in cipConventions.h ')
+
+
+class RemoveChestTypeFromLabelMapUsingParticlesOutputSpec(TraitedSpec):
+    pass
+
+
+class RemoveChestTypeFromLabelMapUsingParticles(SEMLikeCommandLine):
+    """title: RemoveChestTypeFromLabelMapUsingParticles
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program masks out region/types from a input labelmap using the region-type information in a particle file.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RemoveChestTypeFromLabelMapUsingParticlesInputSpec
+    output_spec = RemoveChestTypeFromLabelMapUsingParticlesOutputSpec
+    _cmd = " RemoveChestTypeFromLabelMapUsingParticles "
+    _outputs_filenames = {}
+
+
+class RemoveParticlesFromParticlesDataSetInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Input particles file name', exists=True)
+    removeFileName = File(argstr='-r "%s"', desc='Particle data set file name indicating which particles should be removed from \nthe input data set', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Output particle data set file name. The particles in the output will consist \nof the particles in the data set specified with the -i flag minus the particles in \nthe data set specified with the -r flag.', hash_files=False)
+
+
+class RemoveParticlesFromParticlesDataSetOutputSpec(TraitedSpec):
+    out = File(desc='Output particle data set file name. The particles in the output will consist \nof the particles in the data set specified with the -i flag minus the particles in \nthe data set specified with the -r flag.', exists=True)
+
+
+class RemoveParticlesFromParticlesDataSet(SEMLikeCommandLine):
+    """title: RemoveParticlesFromParticlesDataSet
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program accepts two inputs: a particles dataset and another particles dataset\nindicating which particles should be removed from the first dataset. The output of the set of particles \nin the first dataset but not in the second.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/particles
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RemoveParticlesFromParticlesDataSetInputSpec
+    output_spec = RemoveParticlesFromParticlesDataSetOutputSpec
+    _cmd = " RemoveParticlesFromParticlesDataSet "
+    _outputs_filenames = {'out':'out.vtk'}
+
+
 class ResampleCTInputSpec(CommandLineInputSpec):
-    ict = File(desc='CT file name to resample', exists=True, argstr='--ict "%s"')
-    itx = InputMultiPath(traits.Str, desc='Input transform file name(s). The last transform entered will be applied first', sep=',', argstr='--itx %s')
-    oct = File(desc='Resampled label map (output) file name', exists=True, argstr='--oct "%s"')
-    destct = File(desc='Label map file name to resampDestinatin file name. This should be a header file that contains the necessary information (image spacing, origin, and size) for the resampling process.', exists=True, argstr='--destct "%s"')
-    invertTransformation = traits.Bool(desc='Uses the inverse transformation if set to True. Default: False.', argstr='--invertTransformation ')
-    dim = traits.Int(desc='Dimension of the image being resampled.', argstr='--dim %d')
+    ict = File(argstr='--ict "%s"', desc='CT file name to resample', exists=True)
+    itx = InputMultiPath(traits.Str, argstr='--itx %s', desc='Input transform file name(s). The last transform entered will be applied first', sep=',')
+    oct = File(argstr='--oct "%s"', desc='Resampled label map (output) file name', exists=True)
+    destct = File(argstr='--destct "%s"', desc='Label map file name to resampDestinatin file name. This should be a header file that contains the necessary information (image spacing, origin, and size) for the resampling process.', exists=True)
+    invertTransformation = traits.Bool(argstr='--invertTransformation ', desc='Uses the inverse transformation if set to True. Default: False.')
+    dim = traits.Int(argstr='--dim %d', desc='Dimension of the image being resampled.')
 
 
 class ResampleCTOutputSpec(TraitedSpec):
@@ -3205,31 +2939,148 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
     _outputs_filenames = {}
 
 
-class GeneratePartialLungLabelMapInputSpec(CommandLineInputSpec):
-    ict = File(desc='CT image file name', exists=True, argstr='--ict "%s"')
-    olm = traits.Either(traits.Bool, File(), hash_files=False, desc='Output segmentation file name', argstr='--olm "%s"')
-    hm = File(desc='Help mask file name. The helper mask is a crude lung segmentation that \ncan be supplied to assist the segmentation for difficult cases.', exists=True, argstr='--hm "%s"')
-    lcv = traits.Int(desc='Lower clip value applied to input image before segmentation. \nEverything below the clip value will be assigned the replacement value.', argstr='--lcv %d')
-    lrv = traits.Int(desc='Lower replacement value applied to input image before segmentation. \nEverything below the clip value will be assigned the replacement value.', argstr='--lrv %d')
-    ucv = traits.Int(desc='Upper clip value applied to input image before segmentation. \nEverything above the clip value will be assigned the replacement value.', argstr='--ucv %d')
-    urv = traits.Int(desc='Upper replacement value applied to input image before segmentation. \nEverything above the clip value will be assigned the replacement value.', argstr='--urv %d')
-    lsr = traits.Int(desc='Radius used to split the left and right lungs. Large values lead \nto more aggressive splitting, and may slightly degrade the segmentation quality around \nthe splitting region.', argstr='--lsr %d')
-    al = traits.Int(desc='Lower intensity thresold for airways', argstr='--al %d')
-    au = traits.Int(desc='Upper intensity thresold for airways', argstr='--au %d')
-    av = traits.Float(desc='The maximum total volume of the airway tree segmentation in mm^3', argstr='--av %f')
-    ff = traits.Bool(desc='Indicates if scan is feet first.', argstr='--ff ')
+class ResampleLabelMapInputSpec(CommandLineInputSpec):
+    labelMapFile = File(argstr='--labelMapFile "%s"', desc='Label map file name to resample', exists=True)
+    inputTransform = InputMultiPath(traits.Str, argstr='--inputTransform %s', desc='Input transform file name(s). The last transform entered will be applied first', sep=',')
+    resampledFile = traits.Either(traits.Bool, File(), argstr='--resampledFile "%s"', desc='Resampled label map (output) file name', hash_files=False)
+    destinationFile = File(argstr='--destinationFile "%s"', desc='Label map file name to resampDestinatin file name. This should be a header file that contains the necessary information (image spacing, origin, and size) for the resampling process.', exists=True)
+    invertTransformation = traits.Bool(argstr='--invertTransformation ', desc='Uses the inverse transformation if set to True. Default: False.')
+    dimension = traits.Int(argstr='--dimension %d', desc='Dimension of the image being resampled. Default: 3.')
 
 
-class GeneratePartialLungLabelMapOutputSpec(TraitedSpec):
-    olm = File(desc='Output segmentation file name', exists=True)
+class ResampleLabelMapOutputSpec(TraitedSpec):
+    resampledFile = File(desc='Resampled label map (output) file name', exists=True)
 
 
-class GeneratePartialLungLabelMap(SEMLikeCommandLine):
-    """title: GeneratePartialLungLabelMap
+class ResampleLabelMap(SEMLikeCommandLine):
+    """title: ResampleLabelMap
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program resamples a label map using an affine transform (read from file)
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+    
+
+"""
+
+    input_spec = ResampleLabelMapInputSpec
+    output_spec = ResampleLabelMapOutputSpec
+    _cmd = " ResampleLabelMap "
+    _outputs_filenames = {'resampledFile':'resampledFile.nii'}
+
+
+class RescaleLabelMapInputSpec(CommandLineInputSpec):
+    opt_in = File(argstr='--in "%s"', desc='Label map file name to resample', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='Rescaled label map (output) file name', hash_files=False)
+    up = traits.Int(argstr='--up %d', desc='Up-scale factor')
+    down = traits.Int(argstr='--down %d', desc='Down-scale factor')
+    dim = traits.Int(argstr='--dim %d', desc='Dimension of the image being rescaled. Default: 3.')
+
+
+class RescaleLabelMapOutputSpec(TraitedSpec):
+    out = File(desc='Rescaled label map (output) file name', exists=True)
+
+
+class RescaleLabelMap(SEMLikeCommandLine):
+    """title: RescaleLabelMap
+
+category: Chest Imaging Platform.Toolkit.Processing
+
+description: This program rescales (either upsamples or downsamples) a label map by a specified amount
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/processing
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n  Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n  and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = RescaleLabelMapInputSpec
+    output_spec = RescaleLabelMapOutputSpec
+    _cmd = " RescaleLabelMap "
+    _outputs_filenames = {'out':'out.nii'}
+
+
+class SegmentLungAirwaysInputSpec(CommandLineInputSpec):
+    seed = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), argstr='--seed "%s"...', desc='One single seed point in the trachea has to be specified for the region growing algorithm')
+    input = File(argstr='--input "%s"', desc='Input volume to be filtered', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Airway Label', hash_files=False)
+    kernel = traits.Enum("STANDARD", "LUNG", "B70f", argstr='--kernel "%s"', desc='Reconstruction kernel type used to reconstruct the input dataset. \n        STANDARD - compatible with smooth recon kernels like B20f, B30f, B, C, FC10, FC12 and STD depending on the vendor \n        LUNG     - compatible with sharp recon kernels like B50f, B60f, D, FC50, FC52 and LUNG \n        B70f     - compatible with ultrasharp recon kernels.')
+    region = traits.Enum("WholeAirway", "Trachea", "RightAirway", "LeftAirway", argstr='--region "%s"', desc=',         ')
+
+
+class SegmentLungAirwaysOutputSpec(TraitedSpec):
+    output = File(desc='Airway Label', exists=True)
+
+
+class SegmentLungAirways(SEMLikeCommandLine):
+    """title: Segment Lung Airways
 
 category: Chest Imaging Platform.Toolkit.Segmentation
 
-description: Segment a CT image into lung regions with an approximate aiway segmentation.
+description: This program segments the airways starting from a chest CT image. \n  To create a list of fiducials, click on the tool bar icon of an arrow pointing to a \n  starburst fiducial to enter the 'place a new object mode' and then use the fiducials \n  module.
+
+version: 0.0.1
+
+documentation-url:  http://wiki.slicer.org/slicerWiki/index.php/Documentation/Nightly/Modules/AirwaySegmentation
+
+license: Slicer
+
+contributor: Applied Chest Imaging Laboratory, Brigham and Women's Hospital. University College of Cork (UCC).
+
+acknowledgements: This work is supported by NA-MIC, the Slicer Community and the University College Cork (UCC).<br>
+
+"""
+
+    input_spec = SegmentLungAirwaysInputSpec
+    output_spec = SegmentLungAirwaysOutputSpec
+    _cmd = " SegmentLungAirways "
+    _outputs_filenames = {'output':'output.nii'}
+
+
+class SegmentLungLobesInputSpec(CommandLineInputSpec):
+    ilm = File(argstr='--ilm "%s"', desc='Input lung label map file name. Left and right lungs must be uniquely labeled.', exists=True)
+    olm = traits.Either(traits.Bool, File(), argstr='--olm "%s"', desc='Output label map file name with the lung lobe segmented.', hash_files=False)
+    ilsm = traits.Str(argstr='--ilsm "%s"', desc='File name of shape model describing the boundary between the lobes \nin the left lung.')
+    irsm = traits.Str(argstr='--irsm "%s"', desc='File name of shape model describing the boundaries between the lobes \nin the right lung.')
+    rhf = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), argstr='--rhf "%s"...', desc='Fiducals along right horizontal fissure')
+    rof = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), argstr='--rof "%s"...', desc='Fiducials along right oblique fissure')
+    lof = InputMultiPath(traits.List(traits.Float(), minlen=3, maxlen=3), argstr='--lof "%s"...', desc='Fiducials along left oblique fissure')
+    coordSytem = traits.Enum("RAS", "LPS", "Index", argstr='--coordSytem "%s"', desc='Point coordinate system.     \n        RAS   - Right-Anterior-Superior \n        LPS   - Left-Posterior-Superior \n        Index - Image index coordinates.,       ')
+    lofp = traits.Str(argstr='--lofp "%s"', desc='Left oblique particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the left oblique fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.')
+    rofp = traits.Str(argstr='--rofp "%s"', desc='Right oblique particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the right oblique fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.')
+    rhfp = traits.Str(argstr='--rhfp "%s"', desc='Right horizontal particles file name. It''s assumed that all particles are \"highly likely\" to \nrepresent the right horizontal fissure (i.e. essentially no noise particles). An interpolating surface will be fit \nthrough these points to define the boundary between the lobes.')
+    irtp = traits.Str(argstr='--irtp "%s"', desc='Region and type points file indicating a set of points that lying on the lobe boundaries. \nIf specified, these points will be used in addition to any particle points supplied in order to form a full set of \npoints along the lobe boundaries through which interpolating surfaces will be fit.')
+    opt_lambda = traits.Float(argstr='--lambda %f', desc='Thin plate spline smoothing parameter.')
+    rms = traits.Bool(argstr='--rms ', desc='Setting this flag will cause the mean of the right shape model \n      to be used instead of the fit shape model.')
+    lms = traits.Bool(argstr='--lms ', desc='Setting this flag will cause the mean of the left shape model \nto be used instead of the fit shape model.')
+
+
+class SegmentLungLobesOutputSpec(TraitedSpec):
+    olm = File(desc='Output label map file name with the lung lobe segmented.', exists=True)
+
+
+class SegmentLungLobes(SEMLikeCommandLine):
+    """title: Segment Lung Lobes
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description: This program reads a label map image (where the labels \ncorrespond to the conventions laid out cipChestConventions.h) as \nwell as particles defining the lobe boundaries and produces a \nlabel map with the lung lobes identified. The input is assumed to \nhave the left and right lungs uniquely labeled. The user can pass \nparticles for the left lung only (left oblique fissure particles), \nright lung only (both right oblique and right horizontal fissure \nparticles) or both. Thin plate splines are used to define the \ninterpolation boundaries between the lobes. It is assumed that the \ninput particles datasets are 'clean' in the sense that each \nparticle corresponds to (or is very likely to correspond to) the \nfissure it represents.
 
 version: 0.0.1
 
@@ -3244,7 +3095,157 @@ acknowledgements: This work is funded by the National Heart, Lung, And Blood Ins
 
 """
 
-    input_spec = GeneratePartialLungLabelMapInputSpec
-    output_spec = GeneratePartialLungLabelMapOutputSpec
-    _cmd = " GeneratePartialLungLabelMap "
+    input_spec = SegmentLungLobesInputSpec
+    output_spec = SegmentLungLobesOutputSpec
+    _cmd = " SegmentLungLobes "
     _outputs_filenames = {'olm':'olm.nii'}
+
+
+class SplitLeftLungRightLungInputSpec(CommandLineInputSpec):
+    ct = File(argstr='--ct "%s"', desc='\"Input CT file name', exists=True)
+    lm = File(argstr='--lm "%s"', desc='\"Input label map file name', exists=True)
+    out = traits.Either(traits.Bool, File(), argstr='--out "%s"', desc='\"Output label map file name', hash_files=False)
+    timeConst = traits.Float(argstr='--timeConst %f', desc='Exponential time constant ')
+    coefficient = traits.Float(argstr='--coefficient %f', desc='Exponential coefficient.')
+    rad = traits.Int(argstr='--rad %d', desc='The radius to use when splitting. The larger the radius, the larger the \n	cleaved split through the label map.')
+
+
+class SplitLeftLungRightLungOutputSpec(TraitedSpec):
+    out = File(desc='\"Output label map file name', exists=True)
+
+
+class SplitLeftLungRightLung(SEMLikeCommandLine):
+    """title: GenerateStatisticsForAirwayGenerationLabeling
+
+category: Chest Imaging Platform.Toolkit.Segmentation
+
+description: This program reads a label map and splits the left and\n        right lungs so that they are uniquely labeled. If the input is\n        already split, the output will be identical to the input.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/segmentation
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \n        Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \n        and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = SplitLeftLungRightLungInputSpec
+    output_spec = SplitLeftLungRightLungOutputSpec
+    _cmd = " SplitLeftLungRightLung "
+    _outputs_filenames = {'out':'out.nii'}
+
+
+class TransferFieldDataToFromPointDataInputSpec(CommandLineInputSpec):
+    input = File(argstr='--input "%s"', desc='Input VTK polydata file name].', exists=True)
+    output = traits.Either(traits.Bool, File(), argstr='--output "%s"', desc='Output VTK polydata file name].', hash_files=False)
+    mf = traits.Bool(argstr='--mf ', desc='Use this flag to maintain the field data. Setting it to false will eliminate the field data from the output. Only relevant if requesting to transfer field data to point data.')
+    mp = traits.Bool(argstr='--mp ', desc='Use this flag to maintain the point data. Only relevant if requesting to transfer point data to field data.')
+    fp = traits.Bool(argstr='--fp ', desc='Use this flag to transfer field data to point data.')
+    pf = traits.Bool(argstr='--pf ', desc='Use this flag to transfer point data to field data.')
+    binary = traits.Bool(argstr='--binary ', desc='Set to true to save data to binary.')
+
+
+class TransferFieldDataToFromPointDataOutputSpec(TraitedSpec):
+    output = File(desc='Output VTK polydata file name].', exists=True)
+
+
+class TransferFieldDataToFromPointData(SEMLikeCommandLine):
+    """title: TransferFieldDataToFromPointData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program can be used to transfer the contents of a VTK polydata's field data to point data and vice-versa. Generally, field data applies to a dataset as a whole and need not have a one-to-one correspondence with the points. However, this may be the case in some instances (esp. with the particles datasets). In those cases it may be helpful to have the data contained in field data arrays also stored in point data arrays (e.g. for rendering purposes). Field data will only be transferred provided that the number of tuples in the field data array is the same as the number of points.
+
+version: 0.0.1
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = TransferFieldDataToFromPointDataInputSpec
+    output_spec = TransferFieldDataToFromPointDataOutputSpec
+    _cmd = " TransferFieldDataToFromPointData "
+    _outputs_filenames = {'output':'output.vtk'}
+
+
+class TransferRegionAndTypeIndicesToFromPointsInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input region and type points file name (csv).', exists=True)
+    ii = File(argstr='--ii "%s"', desc='Input region and type indices file name (csv).', exists=True)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output region and type points file name (csv).', hash_files=False)
+    oi = traits.Either(traits.Bool, File(), argstr='--oi "%s"', desc='Output region and type indices file name (csv).', hash_files=False)
+    ict = File(argstr='--ict "%s"', desc='Input reference CT file needed for origin and spacing information', exists=True)
+
+
+class TransferRegionAndTypeIndicesToFromPointsOutputSpec(TraitedSpec):
+    op = File(desc='Output region and type points file name (csv).', exists=True)
+    oi = File(desc='Output region and type indices file name (csv).', exists=True)
+
+
+class TransferRegionAndTypeIndicesToFromPoints(SEMLikeCommandLine):
+    """title: TransferRegionAndTypeIndicesToFromPoints
+
+category: Chest Imaging Platform.Toolkit.Utils
+
+description: This program converts region and type indices files to region and type \npoints files and vice-versa.
+
+version: 0.0.1
+
+documentation-url: https://chestimagingplatform.org/utils
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National \nInstitutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors \nand does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = TransferRegionAndTypeIndicesToFromPointsInputSpec
+    output_spec = TransferRegionAndTypeIndicesToFromPointsOutputSpec
+    _cmd = " TransferRegionAndTypeIndicesToFromPoints "
+    _outputs_filenames = {'op':'op','oi':'oi'}
+
+
+class UpdateParticlesDataInputSpec(CommandLineInputSpec):
+    ip = File(argstr='--ip "%s"', desc='Input particles file name (VTK polydata file)].', exists=True)
+    op = traits.Either(traits.Bool, File(), argstr='--op "%s"', desc='Output particles file name (VTK polydata file).', hash_files=False)
+    scale = traits.Float(argstr='--scale %f', desc='Scale value to assign to the scale array for every particle. Should only be used if existing scale \narray values are incorrect (e.g. 0). A value less than or equal to 0 will be ignored. ')
+
+
+class UpdateParticlesDataOutputSpec(TraitedSpec):
+    op = File(desc='Output particles file name (VTK polydata file).', exists=True)
+
+
+class UpdateParticlesData(SEMLikeCommandLine):
+    """title: UpdateParticlesData
+
+category: Chest Imaging Platform.Toolkit.Particles
+
+description: This program can be applied to particles data sets created by older versions of the CIP in order to make them compliant with the current CIP version.
+
+version: 0.0.1
+
+license: Slicer
+
+contributor:  Applied Chest Imaging Laboratory, Brigham and Women's Hospital
+
+acknowledgements: This work is funded by the National Heart, Lung, And Blood Institute of the National Institutes of Health under Award Number R01HL116931. The content is solely the responsibility of the authors and does not necessarily represent the official views of the National Institutes of Health.
+  
+
+"""
+
+    input_spec = UpdateParticlesDataInputSpec
+    output_spec = UpdateParticlesDataOutputSpec
+    _cmd = " UpdateParticlesData "
+    _outputs_filenames = {'op':'op.vtk'}
