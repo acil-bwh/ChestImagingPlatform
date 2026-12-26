@@ -1,12 +1,12 @@
 import numpy as np
-from scipy.stats import mode, kurtosis, skew
 from argparse import ArgumentParser
 import warnings
 
 from cip_python.phenotypes import Phenotypes
 from cip_python.common import ChestConventions
 from cip_python.input_output import ImageReaderWriter
-from cip_python.utils import RegionTypeParser
+from cip_python.utils import (IntensityHistogram, LabelHistograms,
+                              RegionTypeParser)
 
 class ParenchymaPhenotypes(Phenotypes):
     """General purpose class for generating parenchyma-based phenotypes.
@@ -280,33 +280,33 @@ class ParenchymaPhenotypes(Phenotypes):
             ts = parser.get_chest_types()
             ps = parser.get_all_pairs()
 
+        # The histograms of all the structures come from a single pass over
+        # the images
+        histograms = LabelHistograms(lm, ct)
+
         # Now compute the phenotypes and populate the data frame
         for r in rs:
             if r != 0:
-                mask_region = parser.get_mask(chest_region=r)
-                self.add_pheno_group(ct, mask_region, mask_region,
-                    None, c.GetChestRegionName(r),
+                labels = parser.get_labels(chest_region=r)
+                self._add_phenos_of_labels(
+                    histograms, labels, labels, c.GetChestRegionName(r),
                     c.GetChestWildCardName(), phenos_to_compute)
         for t in ts:
             if t != 0:
-                mask_type = parser.get_mask(chest_type=t)
-                self.add_pheno_group(ct, mask_type, None, mask_type,
-                    c.GetChestWildCardName(),
+                labels = parser.get_labels(chest_type=t)
+                self._add_phenos_of_labels(
+                    histograms, labels, None, c.GetChestWildCardName(),
                     c.GetChestTypeName(t), phenos_to_compute)
         if ps.size > 0:
             for i in range(0, ps.shape[0]):
-                if not (ps[i, 0] == 0 and ps[i, 1] == 0):
-                    mask = parser.get_mask(chest_region=int(ps[i, 0]),
-                                           chest_type=int(ps[i, 1]))
-                    if 'TypeFrac' in phenos_to_compute:
-                        mask_region = \
-                          parser.get_mask(chest_region=int(ps[i, 0]))
-                    else:
-                        mask_region = None
-
-                    self.add_pheno_group(ct, mask, mask_region,
-                        None, c.GetChestRegionName(int(ps[i, 0])),
-                        c.GetChestTypeName(int(ps[i, 1])), phenos_to_compute)
+                r, t = int(ps[i, 0]), int(ps[i, 1])
+                if not (r == 0 and t == 0):
+                    self._add_phenos_of_labels(
+                        histograms,
+                        parser.get_labels(chest_region=r, chest_type=t),
+                        parser.get_labels(chest_region=r),
+                        c.GetChestRegionName(r), c.GetChestTypeName(t),
+                        phenos_to_compute)
 
         return self._df
 
@@ -387,177 +387,108 @@ class ParenchymaPhenotypes(Phenotypes):
         parameters needed for Monte Carlo simulations of clinical dose
         distributions'
         """
-        mask_sum = np.sum(mask)
-        print ("Computing phenos for region %s and type %s"%(chest_region,chest_type))
+        histogram = None
         if ct is not None:
-            ct_mask=ct[mask]
-            hus=dict()
+            histogram = IntensityHistogram.from_voxels(ct[mask])
+        self._add_phenos(
+            histogram, np.sum(mask),
+            None if mask_region is None else np.sum(mask_region),
+            chest_region, chest_type, phenos_to_compute)
 
-            ##########
-            # Changed in Aug 21 2019 to speed phenotyping. To avoid continuous
-            # evaluation labelmap
-            ##########
-            # PREVIUS CODE
-            # hus[500] = ct[np.logical_and(mask, ct < -500)]
-            # hus[950] = ct[np.logical_and(mask, ct < -950)]
-            hus[500] = ct_mask[ct_mask < -500]
-            hus[950] = ct_mask[ct_mask < -950]
+    def _add_phenos_of_labels(self, histograms, labels, labels_region,
+                              chest_region, chest_type, phenos_to_compute):
+        """Add the phenotypes of a structure to the dataframe.
 
+        Parameters
+        ----------
+        histograms : LabelHistograms
+            Histograms of the CT, or only of the label map if there's no CT
+
+        labels : list of int
+            Values of the label map that are in the structure
+
+        labels_region : list of int
+            Values of the label map that are in its region, or None if the
+            structure is a type
+
+        The other parameters are explained in 'add_pheno_group'.
+        """
+        self._add_phenos(
+            histograms.select(labels) if histograms.has_image else None,
+            histograms.count(labels),
+            None if labels_region is None else histograms.count(labels_region),
+            chest_region, chest_type, phenos_to_compute)
+
+    def _add_phenos(self, histogram, count, count_region, chest_region,
+                    chest_type, phenos_to_compute):
+        """Add the phenotypes to the dataframe from the histogram of the
+        structure and the number of voxels in it and in its region."""
+        print("Computing phenos for region %s and type %s" %
+              (chest_region, chest_type))
+        if histogram is not None:
             for pheno_name in phenos_to_compute:
                 assert pheno_name in self.pheno_names_, \
-                  "Invalid phenotype name " + pheno_name
+                    "Invalid phenotype name " + pheno_name
                 pheno_val = None
-                if pheno_name == 'LAA950' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -950.)) / mask_sum
-                elif pheno_name == 'LAA925' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -925.)) / mask_sum
-                elif pheno_name == 'LAA910' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -910.)) / mask_sum
-                elif pheno_name == 'LAA905' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -905.)) / mask_sum
-                elif pheno_name == 'LAA900' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -900.)) / mask_sum
-                elif pheno_name == 'LAA875' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -875.)) / mask_sum
-                elif pheno_name == 'LAA856' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask < -856.)) / mask_sum
-                elif pheno_name == 'HAA700' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask > -700.)) / mask_sum
-                elif pheno_name == 'HAA600' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask > -600)) / mask_sum
-                elif pheno_name == 'HAA500' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask > -500)) / mask_sum
-                elif pheno_name == 'HAA250' and mask_sum > 0:
-                    pheno_val = float(np.sum(ct_mask > -250)) / mask_sum
-                elif pheno_name == 'Perc15' and mask_sum > 0:
-                    pheno_val = np.percentile(ct_mask, 15)
-                elif pheno_name == 'Perc10' and mask_sum > 0:
-                    pheno_val = np.percentile(ct_mask, 10)
-                elif pheno_name == 'HUMean' and mask_sum > 0:
-                    pheno_val = np.mean(ct_mask)
-                elif pheno_name == 'HUStd' and mask_sum > 0:
-                    pheno_val = np.std(ct_mask)
-                elif pheno_name == 'HUKurtosis' and mask_sum > 0:
-                    pheno_val = kurtosis(ct_mask, bias=False, fisher=True)
-                elif pheno_name == 'HUSkewness' and mask_sum > 0:
-                    pheno_val = skew(ct_mask, bias=False)
-                elif pheno_name == 'HUMode' and mask_sum > 0:
-                    min_val = np.min(ct_mask.clip(-3000))
-                    pheno_val = np.argmax(np.bincount(ct_mask.clip(-3000) + \
-                        np.abs(min_val))) - np.abs(min_val)
-                elif pheno_name == 'HUMedian' and mask_sum > 0:
-                    pheno_val = np.median(ct_mask)
-                elif pheno_name == 'HUMin' and mask_sum > 0:
-                    pheno_val = np.min(ct_mask)
-                elif pheno_name == 'HUMax' and mask_sum > 0:
-                    pheno_val = np.max(ct_mask)
-                elif pheno_name == 'HUMean500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = np.mean(hus[500])
-                elif pheno_name == 'HUStd500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = np.std(hus[500])
-                elif pheno_name == 'HUKurtosis500' and mask_sum > 0:
-                    if hus[500].shape[0]:
-                        pheno_val = kurtosis(hus[500], bias=False, fisher=True)
-                elif pheno_name == 'HUSkewness500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = skew(hus[500], bias=False)
-                elif pheno_name == 'HUMode500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        min_val = np.min(hus[500].clip(-3000))
-                        pheno_val = np.argmax(np.bincount(hus[500].clip(-3000) +\
-                            np.abs(min_val))) - np.abs(min_val)                
-                elif pheno_name == 'HUMedian500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = np.median(hus[500])
-                elif pheno_name == 'HUMin500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = np.min(hus[500])
-                elif pheno_name == 'HUMax500' and mask_sum > 0:
-                    if hus[500].shape[0] > 0:
-                        pheno_val = np.max(hus[500])
-                elif pheno_name == 'HUMean950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = np.mean(hus[950])
-                elif pheno_name == 'HUStd950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = np.std(hus[950])
-                elif pheno_name == 'HUKurtosis950' and mask_sum > 0:
-                    if hus[950].shape[0]:
-                        pheno_val = kurtosis(hus[950], bias=False, fisher=True)
-                elif pheno_name == 'HUSkewness950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = skew(hus[950], bias=False)
-                elif pheno_name == 'HUMode950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        min_val = np.min(hus[950].clip(-3000))
-                        pheno_val = np.argmax(np.bincount(hus[950].clip(-3000) +\
-                            np.abs(min_val))) - np.abs(min_val)
-                elif pheno_name == 'HUMedian950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = np.median(hus[950])
-                elif pheno_name == 'HUMin950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = np.min(hus[950])
-                elif pheno_name == 'HUMax950' and mask_sum > 0:
-                    if hus[950].shape[0] > 0:
-                        pheno_val = np.max(hus[950])
-                elif pheno_name == 'Volume':
-                    #Value in liters
-                    pheno_val = np.prod(self._spacing)*float(mask_sum)/1e6
-                elif pheno_name == 'Mass' and mask_sum > 0:
-                    # This quantity is computed in a piecewise linear form
-                    # according to the prescription presented in ref. [1].
-                    # Mass is computed in grams. First compute the
-                    # contribution in HU interval from -98 and below.
-                    pheno_val = 0.0
-                    HU_tmp = ct[np.logical_and(mask, ct < -98)].clip(-1000)
-                    if HU_tmp.shape[0] > 0:
-                        m = (1.21e-3-0.93)/(-1000+98)
-                        b = 1.21e-3 + 1000*m
-                        pheno_val += np.sum((m*HU_tmp + b)*\
-                            np.prod(self._spacing)*0.001)
-        
-                    # Now compute the mass contribution in the interval
-                    # [-98, 18] HU. Note the in the original paper, the
-                    # interval is defined from -98HU to 14HU, but we
-                    # extend in slightly here so there are no gaps in
-                    # coverage. The values we report in the interval
-                    # [14, 23] should be viewed as approximate.
-                    HU_tmp = \
-                      ct[np.logical_and(np.logical_and(mask, ct >= -98),
-                            ct <= 18)]
-                    if HU_tmp.shape[0] > 0:
-                        pheno_val += \
-                          np.sum((1.018 + 0.893*HU_tmp/1000.0)*\
-                            np.prod(self._spacing)*0.001)
-        
-                    # Compute the mass contribution in the interval
-                    # (18, 100]
-                    HU_tmp = \
-                      ct[np.logical_and(np.logical_and(mask, ct > 18),
-                                               ct <= 100)]
-                    if HU_tmp.shape[0] > 0:
-                        pheno_val += np.sum((1.003 + 1.169*HU_tmp/1000.0)*\
-                            np.prod(self._spacing)*0.001)
-        
-                    # Compute the mass contribution in the interval > 100
-                    HU_tmp = ct[np.logical_and(mask, ct > 100)]
-                    if HU_tmp.shape[0] > 0:
-                        pheno_val += np.sum((1.017 + 0.592*HU_tmp/1000.0)*\
-                            np.prod(self._spacing)*0.001)
+                if pheno_name == 'Volume':
+                    # Value in liters
+                    pheno_val = np.prod(self._spacing) * float(count) / 1e6
+                elif count > 0:
+                    pheno_val = self._compute_pheno(histogram, pheno_name)
                 if pheno_val is not None:
                     self.add_pheno([chest_region, chest_type],
                                    pheno_name, pheno_val)
-                    
-        if 'TypeFrac' in phenos_to_compute and mask is not None and \
-            mask_region is not None:
-            denom = np.sum(mask_region)
-            if denom > 0:
-                pheno_val = float(np.sum(mask))/float(denom)
-                self.add_pheno([chest_region, chest_type],
-                                'TypeFrac', pheno_val)
+
+        if 'TypeFrac' in phenos_to_compute and count_region:
+            self.add_pheno([chest_region, chest_type], 'TypeFrac',
+                           float(count) / float(count_region))
+
+    def _compute_pheno(self, histogram, pheno_name):
+        """Compute a phenotype from the histogram of a structure. The result is
+        None if it can't be computed."""
+        if pheno_name.startswith('LAA'):
+            return histogram.fraction(histogram.values < -int(pheno_name[3:]))
+        if pheno_name.startswith('HAA'):
+            return histogram.fraction(histogram.values > -int(pheno_name[3:]))
+        if pheno_name.startswith('Perc'):
+            return histogram.percentile(int(pheno_name[4:]))
+        if pheno_name == 'Mass':
+            return self._compute_mass(histogram)
+        if pheno_name.startswith('HU'):
+            statistic = pheno_name[2:]
+            if statistic.endswith(('500', '950')):
+                # Only the voxels with a lower intensity
+                histogram = histogram.select(
+                    histogram.values < -int(statistic[-3:]))
+                statistic = statistic[:-3]
+                if histogram.count == 0:
+                    return None
+            if statistic == 'Mode':
+                return histogram.mode(minimum=-3000)
+            return {'Mean': histogram.mean, 'Std': histogram.std,
+                    'Kurtosis': histogram.kurtosis,
+                    'Skewness': histogram.skewness,
+                    'Median': histogram.median, 'Min': histogram.min,
+                    'Max': histogram.max}[statistic]()
+        return None
+
+    def _compute_mass(self, histogram):
+        """Compute the mass in grams. The density is a piecewise linear
+        function of the intensity, according to the prescription presented in
+        ref. [1] of 'add_pheno_group'."""
+        # Note that in the original paper, the second interval is defined from
+        # -98HU to 14HU, but we extend it slightly here so there are no gaps in
+        # coverage. The values we report in the interval [14, 23] should be
+        # viewed as approximate.
+        hu = histogram.values.astype(np.float64)
+        m = (1.21e-3 - 0.93) / (-1000 + 98)
+        b = 1.21e-3 + 1000 * m
+        density = np.select(
+            [hu < -98, hu <= 18, hu <= 100],
+            [m * hu.clip(-1000) + b, 1.018 + 0.893 * hu / 1000.0,
+             1.003 + 1.169 * hu / 1000.0],
+            1.017 + 0.592 * hu / 1000.0)
+        return histogram.sum(density) * np.prod(self._spacing) * 0.001
 
 if __name__ == "__main__":
     desc = """Generates parenchyma phenotypes given input CT and segmentation \

@@ -1,10 +1,10 @@
 import numpy as np
-from scipy.stats import mode, kurtosis, skew
 from optparse import OptionParser
 from cip_python.input_output import ImageReaderWriter
 from cip_python.phenotypes import Phenotypes
 from cip_python.common import ChestConventions
-from cip_python.utils import RegionTypeParser
+from cip_python.utils import (IntensityHistogram, LabelHistograms,
+                              RegionTypeParser)
 
 class BodyCompositionPhenotypes(Phenotypes):
     """General purpose class for generating body composition-based phenotypes.
@@ -232,52 +232,34 @@ class BodyCompositionPhenotypes(Phenotypes):
             ts = parser.get_chest_types()
             ps = parser.get_all_pairs()
 
-        lean_ct_mask = np.logical_and(ct >= -50, ct <= 90)
+        # The histograms of all the structures come from a single pass over
+        # the images
+        histograms = LabelHistograms(lm, ct)
 
         # Now compute the phenotypes and populate the data frame
         c = ChestConventions()
         if rs is not None:
             for r in rs:
                 if r != 0:
-                    mask = parser.get_mask(chest_region=r)
-                    lean_mask = np.logical_and(mask, lean_ct_mask)
-                    for n in phenos_to_compute:
-                        if 'lean' in n:
-                            self.add_pheno_group(ct, lean_mask,
-                                c.GetChestRegionName(r),
-                                c.GetChestWildCardName(), n)
-                        else:
-                            self.add_pheno_group(ct, mask,
-                                c.GetChestRegionName(r),
-                                c.GetChestWildCardName(), n)
+                    self._add_phenos(
+                        histograms.select(parser.get_labels(chest_region=r)),
+                        c.GetChestRegionName(r), c.GetChestWildCardName(),
+                        phenos_to_compute)
         if ts is not None:
             for t in ts:
                 if t != 0:
-                    mask = parser.get_mask(chest_type=t)
-                    lean_mask = np.logical_and(mask, lean_ct_mask)
-                    for n in phenos_to_compute:
-                        if 'lean' in n:
-                            self.add_pheno_group(ct, lean_mask,
-                                c.GetChestWildCardName(),
-                                c.GetChestTypeName(t), n)
-                        else:
-                            self.add_pheno_group(ct, mask,
-                                c.GetChestWildCardName(),
-                                c.GetChestTypeName(t), n)
+                    self._add_phenos(
+                        histograms.select(parser.get_labels(chest_type=t)),
+                        c.GetChestWildCardName(), c.GetChestTypeName(t),
+                        phenos_to_compute)
         if ps is not None:
-            for p in ps:            
+            for p in ps:
                 if not (p[0] == 0 and p[1] == 0):
-                    mask = parser.get_mask(chest_region=p[0], chest_type=p[1])
-                    lean_mask = np.logical_and(mask, lean_ct_mask)
-                    for n in phenos_to_compute:
-                        if 'lean' in n:
-                            self.add_pheno_group(ct, lean_mask,
-                                c.GetChestRegionName(p[0]),
-                                c.GetChestTypeName(p[1]), n)
-                        else:
-                            self.add_pheno_group(ct, mask,
-                                c.GetChestRegionName(p[0]),
-                                c.GetChestTypeName(p[1]), n)
+                    self._add_phenos(
+                        histograms.select(parser.get_labels(
+                            chest_region=p[0], chest_type=p[1])),
+                        c.GetChestRegionName(p[0]), c.GetChestTypeName(p[1]),
+                        phenos_to_compute)
 
         return self._df
 
@@ -306,42 +288,43 @@ class BodyCompositionPhenotypes(Phenotypes):
         pheno_name : string
             Name of the phenotype used to populate the dataframe
         """
+        self._add_pheno_of_histogram(
+            IntensityHistogram.from_voxels(ct[mask]), chest_region, chest_type,
+            pheno_name)
+
+    def _add_phenos(self, histogram, chest_region, chest_type,
+                    phenos_to_compute):
+        """Add the phenotypes of a structure to the dataframe, given the
+        histogram of its voxels."""
+        lean_histogram = histogram.select(
+            np.logical_and(histogram.values >= -50, histogram.values <= 90))
+        for n in phenos_to_compute:
+            self._add_pheno_of_histogram(
+                lean_histogram if 'lean' in n else histogram, chest_region,
+                chest_type, n)
+
+    def _add_pheno_of_histogram(self, histogram, chest_region, chest_type,
+                                pheno_name):
+        """Compute a phenotype from the histogram of the voxels, and add it to
+        the dataframe."""
         assert pheno_name in self.pheno_names_, "Invalid phenotype name"
 
+        name = pheno_name.replace('lean', '')
+        spacing = self._spacing
         pheno_val = None
-        mask_sum = np.sum(mask)
-        if pheno_name == 'AxialCSA' or pheno_name == 'leanAxialCSA':
-            pheno_val = self._spacing[0]*self._spacing[1]*mask_sum
-        elif pheno_name == 'CoronalCSA' or pheno_name == 'leanCoronalCSA':
-            pheno_val = self._spacing[0]*self._spacing[2]*mask_sum
-        elif pheno_name == 'SagittalCSA' or pheno_name == 'leanSagittalCSA':
-            pheno_val = self._spacing[1]*self._spacing[2]*mask_sum
-        elif (pheno_name == 'HUMean' or pheno_name == 'leanHUMean') and \
-            mask_sum > 0:
-            pheno_val = np.mean(ct[mask])
-        elif (pheno_name == 'HUStd' or pheno_name == 'leanHUStd') and \
-            mask_sum > 0:
-            pheno_val = np.std(ct[mask])
-        elif (pheno_name == 'HUKurtosis' or pheno_name == 'leanHUKurtosis') \
-            and mask_sum > 0:
-            pheno_val = kurtosis(ct[mask], bias=False, fisher=True)
-        elif (pheno_name == 'HUSkewness' or pheno_name == 'leanHUSkewness') \
-            and mask_sum > 0:
-            pheno_val = skew(ct[mask], bias=False)
-        elif (pheno_name == 'HUMode' or pheno_name == 'leanHUMode') \
-            and mask_sum > 0:
-            min_val = np.min(ct[mask])
-            pheno_val = np.argmax(np.bincount(ct[mask] + np.abs(min_val))) - \
-                np.abs(min_val)
-        elif (pheno_name == 'HUMedian' or pheno_name == 'leanHUMedian') and \
-            mask_sum > 0:
-            pheno_val = np.median(ct[mask])
-        elif (pheno_name == 'HUMin' or pheno_name == 'leanHUMin') and \
-            mask_sum > 0:
-            pheno_val = np.min(ct[mask])
-        elif (pheno_name == 'HUMax' or pheno_name == 'leanHUMax') and \
-            mask_sum > 0:
-            pheno_val = np.max(ct[mask])
+        if name == 'AxialCSA':
+            pheno_val = spacing[0]*spacing[1]*histogram.count
+        elif name == 'CoronalCSA':
+            pheno_val = spacing[0]*spacing[2]*histogram.count
+        elif name == 'SagittalCSA':
+            pheno_val = spacing[1]*spacing[2]*histogram.count
+        elif name.startswith('HU') and histogram.count > 0:
+            pheno_val = {'HUMean': histogram.mean, 'HUStd': histogram.std,
+                         'HUKurtosis': histogram.kurtosis,
+                         'HUSkewness': histogram.skewness,
+                         'HUMode': histogram.mode,
+                         'HUMedian': histogram.median, 'HUMin': histogram.min,
+                         'HUMax': histogram.max}[name]()
 
         if pheno_val is not None:
             self.add_pheno([chest_region, chest_type], pheno_name, pheno_val)

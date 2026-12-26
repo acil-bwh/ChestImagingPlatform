@@ -1,9 +1,11 @@
 import os.path
 import numpy as np
+import pandas
 
 from cip_python.input_output import ImageReaderWriter
 from cip_python.common import ChestConventions, Paths
 from cip_python.phenotypes import ParenchymaPhenotypes
+from cip_python.utils import RegionTypeParser
 
 np.set_printoptions(precision = 3, suppress = True, threshold=1e6,
                     linewidth=200) 
@@ -213,3 +215,49 @@ def test_execute6():
     assert np.isclose(df['TypeFrac'].iloc[0], 1./9.), \
       'Phenotype value not as expected'
 
+
+def _phenotypes(data_frame):
+    return data_frame.drop(columns="Run_TimeStamp").reset_index(drop=True)
+
+
+def _images():
+    lm = image_io.read_in_numpy(Paths.testing_file_path('lm-64.nrrd'))[0]
+    ct, header = image_io.read_in_numpy(Paths.testing_file_path('ct-64.nrrd'))
+    return lm, ct, header['spacing']
+
+
+def test_masks_and_label_map_have_the_same_phenotypes():
+    lm, ct, spacing = _images()
+    expected = ParenchymaPhenotypes().execute(lm, 'case', spacing, ct=ct)
+
+    paren_pheno = ParenchymaPhenotypes(chest_regions=['WholeLung'])
+    paren_pheno.execute(lm, 'case', spacing, ct=ct)
+    parser = RegionTypeParser(lm)
+    region = parser.get_mask(chest_region=3)
+    pair = parser.get_mask(chest_region=3, chest_type=3)
+    assert pair.any()
+    paren_pheno.add_pheno_group(ct, pair, region, None, 'LeftLung', 'Vessel',
+                                paren_pheno.pheno_names_)
+    computed = paren_pheno._df
+    for r, t in (('WholeLung', ChestConventions.GetChestWildCardName()),
+                 ('LeftLung', 'Vessel')):
+        rows = [_phenotypes(df[(df['Region'] == r) & (df['Type'] == t)])
+                for df in (computed, expected)]
+        assert len(rows[1]) == 1
+        pandas.testing.assert_frame_equal(*rows)
+
+
+def test_ct_with_real_numbers():
+    # Without a table of intensities, but the same phenotypes
+    lm, ct, spacing = _images()
+    options = dict(chest_regions=['WholeLung'], chest_types=['Vessel'])
+    expected = _phenotypes(ParenchymaPhenotypes(**options).execute(
+        lm, 'case', spacing, ct=ct))
+    computed = _phenotypes(ParenchymaPhenotypes(**options).execute(
+        lm, 'case', spacing, ct=ct.astype(np.float32)))
+    # The mode has no meaning when each voxel can have a different value
+    modes = ['HUMode', 'HUMode500', 'HUMode950']
+    assert computed[modes].isna().all(axis=None)
+    pandas.testing.assert_frame_equal(
+        computed.drop(columns=modes), expected.drop(columns=modes),
+        check_dtype=False, rtol=1e-6)

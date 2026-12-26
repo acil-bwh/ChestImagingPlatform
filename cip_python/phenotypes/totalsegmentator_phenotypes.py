@@ -10,6 +10,7 @@ import numpy as np
 from cip_python.common import ChestConventions
 from cip_python.input_output import ImageReaderWriter
 from cip_python.phenotypes.parenchyma_phenotypes import ParenchymaPhenotypes
+from cip_python.utils import LabelHistograms
 
 # Structures of each kind of label map, in the order of their values: 1, 2...
 STRUCTURES = {
@@ -134,17 +135,17 @@ class TotalSegmentatorPhenotypes(ParenchymaPhenotypes):
         if chest_regions is None:
             chest_regions = np.unique(lm)
 
+        histograms = LabelHistograms(lm, ct)
         for value in chest_regions:
             if value == 0:
                 continue
             if not 0 < value <= len(self._structures):
                 raise ValueError("The label map has the value %d, which is "
                                  "not a structure of this task" % value)
-            mask = lm == value
-            self.add_pheno_group(ct, mask, mask, None,
-                                 self._structures[int(value) - 1],
-                                 ChestConventions.GetChestWildCardName(),
-                                 phenos_to_compute)
+            self._add_phenos_of_labels(
+                histograms, [value], [value],
+                self._structures[int(value) - 1],
+                ChestConventions.GetChestWildCardName(), phenos_to_compute)
         return self._df
 
 
