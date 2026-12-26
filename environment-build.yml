@@ -10,9 +10,8 @@ dependencies:
   - cxx-compiler
   - git
   - python =3.13
-  - libitk-devel =5.4
-  - vtk =9.7
-  # The VTK 9.7 package looks for fast_float 8 but also installs with 9
-  - fast_float =8
+  # The versions of 3D Slicer 5.12.4. They are also in CIP.cmake, SuperBuild.cmake and pyproject.toml
+  - libitk-devel =5.4.6
+  - vtk =9.6.2
   - fftw
   - libxml2-devel

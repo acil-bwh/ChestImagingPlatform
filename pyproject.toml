@@ -26,14 +26,15 @@ dependencies = [
     "pynrrd>=1.1",
     "scipy>=1.14",
     "SimpleITK>=2.4",
-    "vtk>=9.4",
+    # The versions of VTK and ITK of 3D Slicer 5.12.4, as in environment-build.yml
+    "vtk==9.6.2",
 ]
 
 [project.optional-dependencies]
 dicom = ["pydicom>=3"]
 ml = ["scikit-image>=0.25", "scikit-learn>=1.5", "tables>=3.10"]
 viz = ["matplotlib>=3.9", "pillow>=10"]
-itk = ["itk>=5.4"]
+itk = ["itk==5.4.6"]
 nipype = ["nipype>=1.9", "nibabel>=5"]
 # TensorFlow has no wheels for Macs with Intel processors
 dcnn = ["GitPython>=3.1", "pillow>=10", "requests>=2", "scikit-learn>=1.5", "tensorflow>=2.18"]

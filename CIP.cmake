@@ -49,6 +49,23 @@ if ( VTK_VERSION VERSION_LESS 9 )
 endif()
 
 #--------------------------------------------------------------------
+# CIP is developed with the ITK and VTK of this version of 3D Slicer. Others can work too.
+# The same versions are in environment-build.yml, SuperBuild.cmake and pyproject.toml
+set( CIP_SLICER_VERSION 5.12.4 )
+set( CIP_SLICER_LIBRARIES "ITK 5.4.6 and VTK 9.6.2" )
+set( _libraries "ITK ${ITK_VERSION} and VTK ${VTK_VERSION}" )
+if ( NOT _libraries STREQUAL CIP_SLICER_LIBRARIES )
+  message( STATUS "Using ${_libraries}. 3D Slicer ${CIP_SLICER_VERSION} has ${CIP_SLICER_LIBRARIES}" )
+endif()
+
+# When another version is installed in the same place, its files can be older than the
+# programs, so they would not be compiled again
+if ( DEFINED CIP_BUILT_WITH AND NOT CIP_BUILT_WITH STREQUAL _libraries )
+  message( FATAL_ERROR "This folder was configured with ${CIP_BUILT_WITH}, and now there are ${_libraries}. Delete ${CMAKE_BINARY_DIR} and configure again" )
+endif()
+set( CIP_BUILT_WITH "${_libraries}" CACHE INTERNAL "Versions of ITK and VTK used in this folder" )
+
+#--------------------------------------------------------------------
 # Find Python (used to generate files during the build)
 if ( NOT PYTHON_EXECUTABLE )
   FIND_PACKAGE ( Python3 REQUIRED COMPONENTS Interpreter )

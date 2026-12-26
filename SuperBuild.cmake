@@ -21,9 +21,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 set(EXTERNAL_PROJECT_BUILD_TYPE "Release" CACHE STRING "Build type for ITK and VTK")
 
-# The same versions as in environment-build.yml
-set(CIP_ITK_GIT_TAG f3471840064a70ff5cbf31ec2915d3b6c040563a CACHE STRING "ITK commit to build")  # v5.4.8
-set(CIP_VTK_GIT_TAG 0558d4d4e4bc86c4b4bf7af2f2488011a4de9e0f CACHE STRING "VTK commit to build")  # v9.7.2
+# The versions of 3D Slicer 5.12.4, as in environment-build.yml
+set(CIP_ITK_GIT_TAG f7ff6ad56d487d9f52e6ba1dbbd9a816a14b5158 CACHE STRING "ITK commit to build")  # v5.4.6
+set(CIP_VTK_GIT_TAG f49a1dbafa60b58ef22f6292ec58370453162192 CACHE STRING "VTK commit to build")  # v9.6.2
 mark_as_advanced(CIP_ITK_GIT_TAG CIP_VTK_GIT_TAG)
 
 #-----------------------------------------------------------------------------
