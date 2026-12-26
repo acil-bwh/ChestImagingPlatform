@@ -45,6 +45,8 @@
 #include <iostream>
 #include <fstream>
 #include <limits.h>
+#include <map>
+#include <vector>
 
 namespace
 {
@@ -59,7 +61,8 @@ namespace
      double std;
      short  min;
      short  max;
-     std::list< short > HUs;
+     // Number of voxels with each intensity, from the lowest one to the highest one
+     std::vector< unsigned long long > histogram;
    };
 
 }
@@ -103,29 +106,10 @@ int main( int argc, char *argv[] )
     return cip::NRRDREADFAILURE;
     }
 
-  //
-  // Get a list of the labels present in the label map 
-  //
-  std::cout << "Determing structures in label map..." << std::endl;
-  std::list< unsigned short > labelsList;
-
   LabelMapIteratorType lIt( labelMapReader->GetOutput(), labelMapReader->GetOutput()->GetBufferedRegion() );
 
-  while ( !lIt.IsAtEnd() )
-    {
-    if ( lIt.Get() != 0 )
-      {
-      labelsList.push_back( lIt.Get() );
-      }
-
-    ++lIt;
-    }
-  labelsList.unique();
-  labelsList.sort();
-  labelsList.unique();
-
   //
-  // Now collect the CT values for each region-type pair for
+  // Collect the CT values for each region-type pair for
   // subsequent stats computation
   //
   std::map< unsigned short, STATS > labelToStatsMap;
@@ -137,7 +121,12 @@ int main( int argc, char *argv[] )
     {
     if ( lIt.Get() != 0 )
       {
-      labelToStatsMap[lIt.Get()].HUs.push_back( cIt.Get() );
+      std::vector< unsigned long long > & histogram = labelToStatsMap[lIt.Get()].histogram;
+      if ( histogram.empty() )
+        {
+        histogram.resize( SHRT_MAX - SHRT_MIN + 1, 0 );
+        }
+      histogram[cIt.Get() - SHRT_MIN]++;
       }
 
     ++lIt;
@@ -156,55 +145,48 @@ int main( int argc, char *argv[] )
 
   while ( mapIt != labelToStatsMap.end() )
     {
-    //
-    // Need to sort in order to compute the median
-    //
-    mapIt->second.HUs.sort();
+    const std::vector< unsigned long long > & histogram = mapIt->second.histogram;
 
+    unsigned long long numberOfVoxels = 0;
     double meanAccum = 0.0;
     mapIt->second.min = SHRT_MAX;
     mapIt->second.max = SHRT_MIN;
-    
-    std::list< short >::iterator listIt = mapIt->second.HUs.begin();
-
-    unsigned int counter = 0;
-    while ( listIt != mapIt->second.HUs.end() )
+    for ( unsigned int i=0; i<histogram.size(); i++ )
       {
-      if ( *listIt < mapIt->second.min )
+      if ( histogram[i] > 0 )
         {
-        mapIt->second.min = *listIt;
+        const int hu = static_cast< int >( i ) + SHRT_MIN;
+        if ( numberOfVoxels == 0 )
+          {
+          mapIt->second.min = hu;
+          }
+        mapIt->second.max = hu;
+        numberOfVoxels += histogram[i];
+        meanAccum += static_cast< double >( hu )*static_cast< double >( histogram[i] );
         }
-      if ( *listIt > mapIt->second.max )
-        {
-        mapIt->second.max = *listIt;
-        }
-
-      meanAccum += *listIt;
-
-      if ( counter <= mapIt->second.HUs.size()/2 )
-        {
-        mapIt->second.median = *listIt;
-        }
-
-      counter++;
-      ++listIt;
       }
-
-    mapIt->second.mean = meanAccum/static_cast< double >( mapIt->second.HUs.size() );
+    mapIt->second.mean = meanAccum/static_cast< double >( numberOfVoxels );
 
     //
-    // Finally, compute the standard deviation
+    // The median is the value at the position numberOfVoxels/2 of the
+    // sorted intensities
     //
     double stdAccum = 0.0;
-
-    listIt = mapIt->second.HUs.begin();
-    while ( listIt != mapIt->second.HUs.end() )
+    unsigned long long counter = 0;
+    for ( unsigned int i=0; i<histogram.size(); i++ )
       {
-      stdAccum += pow( *listIt - mapIt->second.mean, 2.0 );
-
-      ++listIt;
+      if ( histogram[i] > 0 )
+        {
+        const int hu = static_cast< int >( i ) + SHRT_MIN;
+        if ( counter <= numberOfVoxels/2 )
+          {
+          mapIt->second.median = hu;
+          }
+        counter += histogram[i];
+        stdAccum += pow( hu - mapIt->second.mean, 2.0 )*static_cast< double >( histogram[i] );
+        }
       }
-    mapIt->second.std = sqrt( stdAccum/static_cast< double >( mapIt->second.HUs.size() ) );
+    mapIt->second.std = sqrt( stdAccum/static_cast< double >( numberOfVoxels ) );
 
     ++mapIt;
     }
