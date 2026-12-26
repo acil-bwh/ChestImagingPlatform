@@ -6,13 +6,13 @@
 cipChestRegionChestTypeLocationsIO::cipChestRegionChestTypeLocationsIO()
 {
   this->FileName = "NA";
-  this->RegionTypeLocations = new cipChestRegionChestTypeLocations();
+  this->OwnLocations.reset( new cipChestRegionChestTypeLocations() );
+  this->RegionTypeLocations = this->OwnLocations.get();
 }
 
 
 cipChestRegionChestTypeLocationsIO::~cipChestRegionChestTypeLocationsIO()
 {
-  delete this->RegionTypeLocations;
 }
 
 

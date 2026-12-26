@@ -151,9 +151,10 @@ int main( int argc, char *argv[] )
 //     return ChestConventions::LABELMAPREADFAILURE;
 //     }
 
-  std::cout << "DONE." << std::endl;
+  // The code of this tool is not finished (see the comments above)
+  std::cerr << "RemoveChestTypeFromLabelMapUsingParticles is not implemented yet." << std::endl;
 
-  return cip::EXITSUCCESS;
+  return cip::EXITFAILURE;
 }
 
 #endif

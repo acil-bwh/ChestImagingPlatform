@@ -15,7 +15,6 @@
           <name>ctFileName</name>
           <label>ctFileName </label>
           <channel>input</channel>
-          <flag>i</flag>
           <longflag>input</longflag>
           <description><![CDATA[Input CT filename.]]></description>
           <default>q</default>

@@ -637,13 +637,11 @@ int main( int argc, char *argv[] )
      {
      case 2:
        {
-   	DoIT<2>( argc, argv);
-   	break;
+   	return DoIT<2>( argc, argv);
        }
      case 3:
        {
-   	DoIT<3>( argc, argv);
-   	break;
+   	return DoIT<3>( argc, argv);
        }
      default:
        {
@@ -651,5 +649,4 @@ int main( int argc, char *argv[] )
    	return cip::EXITFAILURE;
        }
      }
-  return cip::EXITSUCCESS;
 }

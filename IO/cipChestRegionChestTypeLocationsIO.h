@@ -17,6 +17,7 @@
 #define __cipChestRegionChestTypeLocationsIO_h
 
 #include "cipChestRegionChestTypeLocations.h"
+#include <memory>
 #include <string>
 
 class cipChestRegionChestTypeLocationsIO
@@ -62,6 +63,8 @@ private:
   cip::ChestConventions  Conventions;
   std::string            FileName;
 
+  /** Locations that this instance creates. Those of 'SetInput' belong to the caller */
+  std::unique_ptr< cipChestRegionChestTypeLocations > OwnLocations;
   cipChestRegionChestTypeLocations* RegionTypeLocations;
 };
 

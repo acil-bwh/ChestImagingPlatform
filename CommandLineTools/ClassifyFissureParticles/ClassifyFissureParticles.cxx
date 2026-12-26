@@ -127,9 +127,14 @@ int main( int argc, char *argv[] )
       unsigned int rightInc = 0;
       for ( unsigned int i=0; i<particlesReader->GetOutput()->GetNumberOfPoints(); i++ )
 	{
-	  index[0] = (unsigned int)((particlesReader->GetOutput()->GetPoint(i)[0] - origin[0])/spacing[0]);
-	  index[1] = (unsigned int)((particlesReader->GetOutput()->GetPoint(i)[1] - origin[1])/spacing[1]);
-	  index[2] = (unsigned int)((particlesReader->GetOutput()->GetPoint(i)[2] - origin[2])/spacing[2]);
+	  index[0] = (int)std::floor((particlesReader->GetOutput()->GetPoint(i)[0] - origin[0])/spacing[0]);
+	  index[1] = (int)std::floor((particlesReader->GetOutput()->GetPoint(i)[1] - origin[1])/spacing[1]);
+	  index[2] = (int)std::floor((particlesReader->GetOutput()->GetPoint(i)[2] - origin[2])/spacing[2]);
+
+	  if ( !labelMapReader->GetOutput()->GetBufferedRegion().IsInside( index ) )
+	    {
+	      continue;
+	    }
 
 	  unsigned char cipRegion = conventions.GetChestRegionFromValue( labelMapReader->GetOutput()->GetPixel( index ) );
 	  if ( conventions.CheckSubordinateSuperiorChestRegionRelationship( cipRegion, (unsigned char)(cip::LEFTLUNG) ) )
@@ -522,6 +527,13 @@ void GetSurfacePointsFromLabelMap( cip::LabelMapType::Pointer labelMap,
   cip::LabelMapType::PointType origin = labelMap->GetOrigin();
   cip::LabelMapType::SpacingType spacing = labelMap->GetSpacing();
 
+  // There is no slice above the last one
+  auto GetRegion = [&]( const cip::LabelMapType::IndexType& which ) -> unsigned char
+    {
+      return labelMap->GetBufferedRegion().IsInside( which ) ?
+	conventions.GetChestRegionFromValue( labelMap->GetPixel( which ) ) : (unsigned char)(cip::UNDEFINEDREGION);
+    };
+
   typedef itk::ImageRegionIteratorWithIndex< cip::LabelMapType > LabelMapIteratorType;
   LabelMapIteratorType it( labelMap, labelMap->GetBufferedRegion() );
   it.GoToBegin();
@@ -535,7 +547,7 @@ void GetSurfacePointsFromLabelMap( cip::LabelMapType::Pointer labelMap,
 	      index[0] = it.GetIndex()[0];
 	      index[1] = it.GetIndex()[1];
 	      index[2] = it.GetIndex()[2] + 1;	      
-	      unsigned char chestRegionAbove = conventions.GetChestRegionFromValue( labelMap->GetPixel( index ) );
+	      unsigned char chestRegionAbove = GetRegion( index );
 	      
 	      if ( chestRegionAbove == (unsigned char)(cip::RIGHTMIDDLELOBE) |
 		   chestRegionAbove == (unsigned char)(cip::RIGHTSUPERIORLOBE) | 
@@ -555,7 +567,7 @@ void GetSurfacePointsFromLabelMap( cip::LabelMapType::Pointer labelMap,
 	      index[1] = it.GetIndex()[1];
 	      index[2] = it.GetIndex()[2] + 1;
 
-	      unsigned char chestRegionAbove = conventions.GetChestRegionFromValue( labelMap->GetPixel( index ) );
+	      unsigned char chestRegionAbove = GetRegion( index );
 	      if ( chestRegionAbove == (unsigned char)(cip::RIGHTSUPERIORLOBE) |
 		   chestRegionAbove == (unsigned char)(cip::RIGHTLUNG) )
 		{
@@ -573,7 +585,7 @@ void GetSurfacePointsFromLabelMap( cip::LabelMapType::Pointer labelMap,
 	      index[1] = it.GetIndex()[1];
 	      index[2] = it.GetIndex()[2] + 1;
 
-	      unsigned char chestRegionAbove = conventions.GetChestRegionFromValue( labelMap->GetPixel( index ) );
+	      unsigned char chestRegionAbove = GetRegion( index );
 	      if ( chestRegionAbove == (unsigned char)(cip::LEFTSUPERIORLOBE) |
 		   chestRegionAbove == (unsigned char)(cip::LEFTLUNG) )
 		{
@@ -591,18 +603,21 @@ void GetSurfacePointsFromLabelMap( cip::LabelMapType::Pointer labelMap,
     }
 
   unsigned int incr = (unsigned int)(leftObliqueSurfacePointsInternal.size()/1000);
+  incr = std::max( incr, 1u );
   for ( unsigned int i=0; i < leftObliqueSurfacePointsInternal.size(); i += incr )
     {
       (*leftObliqueSurfacePoints).push_back( leftObliqueSurfacePointsInternal[i] );
     }
 
   incr = (unsigned int)(rightObliqueSurfacePointsInternal.size()/1000);
+  incr = std::max( incr, 1u );
   for ( unsigned int i=0; i < rightObliqueSurfacePointsInternal.size(); i += incr )
     {
       (*rightObliqueSurfacePoints).push_back( rightObliqueSurfacePointsInternal[i] );
     }
 
   incr = (unsigned int)(rightHorizontalSurfacePointsInternal.size()/1000);
+  incr = std::max( incr, 1u );
   for ( unsigned int i=0; i < rightHorizontalSurfacePointsInternal.size(); i += incr )
     {
       (*rightHorizontalSurfacePoints).push_back( rightHorizontalSurfacePointsInternal[i] );

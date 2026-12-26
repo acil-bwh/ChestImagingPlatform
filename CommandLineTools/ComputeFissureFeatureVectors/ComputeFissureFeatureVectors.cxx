@@ -235,6 +235,10 @@ int main( int argc, char *argv[] )
       point[2] = pointsParticlesReader->GetOutput()->GetPoint(i)[2];
 
       ctReader->GetOutput()->TransformPhysicalPointToIndex( point, index );
+      if ( !ctReader->GetOutput()->GetBufferedRegion().IsInside( index ) )
+  	{
+  	  continue;
+  	}
 
       FEATUREVECTOR vec = ComputeFissureFeatureVector( pointsParticlesReader->GetOutput(), ctReader->GetOutput(), 
   						       vesselDistanceMap, rhTPS, roTPS, loTPS, derivativeFunction, 

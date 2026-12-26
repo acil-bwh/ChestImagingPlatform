@@ -168,6 +168,17 @@ int main( int argc, char *argv[] )
       icp->SetSource( meshReaderxml->GetOutput() );
     }
 
+  if ( icp->GetSource() == nullptr || icp->GetSource()->GetNumberOfPoints() == 0 )
+    {
+      std::cerr << "No points could be read from " << convexHullMeshFileName << std::endl;
+      return cip::EXITFAILURE;
+    }
+  if ( target->GetNumberOfPoints() == 0 )
+    {
+      std::cerr << "No voxel is at or above the bone threshold" << std::endl;
+      return cip::EXITFAILURE;
+    }
+
   std::cout << "Registering..." << std::endl;
 
   icp->SetTarget( target );

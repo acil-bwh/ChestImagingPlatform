@@ -99,8 +99,8 @@ int main( int argc, char *argv[] )
   // Finally, write the overlays to file
   for (unsigned int i=0; i<overlays.size(); i++)
     {
-      char buff[4];
-      std::sprintf(buff, "%04u", i);
+      char buff[16];
+      std::snprintf(buff, sizeof(buff), "%04u", i);
       std::string whichOverlay( buff );
       
       std::cout << "Writing overlay..." << std::endl;

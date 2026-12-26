@@ -103,7 +103,6 @@
             <name>dimension</name>
             <label>Image dimension</label>
             <channel>input</channel>
-            <flag>m</flag>
             <longflag>dimension</longflag>
             <description><![CDATA[Dimension of the image being resampled. Default: 3.]]></description>
             <default>3</default>

@@ -192,6 +192,7 @@ void ReassignImageToConvexHull( ImageType::Pointer image, int numRotations, floa
 
     SliceExtractorType::Pointer sliceExtractor = SliceExtractorType::New();
       sliceExtractor->SetInput( image );
+      sliceExtractor->SetDirectionCollapseToIdentity();
       sliceExtractor->SetExtractionRegion( sliceRegion );
       sliceExtractor->Update();
 

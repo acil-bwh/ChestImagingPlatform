@@ -278,6 +278,11 @@ void cipThinPlateSplineSurface::GetNonNormalizedSurfaceNormal( double x, double 
     double yDiff = y - this->m_SurfacePoints[i][1];
 
     double r = std::sqrt( std::pow( xDiff, 2 ) + std::pow( yDiff, 2 ) );
+    if ( r == 0 )
+      {
+      // The derivatives are 0 at the point itself
+      continue;
+      }
 
     double dUdr = r*(2.0*std::log10( r ) + 1.0/vnl_math::ln10);
     double drdx = xDiff/r;

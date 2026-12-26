@@ -915,9 +915,10 @@ int main(int argc, char *argv[])
 //     WriteTransitionProbabilities(transitionVec, transProbsFileName);
 //   }
 
-std::cout << "DONE." << std::endl;
+  // The code of this tool is not finished (see the comments above)
+  std::cerr << "GenerateStatisticsForAirwayGenerationLabeling is not implemented yet." << std::endl;
 
-return cip::EXITSUCCESS;
+  return cip::EXITFAILURE;
 }
 
 

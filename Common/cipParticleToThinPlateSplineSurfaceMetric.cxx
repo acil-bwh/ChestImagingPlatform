@@ -128,6 +128,11 @@ double cipParticleToThinPlateSplineSurfaceMetric::GetValueGradientAndHessian( Po
     double yDiffi = s[1] - surfPoints[i][1];
 
     r    = std::sqrt( std::pow(xDiffi,2) + std::pow(yDiffi,2) );
+    if ( r == 0 )
+      {
+      // The terms are not defined at the points of the surface itself
+      continue;
+      }
     drdx = xDiffi/r;
     drdy = yDiffi/r;
 
