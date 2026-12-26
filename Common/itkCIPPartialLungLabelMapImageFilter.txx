@@ -4,6 +4,8 @@
 #include "itkCIPPartialLungLabelMapImageFilter.h"
 #include "cipHelper.h"
 #include "cipChestConventions.h"
+#include "cipLabelDiscovery.h"
+#include "itkImageAlgorithm.h"
 #include "itkImageFileWriter.h" //DEB
 
 namespace itk
@@ -288,8 +290,28 @@ CIPPartialLungLabelMapImageFilter< TInputImage >
     structuringElement.SetRadius( this->m_ClosingNeighborhood );
     structuringElement.CreateStructuringElement();
 
+  // The closing only changes voxels near the structure. With twice the radius,
+  // the dilated structure and the voxels around it that the erosion reads are
+  // inside of the region.
+  OutputImageType::SizeType margin;
+  for ( unsigned int d=0; d<3; d++ )
+    {
+    margin[d] = 2*this->m_ClosingNeighborhood[d];
+    }
+  const OutputImageType::RegionType region =
+    cip::GetRegionOfLabel( this->GetOutput(), closeLabel, margin );
+  if ( region.GetNumberOfPixels() == 0 )
+    {
+    return;
+    }
+
+  OutputImageType::Pointer cropped = OutputImageType::New();
+    cropped->SetRegions( region );
+    cropped->Allocate();
+  itk::ImageAlgorithm::Copy( this->GetOutput(), cropped.GetPointer(), region, region );
+
   typename LabelMapDilateType::Pointer dilater = LabelMapDilateType::New();
-    dilater->SetInput( this->GetOutput() );
+    dilater->SetInput( cropped );
     dilater->SetKernel( structuringElement );
     dilater->SetDilateValue( closeLabel );
   try
@@ -320,13 +342,13 @@ CIPPartialLungLabelMapImageFilter< TInputImage >
       index[1] = y;
       
       index[2] = 0;
-      if ( this->GetOutput()->GetPixel( index ) == 0 )
+      if ( region.IsInside( index ) && this->GetOutput()->GetPixel( index ) == 0 )
         {
         dilater->GetOutput()->SetPixel( index, 0 );
         }
 
       index[2] = size[2]-1;
-      if ( this->GetOutput()->GetPixel( index ) == 0 )
+      if ( region.IsInside( index ) && this->GetOutput()->GetPixel( index ) == 0 )
         {
         dilater->GetOutput()->SetPixel( index, 0 );
         }
@@ -348,8 +370,8 @@ CIPPartialLungLabelMapImageFilter< TInputImage >
     std::cerr << excp << std::endl;
     }
 
-  UCharIteratorType eIt( eroder->GetOutput(), eroder->GetOutput()->GetBufferedRegion() );
-  LabelMapIteratorType mIt( this->GetOutput(), this->GetOutput()->GetBufferedRegion() );
+  UCharIteratorType eIt( eroder->GetOutput(), region );
+  LabelMapIteratorType mIt( this->GetOutput(), region );
 
   eIt.GoToBegin();
   mIt.GoToBegin();

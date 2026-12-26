@@ -61,8 +61,10 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
     outputPtr->Allocate();
     outputPtr->FillBuffer( 0 );
 
-  unsigned short ushortAirwayLabel = this->m_ChestConventions.GetValueFromChestRegionAndType( cip::UNDEFINEDREGION, cip::AIRWAY );
-  unsigned char  ucharAirwayLabel  = (unsigned char)(cip::AIRWAY);
+  // Images with 8 bits only have the type, and those with 16 bits have the region and the type
+  const OutputPixelType airwayLabel = typeid(OutputPixelType) == typeid(unsigned char) ?
+    static_cast< OutputPixelType >( cip::AIRWAY ) :
+    static_cast< OutputPixelType >( this->m_ChestConventions.GetValueFromChestRegionAndType( cip::UNDEFINEDREGION, cip::AIRWAY ) );
 
   typename InputImageType::SpacingType spacing = this->GetInput()->GetSpacing();
 
@@ -72,14 +74,7 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
     segmentationFilter->ReleaseDataBeforeUpdateFlagOn();
     segmentationFilter->SetInput( this->GetInput() );
     segmentationFilter->SetLower( this->m_MinIntensityThreshold );
-  if ( typeid(OutputPixelType) == typeid(unsigned short) )
-    {
-    segmentationFilter->SetReplaceValue( ushortAirwayLabel );
-    }
-  if ( typeid(OutputPixelType) == typeid(unsigned char) )
-    {
-    segmentationFilter->SetReplaceValue( ucharAirwayLabel );
-    }
+    segmentationFilter->SetReplaceValue( airwayLabel );
   for ( unsigned int s=0; s<this->m_SeedVec.size(); s++ )
     {
     segmentationFilter->AddSeed( this->m_SeedVec[s] );
@@ -107,20 +102,10 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
     sIt.GoToBegin();
     while ( !sIt.IsAtEnd() )
       {
-	if ( typeid(OutputPixelType) == typeid(unsigned short) )
-	  {
-	    if ( sIt.Get() == ushortAirwayLabel )
-	      {
-		count++;
-	      }
-	  }
-	if ( typeid(OutputPixelType) == typeid(unsigned char) )
-	  {
-	    if ( sIt.Get() == ucharAirwayLabel )
-	      {
-		count++;
-	      }
-	  }
+      if ( sIt.Get() == airwayLabel )
+	{
+	  count++;
+	}
 
       ++sIt;
       }
@@ -158,17 +143,27 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
     structuringElement.SetRadius( 1 );
     structuringElement.CreateStructuringElement();
 
+  // The closing only changes voxels near the airways, that are a small part of the image. With
+  // twice the radius, the dilated airways and the voxels around them that the erosion reads are
+  // inside of the region.
+  typename OutputImageType::SizeType margin;
+    margin.Fill( 2 );
+  const typename OutputImageType::RegionType region =
+    cip::GetRegionOfLabel( segmentationFilter->GetOutput(), airwayLabel, margin );
+  if ( region.GetNumberOfPixels() == 0 )
+    {
+    return;
+    }
+
+  typename OutputImageType::Pointer cropped = OutputImageType::New();
+    cropped->SetRegions( region );
+    cropped->Allocate();
+  itk::ImageAlgorithm::Copy( segmentationFilter->GetOutput(), cropped.GetPointer(), region, region );
+
   typename DilateType::Pointer dilater = DilateType::New();
-    dilater->SetInput( segmentationFilter->GetOutput() );
+    dilater->SetInput( cropped );
     dilater->SetKernel( structuringElement );
-  if ( typeid(OutputPixelType) == typeid(unsigned char) )
-    {
-    dilater->SetDilateValue( ucharAirwayLabel );
-    }
-  if ( typeid(OutputPixelType) == typeid(unsigned short) )
-    {
-    dilater->SetDilateValue( ushortAirwayLabel );
-    }
+    dilater->SetDilateValue( airwayLabel );
   try
     {
     dilater->Update();
@@ -182,14 +177,7 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
   typename ErodeType::Pointer eroder = ErodeType::New();
     eroder->SetInput( dilater->GetOutput() );
     eroder->SetKernel( structuringElement );
-  if ( typeid(OutputPixelType) == typeid(unsigned char) )
-    {
-    eroder->SetErodeValue( ucharAirwayLabel );
-    }
-  if ( typeid(OutputPixelType) == typeid(unsigned short) )
-    {
-    eroder->SetErodeValue( ushortAirwayLabel );
-    }
+    eroder->SetErodeValue( airwayLabel );
   try
     {
     eroder->Update();
@@ -200,7 +188,7 @@ CIPAutoThresholdAirwaySegmentationImageFilter< TInputImage, TOutputImage >
     std::cerr << excp << std::endl;
     }
 
-  this->GraftOutput( eroder->GetOutput() );
+  itk::ImageAlgorithm::Copy( eroder->GetOutput(), outputPtr.GetPointer(), region, region );
 }
 
 

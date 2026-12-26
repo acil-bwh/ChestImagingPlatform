@@ -20,10 +20,12 @@
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkConnectedThresholdImageFilter.h"
 #include "cipChestConventions.h"
+#include "cipLabelDiscovery.h"
 #include "itkBinaryDilateImageFilter.h"
 #include "itkBinaryBallStructuringElement.h"
 #include "itkBinaryThresholdImageFilter.h"
 #include "itkBinaryErodeImageFilter.h"
+#include "itkImageAlgorithm.h"
 
 namespace itk
 {
