@@ -44,6 +44,8 @@
 #include "itkImageRegionIterator.h"
 #include <iostream>
 #include <fstream>
+#include <map>
+#include <vector>
 #include "ComputeCrossSectionalAreaCLP.h"
 
 namespace{
@@ -83,52 +85,26 @@ int main( int argc, char *argv[] )
   ImageType::SpacingType spacing = reader->GetOutput()->GetSpacing();
 
   //
-  // Get a list of the labels present in the label map 
-  //
-  std::cout << "Determing structures in label map..." << std::endl;
-  std::list< unsigned short > labelsList;
-
-  IteratorType it( reader->GetOutput(), reader->GetOutput()->GetBufferedRegion() );
-
-  while ( !it.IsAtEnd() )
-    {
-    if ( it.Get() != 0 )
-      {
-      labelsList.push_back( it.Get() );
-      }
-
-    ++it;
-    }
-  labelsList.unique();
-  labelsList.sort();
-  labelsList.unique();
-
-  //
-  // Now initialize the label values to counts map
-  //
-  std::cout << "Initializing counters..." << std::endl;
-  std::map< unsigned short, unsigned int > labelValueToCountsMap;
-
-  std::list< unsigned short >::iterator listIt;
- 
-  for ( listIt = labelsList.begin(); listIt != labelsList.end(); listIt++ )
-    {
-    labelValueToCountsMap[*listIt] = 0;
-    }
-
-  //
   // Determine the counts for the various structures
   //
   std::cout << "Counting..." << std::endl;
-  it.GoToBegin();
+  std::vector< unsigned int > counts( 65536, 0 );
+
+  IteratorType it( reader->GetOutput(), reader->GetOutput()->GetBufferedRegion() );
   while ( !it.IsAtEnd() )
     {
-    if ( it.Get() != 0 )
-      {
-      labelValueToCountsMap[it.Get()]++;
-      }
+    counts[it.Get()]++;
 
     ++it;
+    }
+
+  std::map< unsigned short, unsigned int > labelValueToCountsMap;
+  for ( unsigned int label = 1; label < counts.size(); label++ )
+    {
+    if ( counts[label] > 0 )
+      {
+      labelValueToCountsMap[label] = counts[label];
+      }
     }
 
   std::map< unsigned short, unsigned int >::iterator mapIt;

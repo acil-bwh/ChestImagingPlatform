@@ -1,4 +1,5 @@
 #include "itkCIPExtractChestLabelMapImageFilter.h"
+#include "cipLabelDiscovery.h"
 
 
 namespace itk
@@ -36,15 +37,19 @@ CIPExtractChestLabelMapImageFilter< Dimension >
   OutputIteratorType oIt( this->GetOutput(), this->GetOutput()->GetBufferedRegion() );
   InputIteratorType iIt( this->GetInput(), this->GetInput()->GetBufferedRegion() );
 
+  std::vector< unsigned short > outputValues( 65536, 0 );
+  for ( const auto & value : this->m_ValueToValueMap )
+    {
+    outputValues[value.first] = value.second;
+    }
+
   oIt.GoToBegin();
   iIt.GoToBegin();
   while ( !iIt.IsAtEnd() )
     {
     if ( iIt.Get() != 0 )
       {
-      unsigned short outputValue = this->m_ValueToValueMap[ iIt.Get() ];
-
-      oIt.Set( outputValue );
+      oIt.Set( outputValues[ iIt.Get() ] );
       }
     
     ++oIt;
@@ -59,24 +64,8 @@ CIPExtractChestLabelMapImageFilter< Dimension >
 {
   // First collect the values in the label map. We will then figure out
   // how to map them to output values based on the user requests
-  std::list< unsigned short > valueList;
-  valueList.push_back( 0 );
-
-  InputIteratorType iIt( this->GetInput(), this->GetInput()->GetBufferedRegion() );
-
-  iIt.GoToBegin();
-  while ( !iIt.IsAtEnd() )
-    {
-    if ( iIt.Get() != 0 )
-      {
-      valueList.push_back( iIt.Get() );
-      }
-
-    ++iIt;
-    }
-  valueList.unique();
-  valueList.sort();
-  valueList.unique();
+  std::vector< unsigned short > values = cip::GetLabels( this->GetInput() );
+  values.insert( values.begin(), 0 );
 
   // Now for each of the requests, we need to figure out how to map
   // each of the values in the input label map. Precedence will be as follows:
@@ -84,10 +73,10 @@ CIPExtractChestLabelMapImageFilter< Dimension >
   // both LEFTLUNG and AIRWAY (not as a pair), then an AIRWAY voxel in the
   // LEFTLUNG will be mapped to LEFTLUNG in the output. If the user additionally
   // requests the AIRWAY, LEFTLUNG pair, then the entire voxel will be preserved.
-  std::list< unsigned short >::iterator listIt;
-  listIt = valueList.begin();
+  std::vector< unsigned short >::iterator listIt;
+  listIt = values.begin();
 
-  while ( listIt != valueList.end() )
+  while ( listIt != values.end() )
     {
     unsigned char inputType   = this->m_ChestConventions.GetChestTypeFromValue( *listIt );
     unsigned char inputRegion = this->m_ChestConventions.GetChestRegionFromValue( *listIt );

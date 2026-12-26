@@ -11,9 +11,8 @@
 
 #include "cipChestConventions.h"
 #include "cipHelper.h"
+#include "cipLabelDiscovery.h"
 #include "GetStructuresInLabelMapCLP.h"
-
-typedef itk::ImageRegionIterator< cip::LabelMapType > IteratorType;
 
 int main( int argc, char *argv[] )
 {
@@ -37,33 +36,10 @@ int main( int argc, char *argv[] )
     return cip::LABELMAPREADFAILURE;
     }
 
-  std::list< unsigned short > labelsList;
-
-  IteratorType it(reader->GetOutput(), reader->GetOutput()->GetBufferedRegion());
-
-  it.GoToBegin();
-  while ( !it.IsAtEnd() )
+  for ( unsigned short label : cip::GetLabels( reader->GetOutput() ) )
     {
-    if ( it.Get() != 0 )
-      {
-      labelsList.push_back( it.Get() );
-      }
-
-    ++it;
-    }
-
-  labelsList.unique();
-  labelsList.sort();
-  labelsList.unique();
-
-  std::list< unsigned short >::iterator listIt = labelsList.begin();
-
-  while ( listIt != labelsList.end() )
-    {
-    std::cout << conventions.GetChestRegionNameFromValue(*listIt) << "\t";
-    std::cout << conventions.GetChestTypeNameFromValue(*listIt) << std::endl;
-
-    ++listIt;
+    std::cout << conventions.GetChestRegionNameFromValue( label ) << "\t";
+    std::cout << conventions.GetChestTypeNameFromValue( label ) << std::endl;
     }
 
   std::cout << "DONE." << std::endl;

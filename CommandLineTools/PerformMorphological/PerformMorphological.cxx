@@ -12,10 +12,8 @@
 
 #include "cipChestConventions.h"
 #include "cipHelper.h"
-#include "itkImageRegionIterator.h"
+#include "cipLabelDiscovery.h"
 #include "PerformMorphologicalCLP.h"
-
-typedef itk::ImageRegionIterator<cip::LabelMapType> IteratorType;
 
 int main(int argc, char *argv[])
 {
@@ -74,32 +72,10 @@ int main(int argc, char *argv[])
   // in the label map, collect them now
   if (allRegionTypePairs)
     {
-      std::list<unsigned short> labelsList;
-      
-      IteratorType it(reader->GetOutput(), reader->GetOutput()->GetBufferedRegion());
-      
-      it.GoToBegin();
-      while (!it.IsAtEnd())
+      for (unsigned short label : cip::GetLabels(reader->GetOutput()))
 	{
-	  if (it.Get() != 0)
-	    {
-	      labelsList.push_back(it.Get());
-	    }
-	  
-	  ++it;
-	}
-      labelsList.unique();
-      labelsList.sort();
-      labelsList.unique();
-      
-      std::list<unsigned short>::iterator listIt = labelsList.begin();
-      
-      while (listIt != labelsList.end())
-	{
-	  regionsVec.push_back(conventions.GetChestRegionFromValue(*listIt));
-	  typesVec.push_back(conventions.GetChestTypeFromValue(*listIt));
-	  
-	  listIt++;
+	  regionsVec.push_back(conventions.GetChestRegionFromValue(label));
+	  typesVec.push_back(conventions.GetChestTypeFromValue(label));
 	}
     }
   
